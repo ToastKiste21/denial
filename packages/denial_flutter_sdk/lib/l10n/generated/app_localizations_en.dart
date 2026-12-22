@@ -958,37 +958,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthApril => 'April';
 
   @override
+  String get monthAprilShort => 'Apr';
+
+  @override
   String get monthAugust => 'August';
+
+  @override
+  String get monthAugustShort => 'Aug';
 
   @override
   String get monthDecember => 'December';
 
   @override
+  String get monthDecemberShort => 'Dec';
+
+  @override
   String get monthFebruary => 'February';
+
+  @override
+  String get monthFebruaryShort => 'Feb';
 
   @override
   String get monthJanuary => 'January';
 
   @override
+  String get monthJanuaryShort => 'Jan';
+
+  @override
   String get monthJuly => 'July';
+
+  @override
+  String get monthJulyShort => 'Jul';
 
   @override
   String get monthJune => 'June';
 
   @override
+  String get monthJuneShort => 'Jun';
+
+  @override
   String get monthMarch => 'March';
+
+  @override
+  String get monthMarchShort => 'Mar';
 
   @override
   String get monthMay => 'May';
 
   @override
+  String get monthMayShort => 'May';
+
+  @override
   String get monthNovember => 'November';
+
+  @override
+  String get monthNovemberShort => 'Nov';
 
   @override
   String get monthOctober => 'October';
 
   @override
+  String get monthOctoberShort => 'Oct';
+
+  @override
   String get monthSeptember => 'September';
+
+  @override
+  String get monthSeptemberShort => 'Sep';
 
   @override
   String get notificationDismiss => 'Dismiss notification';
@@ -3876,22 +3912,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekdayFriday => 'Friday';
 
   @override
+  String get weekdayFridayShort => 'Fri';
+
+  @override
   String get weekdayMonday => 'Monday';
+
+  @override
+  String get weekdayMondayShort => 'Mon';
 
   @override
   String get weekdaySaturday => 'Saturday';
 
   @override
+  String get weekdaySaturdayShort => 'Sat';
+
+  @override
   String get weekdaySunday => 'Sunday';
+
+  @override
+  String get weekdaySundayShort => 'Sun';
 
   @override
   String get weekdayThursday => 'Thursday';
 
   @override
+  String get weekdayThursdayShort => 'Thu';
+
+  @override
   String get weekdayTuesday => 'Tuesday';
 
   @override
+  String get weekdayTuesdayShort => 'Tue';
+
+  @override
   String get weekdayWednesday => 'Wednesday';
+
+  @override
+  String get weekdayWednesdayShort => 'Wed';
 
   @override
   String get wifiAuthorizationMayBeRequired => 'Authorization may be required.';

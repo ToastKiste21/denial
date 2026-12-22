@@ -1342,49 +1342,97 @@
   "@monthApril": {
     "description": "English UI text for monthApril."
   },
+  "monthAprilShort": "Apr",
+  "@monthAprilShort": {
+    "description": "Short name of April, for the short date."
+  },
   "monthAugust": "August",
   "@monthAugust": {
     "description": "English UI text for monthAugust."
+  },
+  "monthAugustShort": "Aug",
+  "@monthAugustShort": {
+    "description": "Short name of August, for the short date."
   },
   "monthDecember": "December",
   "@monthDecember": {
     "description": "English UI text for monthDecember."
   },
+  "monthDecemberShort": "Dec",
+  "@monthDecemberShort": {
+    "description": "Short name of December, for the short date."
+  },
   "monthFebruary": "February",
   "@monthFebruary": {
     "description": "English UI text for monthFebruary."
+  },
+  "monthFebruaryShort": "Feb",
+  "@monthFebruaryShort": {
+    "description": "Short name of February, for the short date."
   },
   "monthJanuary": "January",
   "@monthJanuary": {
     "description": "English UI text for monthJanuary."
   },
+  "monthJanuaryShort": "Jan",
+  "@monthJanuaryShort": {
+    "description": "Short name of January, for the short date."
+  },
   "monthJuly": "July",
   "@monthJuly": {
     "description": "English UI text for monthJuly."
+  },
+  "monthJulyShort": "Jul",
+  "@monthJulyShort": {
+    "description": "Short name of July, for the short date."
   },
   "monthJune": "June",
   "@monthJune": {
     "description": "English UI text for monthJune."
   },
+  "monthJuneShort": "Jun",
+  "@monthJuneShort": {
+    "description": "Short name of June, for the short date."
+  },
   "monthMarch": "March",
   "@monthMarch": {
     "description": "English UI text for monthMarch."
+  },
+  "monthMarchShort": "Mar",
+  "@monthMarchShort": {
+    "description": "Short name of March, for the short date."
   },
   "monthMay": "May",
   "@monthMay": {
     "description": "English UI text for monthMay."
   },
+  "monthMayShort": "May",
+  "@monthMayShort": {
+    "description": "Short name of May, for the short date."
+  },
   "monthNovember": "November",
   "@monthNovember": {
     "description": "English UI text for monthNovember."
+  },
+  "monthNovemberShort": "Nov",
+  "@monthNovemberShort": {
+    "description": "Short name of November, for the short date."
   },
   "monthOctober": "October",
   "@monthOctober": {
     "description": "English UI text for monthOctober."
   },
+  "monthOctoberShort": "Oct",
+  "@monthOctoberShort": {
+    "description": "Short name of October, for the short date."
+  },
   "monthSeptember": "September",
   "@monthSeptember": {
     "description": "English UI text for monthSeptember."
+  },
+  "monthSeptemberShort": "Sep",
+  "@monthSeptemberShort": {
+    "description": "Short name of September, for the short date."
   },
   "notificationDismiss": "Dismiss notification",
   "@notificationDismiss": {
@@ -4889,7 +4937,7 @@
   },
   "shortDate": "{weekday} {day} {month}",
   "@shortDate": {
-    "description": "English UI text for shortDate.",
+    "description": "Short date: in the desktop bar, and on notifications from an earlier day. weekday and month are the short names (weekdayMondayShort, monthJanuaryShort and the others).",
     "placeholders": {
       "weekday": {
         "type": "String"
@@ -5195,29 +5243,57 @@
   "@weekdayFriday": {
     "description": "English UI text for weekdayFriday."
   },
+  "weekdayFridayShort": "Fri",
+  "@weekdayFridayShort": {
+    "description": "Short name of Friday: the short date, and the weekday on lock clocks that show it."
+  },
   "weekdayMonday": "Monday",
   "@weekdayMonday": {
     "description": "English UI text for weekdayMonday."
+  },
+  "weekdayMondayShort": "Mon",
+  "@weekdayMondayShort": {
+    "description": "Short name of Monday: the short date, and the weekday on lock clocks that show it."
   },
   "weekdaySaturday": "Saturday",
   "@weekdaySaturday": {
     "description": "English UI text for weekdaySaturday."
   },
+  "weekdaySaturdayShort": "Sat",
+  "@weekdaySaturdayShort": {
+    "description": "Short name of Saturday: the short date, and the weekday on lock clocks that show it."
+  },
   "weekdaySunday": "Sunday",
   "@weekdaySunday": {
     "description": "English UI text for weekdaySunday."
+  },
+  "weekdaySundayShort": "Sun",
+  "@weekdaySundayShort": {
+    "description": "Short name of Sunday: the short date, and the weekday on lock clocks that show it."
   },
   "weekdayThursday": "Thursday",
   "@weekdayThursday": {
     "description": "English UI text for weekdayThursday."
   },
+  "weekdayThursdayShort": "Thu",
+  "@weekdayThursdayShort": {
+    "description": "Short name of Thursday: the short date, and the weekday on lock clocks that show it."
+  },
   "weekdayTuesday": "Tuesday",
   "@weekdayTuesday": {
     "description": "English UI text for weekdayTuesday."
   },
+  "weekdayTuesdayShort": "Tue",
+  "@weekdayTuesdayShort": {
+    "description": "Short name of Tuesday: the short date, and the weekday on lock clocks that show it."
+  },
   "weekdayWednesday": "Wednesday",
   "@weekdayWednesday": {
     "description": "English UI text for weekdayWednesday."
+  },
+  "weekdayWednesdayShort": "Wed",
+  "@weekdayWednesdayShort": {
+    "description": "Short name of Wednesday: the short date, and the weekday on lock clocks that show it."
   },
   "wifiAuthorizationMayBeRequired": "Authorization may be required.",
   "@wifiAuthorizationMayBeRequired": {

@@ -922,37 +922,73 @@ class AppLocalizationsZh extends AppLocalizations {
   String get monthApril => '四月';
 
   @override
+  String get monthAprilShort => '四月';
+
+  @override
   String get monthAugust => '八月';
+
+  @override
+  String get monthAugustShort => '八月';
 
   @override
   String get monthDecember => '十二月';
 
   @override
+  String get monthDecemberShort => '十二月';
+
+  @override
   String get monthFebruary => '二月';
+
+  @override
+  String get monthFebruaryShort => '二月';
 
   @override
   String get monthJanuary => '一月';
 
   @override
+  String get monthJanuaryShort => '一月';
+
+  @override
   String get monthJuly => '七月';
+
+  @override
+  String get monthJulyShort => '七月';
 
   @override
   String get monthJune => '六月';
 
   @override
+  String get monthJuneShort => '六月';
+
+  @override
   String get monthMarch => '三月';
+
+  @override
+  String get monthMarchShort => '三月';
 
   @override
   String get monthMay => '五月';
 
   @override
+  String get monthMayShort => '五月';
+
+  @override
   String get monthNovember => '十一月';
+
+  @override
+  String get monthNovemberShort => '十一月';
 
   @override
   String get monthOctober => '十月';
 
   @override
+  String get monthOctoberShort => '十月';
+
+  @override
   String get monthSeptember => '九月';
+
+  @override
+  String get monthSeptemberShort => '九月';
 
   @override
   String get notificationDismiss => '关闭通知';
@@ -3700,22 +3736,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get weekdayFriday => '星期五';
 
   @override
+  String get weekdayFridayShort => '星期五';
+
+  @override
   String get weekdayMonday => '星期一';
+
+  @override
+  String get weekdayMondayShort => '星期一';
 
   @override
   String get weekdaySaturday => '星期六';
 
   @override
+  String get weekdaySaturdayShort => '星期六';
+
+  @override
   String get weekdaySunday => '星期日';
+
+  @override
+  String get weekdaySundayShort => '星期日';
 
   @override
   String get weekdayThursday => '星期四';
 
   @override
+  String get weekdayThursdayShort => '星期四';
+
+  @override
   String get weekdayTuesday => '星期二';
 
   @override
+  String get weekdayTuesdayShort => '星期二';
+
+  @override
   String get weekdayWednesday => '星期三';
+
+  @override
+  String get weekdayWednesdayShort => '星期三';
 
   @override
   String get wifiAuthorizationMayBeRequired => '可能需要授权。';
