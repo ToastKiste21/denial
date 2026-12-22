@@ -22,6 +22,8 @@ to apply; explicit preferences update the shell immediately. Add a preference
 and its self-named selector label only when a new locale should be selectable
 independently of the system locale.
 
+`app_de.arb` is the German catalog.
+
 `app_zh.arb` is the Simplified Chinese base catalog. A future Traditional
 Chinese translation should use `app_zh_Hant.arb`; Flutter will select that
 script-specific catalog before falling back to `zh`.
