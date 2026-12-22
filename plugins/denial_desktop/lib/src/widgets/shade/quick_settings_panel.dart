@@ -1602,7 +1602,7 @@ class _AirplaneModeQuickTile extends LiveGatedConsumerWidget {
     final l10n = context.l10n;
     return QuickTile(
       icon: Icons.airplanemode_active_rounded,
-      title: 'Airplane mode',
+      title: l10n.quickSettingsAirplaneMode,
       subtitle: airplaneMode.enabled ? l10n.commonOn : l10n.commonOff,
       active: airplaneMode.enabled,
       enabled: !airplaneMode.busy,
@@ -1631,7 +1631,7 @@ class _FlashlightQuickTile extends LiveGatedConsumerWidget {
     final l10n = context.l10n;
     return QuickTile(
       icon: Icons.flashlight_on_rounded,
-      title: 'Flashlight',
+      title: l10n.quickSettingsFlashlight,
       subtitle: flashlight.on ? '${flashlight.percent}%' : l10n.commonOff,
       active: flashlight.on,
       onTap: () {

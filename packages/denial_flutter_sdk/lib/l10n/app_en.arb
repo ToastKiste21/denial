@@ -1314,6 +1314,10 @@
   "@mediaPrevious": {
     "description": "Accessible label for the previous-track action."
   },
+  "mediaSilence": "Silence...",
+  "@mediaSilence": {
+    "description": "Media tile text, and its accessible label, while nothing is playing."
+  },
   "metricAverage": "AVG",
   "@metricAverage": {
     "description": "English UI text for metricAverage."
@@ -1615,6 +1619,22 @@
   "@oskControlKey": {
     "description": "English UI text for oskControlKey."
   },
+  "oskDelete": "Delete",
+  "@oskDelete": {
+    "description": "On-screen keyboard: accessible name of the Delete key on the shortcut keys row."
+  },
+  "oskDeleteKey": "DEL",
+  "@oskDeleteKey": {
+    "description": "On-screen keyboard: cap of the Delete key on the shortcut keys row; as short as the other caps."
+  },
+  "oskEnd": "End",
+  "@oskEnd": {
+    "description": "On-screen keyboard: accessible name of the End key on the shortcut keys row."
+  },
+  "oskEndKey": "END",
+  "@oskEndKey": {
+    "description": "On-screen keyboard: cap of the End key on the shortcut keys row; as short as the other caps."
+  },
   "oskEnter": "Enter",
   "@oskEnter": {
     "description": "English UI text for oskEnter."
@@ -1626,6 +1646,14 @@
   "oskEscapeKey": "ESC",
   "@oskEscapeKey": {
     "description": "English UI text for oskEscapeKey."
+  },
+  "oskHome": "Home",
+  "@oskHome": {
+    "description": "On-screen keyboard: accessible name of the Home key on the shortcut keys row."
+  },
+  "oskHomeKey": "HOME",
+  "@oskHomeKey": {
+    "description": "On-screen keyboard: cap of the Home key on the shortcut keys row; as short as the other caps."
   },
   "oskLetters": "Letters",
   "@oskLetters": {
@@ -1650,6 +1678,22 @@
   "oskNumbersAndSymbolsKey": "?123",
   "@oskNumbersAndSymbolsKey": {
     "description": "English UI text for oskNumbersAndSymbolsKey."
+  },
+  "oskPageDown": "Page Down",
+  "@oskPageDown": {
+    "description": "On-screen keyboard: accessible name of the Page Down key on the shortcut keys row."
+  },
+  "oskPageDownKey": "PGDN",
+  "@oskPageDownKey": {
+    "description": "On-screen keyboard: cap of the Page Down key on the shortcut keys row; as short as the other caps."
+  },
+  "oskPageUp": "Page Up",
+  "@oskPageUp": {
+    "description": "On-screen keyboard: accessible name of the Page Up key on the shortcut keys row."
+  },
+  "oskPageUpKey": "PGUP",
+  "@oskPageUpKey": {
+    "description": "On-screen keyboard: cap of the Page Up key on the shortcut keys row; as short as the other caps."
   },
   "oskShift": "Shift",
   "@oskShift": {
@@ -1896,6 +1940,14 @@
   "rotateScreen": "Rotate the screen",
   "@rotateScreen": {
     "description": "Label of the button that appears when the phone is held another way while rotation is locked."
+  },
+  "quickSettingsAirplaneMode": "Airplane mode",
+  "@quickSettingsAirplaneMode": {
+    "description": "Quick settings tile, and the status bar mark's accessible label, for airplane mode: every radio off."
+  },
+  "quickSettingsFlashlight": "Flashlight",
+  "@quickSettingsFlashlight": {
+    "description": "Quick settings tile switching the flashlight; a long press opens its brightness."
   },
   "quickSettingsAutoRotate": "Auto-rotate",
   "@quickSettingsAutoRotate": {
