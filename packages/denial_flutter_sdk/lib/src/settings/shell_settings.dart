@@ -71,7 +71,7 @@ const double clipboardTrayMaximumExtent = 300;
 const double clipboardTrayDefaultExtent = 160;
 const double launcherOverlayMinimumHeight = 200;
 
-enum ShellLocalePreference { system, english, simplifiedChinese }
+enum ShellLocalePreference { system, english, simplifiedChinese, german }
 
 enum ShellTemperatureUnit { celsius, fahrenheit }
 
@@ -194,6 +194,7 @@ class ShellLocalizationSettings {
     ShellLocalePreference.system => null,
     ShellLocalePreference.english => const Locale('en'),
     ShellLocalePreference.simplifiedChinese => const Locale('zh'),
+    ShellLocalePreference.german => const Locale('de'),
   };
 
   ShellLocalizationSettings copyWith({
