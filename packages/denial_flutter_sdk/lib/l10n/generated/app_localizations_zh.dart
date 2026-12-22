@@ -901,6 +901,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mediaPrevious => '上一首';
 
   @override
+  String get mediaSilence => '暂无播放…';
+
+  @override
   String get metricAverage => '平均';
 
   @override
@@ -1098,6 +1101,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get oskControlKey => 'CTRL';
 
   @override
+  String get oskDelete => '删除';
+
+  @override
+  String get oskDeleteKey => 'DEL';
+
+  @override
+  String get oskEnd => 'End';
+
+  @override
+  String get oskEndKey => 'END';
+
+  @override
   String get oskEnter => 'Enter';
 
   @override
@@ -1105,6 +1120,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oskEscapeKey => 'ESC';
+
+  @override
+  String get oskHome => 'Home';
+
+  @override
+  String get oskHomeKey => 'HOME';
 
   @override
   String get oskLetters => '字母';
@@ -1123,6 +1144,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oskNumbersAndSymbolsKey => '?123';
+
+  @override
+  String get oskPageDown => '向下翻页';
+
+  @override
+  String get oskPageDownKey => 'PGDN';
+
+  @override
+  String get oskPageUp => '向上翻页';
+
+  @override
+  String get oskPageUpKey => 'PGUP';
 
   @override
   String get oskShift => 'Shift';
@@ -1290,6 +1323,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rotateScreen => '旋转屏幕';
+
+  @override
+  String get quickSettingsAirplaneMode => '飞行模式';
+
+  @override
+  String get quickSettingsFlashlight => '手电筒';
 
   @override
   String get quickSettingsAutoRotate => '自动旋转';

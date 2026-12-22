@@ -1057,7 +1057,7 @@ class MobileConnectivityMarks extends LiveGatedConsumerWidget {
       children: [
         if (airplaneMode) ...[
           Semantics(
-            label: 'Airplane mode',
+            label: context.l10n.quickSettingsAirplaneMode,
             child: _AirplaneGlyph(metrics: metrics, color: foreground),
           ),
           SizedBox(width: metrics.groupGap),

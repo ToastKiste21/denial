@@ -100,7 +100,7 @@ class _QuickSettingsMediaTileState
       explicitChildNodes: true,
       label: hasMedia
           ? (subtitle.isEmpty ? title : '$title, $subtitle')
-          : 'Silence...',
+          : l10n.mediaSilence,
       child: RepaintBoundary(
         child: ShellBackdropBlur(
           grouped: BackdropGroup.of(context) != null,
@@ -213,7 +213,7 @@ class _QuickSettingsMediaTileState
                                         ),
                                         const SizedBox(height: 5),
                                         Text(
-                                          'Silence...',
+                                          l10n.mediaSilence,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
