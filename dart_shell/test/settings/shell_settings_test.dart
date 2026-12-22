@@ -307,6 +307,16 @@ void main() {
     expect(ShellSettings.fromJson(off.toJson()), off);
   });
 
+  test('German persists as a shell language of its own', () {
+    final settings = ShellSettings.fromJson(<String, dynamic>{
+      'localization': <String, dynamic>{'locale': 'german'},
+    });
+
+    expect(settings.localization.locale, ShellLocalePreference.german);
+    expect(settings.localization.localeOverride, const Locale('de'));
+    expect(ShellSettings.fromJson(settings.toJson()), settings);
+  });
+
   test('windows and the interface have roundness of their own', () {
     // The roundness kept before, one or per shell, is not read: each takes
     // its default, windows 25% and the interface 60% of the slider.
