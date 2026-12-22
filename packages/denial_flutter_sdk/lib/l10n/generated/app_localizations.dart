@@ -1733,11 +1733,23 @@ abstract class AppLocalizations {
   /// **'April'**
   String get monthApril;
 
+  /// Short name of April, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Apr'**
+  String get monthAprilShort;
+
   /// English UI text for monthAugust.
   ///
   /// In en, this message translates to:
   /// **'August'**
   String get monthAugust;
+
+  /// Short name of August, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Aug'**
+  String get monthAugustShort;
 
   /// English UI text for monthDecember.
   ///
@@ -1745,11 +1757,23 @@ abstract class AppLocalizations {
   /// **'December'**
   String get monthDecember;
 
+  /// Short name of December, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Dec'**
+  String get monthDecemberShort;
+
   /// English UI text for monthFebruary.
   ///
   /// In en, this message translates to:
   /// **'February'**
   String get monthFebruary;
+
+  /// Short name of February, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Feb'**
+  String get monthFebruaryShort;
 
   /// English UI text for monthJanuary.
   ///
@@ -1757,11 +1781,23 @@ abstract class AppLocalizations {
   /// **'January'**
   String get monthJanuary;
 
+  /// Short name of January, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Jan'**
+  String get monthJanuaryShort;
+
   /// English UI text for monthJuly.
   ///
   /// In en, this message translates to:
   /// **'July'**
   String get monthJuly;
+
+  /// Short name of July, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Jul'**
+  String get monthJulyShort;
 
   /// English UI text for monthJune.
   ///
@@ -1769,11 +1805,23 @@ abstract class AppLocalizations {
   /// **'June'**
   String get monthJune;
 
+  /// Short name of June, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Jun'**
+  String get monthJuneShort;
+
   /// English UI text for monthMarch.
   ///
   /// In en, this message translates to:
   /// **'March'**
   String get monthMarch;
+
+  /// Short name of March, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Mar'**
+  String get monthMarchShort;
 
   /// English UI text for monthMay.
   ///
@@ -1781,11 +1829,23 @@ abstract class AppLocalizations {
   /// **'May'**
   String get monthMay;
 
+  /// Short name of May, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'May'**
+  String get monthMayShort;
+
   /// English UI text for monthNovember.
   ///
   /// In en, this message translates to:
   /// **'November'**
   String get monthNovember;
+
+  /// Short name of November, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Nov'**
+  String get monthNovemberShort;
 
   /// English UI text for monthOctober.
   ///
@@ -1793,11 +1853,23 @@ abstract class AppLocalizations {
   /// **'October'**
   String get monthOctober;
 
+  /// Short name of October, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Oct'**
+  String get monthOctoberShort;
+
   /// English UI text for monthSeptember.
   ///
   /// In en, this message translates to:
   /// **'September'**
   String get monthSeptember;
+
+  /// Short name of September, for the short date.
+  ///
+  /// In en, this message translates to:
+  /// **'Sep'**
+  String get monthSeptemberShort;
 
   /// English UI text for notificationDismiss.
   ///
@@ -6566,7 +6638,7 @@ abstract class AppLocalizations {
   /// **'Window opacity'**
   String get settingsWindowOpacityTitle;
 
-  /// English UI text for shortDate.
+  /// Short date: in the desktop bar, and on notifications from an earlier day. weekday and month are the short names (weekdayMondayShort, monthJanuaryShort and the others).
   ///
   /// In en, this message translates to:
   /// **'{weekday} {day} {month}'**
@@ -6926,11 +6998,23 @@ abstract class AppLocalizations {
   /// **'Friday'**
   String get weekdayFriday;
 
+  /// Short name of Friday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get weekdayFridayShort;
+
   /// English UI text for weekdayMonday.
   ///
   /// In en, this message translates to:
   /// **'Monday'**
   String get weekdayMonday;
+
+  /// Short name of Monday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get weekdayMondayShort;
 
   /// English UI text for weekdaySaturday.
   ///
@@ -6938,11 +7022,23 @@ abstract class AppLocalizations {
   /// **'Saturday'**
   String get weekdaySaturday;
 
+  /// Short name of Saturday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get weekdaySaturdayShort;
+
   /// English UI text for weekdaySunday.
   ///
   /// In en, this message translates to:
   /// **'Sunday'**
   String get weekdaySunday;
+
+  /// Short name of Sunday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get weekdaySundayShort;
 
   /// English UI text for weekdayThursday.
   ///
@@ -6950,17 +7046,35 @@ abstract class AppLocalizations {
   /// **'Thursday'**
   String get weekdayThursday;
 
+  /// Short name of Thursday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get weekdayThursdayShort;
+
   /// English UI text for weekdayTuesday.
   ///
   /// In en, this message translates to:
   /// **'Tuesday'**
   String get weekdayTuesday;
 
+  /// Short name of Tuesday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get weekdayTuesdayShort;
+
   /// English UI text for weekdayWednesday.
   ///
   /// In en, this message translates to:
   /// **'Wednesday'**
   String get weekdayWednesday;
+
+  /// Short name of Wednesday: the short date, and the weekday on lock clocks that show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get weekdayWednesdayShort;
 
   /// English UI text for wifiAuthorizationMayBeRequired.
   ///
