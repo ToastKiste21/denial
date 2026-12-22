@@ -937,6 +937,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaPrevious => 'Previous track';
 
   @override
+  String get mediaSilence => 'Silence...';
+
+  @override
   String get metricAverage => 'AVG';
 
   @override
@@ -1137,6 +1140,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oskControlKey => 'CTRL';
 
   @override
+  String get oskDelete => 'Delete';
+
+  @override
+  String get oskDeleteKey => 'DEL';
+
+  @override
+  String get oskEnd => 'End';
+
+  @override
+  String get oskEndKey => 'END';
+
+  @override
   String get oskEnter => 'Enter';
 
   @override
@@ -1144,6 +1159,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oskEscapeKey => 'ESC';
+
+  @override
+  String get oskHome => 'Home';
+
+  @override
+  String get oskHomeKey => 'HOME';
 
   @override
   String get oskLetters => 'Letters';
@@ -1162,6 +1183,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oskNumbersAndSymbolsKey => '?123';
+
+  @override
+  String get oskPageDown => 'Page Down';
+
+  @override
+  String get oskPageDownKey => 'PGDN';
+
+  @override
+  String get oskPageUp => 'Page Up';
+
+  @override
+  String get oskPageUpKey => 'PGUP';
 
   @override
   String get oskShift => 'Shift';
@@ -1332,6 +1365,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String powerWattsDecimal(String watts) {
     return '$watts W';
   }
+
+  @override
+  String get quickSettingsAirplaneMode => 'Airplane mode';
+
+  @override
+  String get quickSettingsFlashlight => 'Flashlight';
 
   @override
   String get quickSettingsAutoRotate => 'Auto-rotate';

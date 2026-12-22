@@ -1691,6 +1691,12 @@ abstract class AppLocalizations {
   /// **'Previous track'**
   String get mediaPrevious;
 
+  /// Media tile text, and its accessible label, while nothing is playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence...'**
+  String get mediaSilence;
+
   /// English UI text for metricAverage.
   ///
   /// In en, this message translates to:
@@ -2037,6 +2043,30 @@ abstract class AppLocalizations {
   /// **'CTRL'**
   String get oskControlKey;
 
+  /// On-screen keyboard: accessible name of the Delete key on the shortcut keys row.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get oskDelete;
+
+  /// On-screen keyboard: cap of the Delete key on the shortcut keys row; as short as the other caps.
+  ///
+  /// In en, this message translates to:
+  /// **'DEL'**
+  String get oskDeleteKey;
+
+  /// On-screen keyboard: accessible name of the End key on the shortcut keys row.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get oskEnd;
+
+  /// On-screen keyboard: cap of the End key on the shortcut keys row; as short as the other caps.
+  ///
+  /// In en, this message translates to:
+  /// **'END'**
+  String get oskEndKey;
+
   /// English UI text for oskEnter.
   ///
   /// In en, this message translates to:
@@ -2054,6 +2084,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ESC'**
   String get oskEscapeKey;
+
+  /// On-screen keyboard: accessible name of the Home key on the shortcut keys row.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get oskHome;
+
+  /// On-screen keyboard: cap of the Home key on the shortcut keys row; as short as the other caps.
+  ///
+  /// In en, this message translates to:
+  /// **'HOME'**
+  String get oskHomeKey;
 
   /// English UI text for oskLetters.
   ///
@@ -2090,6 +2132,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'?123'**
   String get oskNumbersAndSymbolsKey;
+
+  /// On-screen keyboard: accessible name of the Page Down key on the shortcut keys row.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Down'**
+  String get oskPageDown;
+
+  /// On-screen keyboard: cap of the Page Down key on the shortcut keys row; as short as the other caps.
+  ///
+  /// In en, this message translates to:
+  /// **'PGDN'**
+  String get oskPageDownKey;
+
+  /// On-screen keyboard: accessible name of the Page Up key on the shortcut keys row.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Up'**
+  String get oskPageUp;
+
+  /// On-screen keyboard: cap of the Page Up key on the shortcut keys row; as short as the other caps.
+  ///
+  /// In en, this message translates to:
+  /// **'PGUP'**
+  String get oskPageUpKey;
 
   /// English UI text for oskShift.
   ///
@@ -2378,6 +2444,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{watts} W'**
   String powerWattsDecimal(String watts);
+
+  /// Quick settings tile, and the status bar mark's accessible label, for airplane mode: every radio off.
+  ///
+  /// In en, this message translates to:
+  /// **'Airplane mode'**
+  String get quickSettingsAirplaneMode;
+
+  /// Quick settings tile switching the flashlight; a long press opens its brightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashlight'**
+  String get quickSettingsFlashlight;
 
   /// Quick Settings toggle that is on while the screen follows the orientation sensor.
   ///

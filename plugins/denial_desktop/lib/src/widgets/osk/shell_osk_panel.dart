@@ -3835,15 +3835,15 @@ class _OskKeySpec {
       case _OskControl.superKey:
         return 'SUPER';
       case _OskControl.deleteKey:
-        return 'DEL';
+        return l10n.oskDeleteKey;
       case _OskControl.homeKey:
-        return 'HOME';
+        return l10n.oskHomeKey;
       case _OskControl.endKey:
-        return 'END';
+        return l10n.oskEndKey;
       case _OskControl.pageUpKey:
-        return 'PGUP';
+        return l10n.oskPageUpKey;
       case _OskControl.pageDownKey:
-        return 'PGDN';
+        return l10n.oskPageDownKey;
       case _OskControl.functionKey:
         return value ?? '';
       default:
@@ -3870,11 +3870,11 @@ class _OskKeySpec {
       _OskControl.ctrl => l10n.oskControl,
       _OskControl.alt => l10n.oskAlt,
       _OskControl.superKey => 'Super',
-      _OskControl.deleteKey => 'Delete',
-      _OskControl.homeKey => 'Home',
-      _OskControl.endKey => 'End',
-      _OskControl.pageUpKey => 'Page Up',
-      _OskControl.pageDownKey => 'Page Down',
+      _OskControl.deleteKey => l10n.oskDelete,
+      _OskControl.homeKey => l10n.oskHome,
+      _OskControl.endKey => l10n.oskEnd,
+      _OskControl.pageUpKey => l10n.oskPageUp,
+      _OskControl.pageDownKey => l10n.oskPageDown,
       _OskControl.functionKey => value ?? '',
       _OskControl.arrowUp => l10n.oskArrowUp,
       _OskControl.arrowDown => l10n.oskArrowDown,

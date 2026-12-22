@@ -4,6 +4,7 @@ library;
 import 'package:denial_sdk/composition.dart';
 import 'package:denial_flutter_sdk/actions.dart';
 import 'package:denial_flutter_sdk/launcher.dart';
+import 'package:denial_flutter_sdk/localization.dart';
 import 'package:flutter/widgets.dart';
 
 import 'src/desktop_application_launcher.dart';
@@ -27,9 +28,7 @@ final class OpenApplicationsAction implements ShellAction {
   String get provider => 'Launcher';
   @override
   String label(BuildContext context) =>
-      Localizations.localeOf(context).languageCode == 'zh'
-      ? '打开应用列表'
-      : 'Open applications';
+      context.l10n.settingsShortcutActionOpenApplications;
   @override
   String description(BuildContext context) => '';
   @override
