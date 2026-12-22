@@ -164,20 +164,43 @@ String localizedTime(BuildContext context, DateTime value) {
 
 String localizedShortDate(BuildContext context, DateTime value) {
   final l10n = context.l10n;
-  final weekday = localizedWeekday(l10n, value.weekday);
-  final month = localizedMonth(l10n, value.month);
   return l10n.shortDate(
-    _abbreviateDateName(weekday),
+    localizedShortWeekday(l10n, value.weekday),
     value.day,
-    _abbreviateDateName(month),
+    _localizedShortMonth(l10n, value.month),
   );
 }
 
+/// The weekday's short name as the language writes it, which is not always
+/// its first three letters.
 String localizedShortWeekday(AppLocalizations l10n, int weekday) =>
-    _abbreviateDateName(localizedWeekday(l10n, weekday));
+    switch (weekday) {
+      DateTime.monday => l10n.weekdayMondayShort,
+      DateTime.tuesday => l10n.weekdayTuesdayShort,
+      DateTime.wednesday => l10n.weekdayWednesdayShort,
+      DateTime.thursday => l10n.weekdayThursdayShort,
+      DateTime.friday => l10n.weekdayFridayShort,
+      DateTime.saturday => l10n.weekdaySaturdayShort,
+      DateTime.sunday => l10n.weekdaySundayShort,
+      _ => l10n.weekdayMondayShort,
+    };
 
-String _abbreviateDateName(String value) =>
-    value.length <= 3 ? value : value.substring(0, 3);
+String _localizedShortMonth(AppLocalizations l10n, int month) =>
+    switch (month) {
+      DateTime.january => l10n.monthJanuaryShort,
+      DateTime.february => l10n.monthFebruaryShort,
+      DateTime.march => l10n.monthMarchShort,
+      DateTime.april => l10n.monthAprilShort,
+      DateTime.may => l10n.monthMayShort,
+      DateTime.june => l10n.monthJuneShort,
+      DateTime.july => l10n.monthJulyShort,
+      DateTime.august => l10n.monthAugustShort,
+      DateTime.september => l10n.monthSeptemberShort,
+      DateTime.october => l10n.monthOctoberShort,
+      DateTime.november => l10n.monthNovemberShort,
+      DateTime.december => l10n.monthDecemberShort,
+      _ => l10n.monthJanuaryShort,
+    };
 
 String localizedWeekday(AppLocalizations l10n, int weekday) =>
     switch (weekday) {
