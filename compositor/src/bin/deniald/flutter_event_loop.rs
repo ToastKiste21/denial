@@ -26,24 +26,34 @@ mod services;
 const BACKGROUND_SERVICE_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 30);
 const BACKGROUND_MAINTENANCE_INTERVAL: Duration = Duration::from_millis(100);
 const STARTUP_HEAP_TRIM_DELAY: Duration = Duration::from_secs(5);
+/// What Flutter drops on memory pressure it frees on its own threads, shortly
+/// after it hears of it.
+const MEMORY_PRESSURE_HEAP_TRIM_DELAY: Duration = Duration::from_secs(2);
 
 /// Decides when to return freed glibc arena pages to the kernel: once after
-/// startup settles on a quiescent turn, and on every transition to DPMS-off.
+/// startup settles on a quiescent turn, likewise after memory pressure, and on
+/// every transition to DPMS-off.
 struct HeapTrimPolicy {
-    startup_trim_at: Option<Instant>,
+    trim_at: Option<Instant>,
     any_output_powered: bool,
 }
 
 impl HeapTrimPolicy {
     fn new(started: Instant, any_output_powered: bool) -> Self {
         Self {
-            startup_trim_at: started.checked_add(STARTUP_HEAP_TRIM_DELAY),
+            trim_at: started.checked_add(STARTUP_HEAP_TRIM_DELAY),
             any_output_powered,
         }
     }
 
+    /// Trims on the first quiescent turn from `at`, or earlier if a trim is
+    /// due earlier already.
+    fn trim_after(&mut self, at: Instant) {
+        self.trim_at = Some(self.trim_at.map_or(at, |pending| pending.min(at)));
+    }
+
     fn limit_dispatch_timeout(&self, now: Instant, timeout: Duration) -> Duration {
-        match self.startup_trim_at {
+        match self.trim_at {
             Some(trim_at) if trim_at > now => timeout.min(trim_at.saturating_duration_since(now)),
             _ => timeout,
         }
@@ -52,12 +62,9 @@ impl HeapTrimPolicy {
     fn should_trim(&mut self, now: Instant, frames_wanted: bool, any_powered: bool) -> bool {
         let transitioned_to_dpms_off = self.any_output_powered && !any_powered;
         self.any_output_powered = any_powered;
-        let startup_due = !frames_wanted
-            && self
-                .startup_trim_at
-                .is_some_and(|trim_at| now >= trim_at);
-        if transitioned_to_dpms_off || startup_due {
-            self.startup_trim_at = None;
+        let due = !frames_wanted && self.trim_at.is_some_and(|trim_at| now >= trim_at);
+        if transitioned_to_dpms_off || due {
+            self.trim_at = None;
             true
         } else {
             false
@@ -477,6 +484,18 @@ impl Session<'_, '_> {
             || events.frontend().wants_frame_ticks()
     }
 
+    /// Memory runs short: Flutter drops what it can build again, and once
+    /// that has settled the freed heap goes back to the kernel.
+    fn relieve_memory_pressure(&mut self, now: Instant) {
+        match self.flutter.notify_low_memory() {
+            Ok(true) => info!("memory runs short: told Flutter to drop its caches"),
+            Ok(false) => {}
+            Err(error) => warn!(%error, "could not tell Flutter that memory runs short"),
+        }
+        self.heap_trim
+            .trim_after(now + MEMORY_PRESSURE_HEAP_TRIM_DELAY);
+    }
+
     fn next_dispatch_timeout(&self, now: Instant) -> Option<Duration> {
         let Self {
             flutter: runtime,
@@ -864,6 +883,9 @@ impl Session<'_, '_> {
             let frames_wanted = self.output_ticks_wanted();
             self.frame_scheduler.idle_ticks(!frames_wanted);
             let now = Instant::now();
+            if crate::memory_pressure::take_report() {
+                self.relieve_memory_pressure(now);
+            }
             let any_powered = self.scanouts.iter().any(|scanout| scanout.powered);
             if self.heap_trim.should_trim(now, frames_wanted, any_powered) {
                 crate::trim_allocator_heap();
@@ -1186,6 +1208,9 @@ pub(super) fn run_flutter_event_loop(
             worker_wake_signal.store(true, std::sync::atomic::Ordering::Release);
         })?;
     crate::loop_wake::install(loop_wake);
+    // Its thread starts here, before this one becomes realtime: it inherits
+    // the signal mask, not the priority.
+    crate::memory_pressure::watch();
     let (lid_readings, lid_reading_source) = channel();
     event_loop.handle().insert_source(
         lid_reading_source,
@@ -1309,8 +1334,8 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::{
-        HeapTrimPolicy, RuntimeState, STARTUP_HEAP_TRIM_DELAY, gamma_topology_changed,
-        gamma_work_pending, output_control_publication_became_dirty,
+        HeapTrimPolicy, MEMORY_PRESSURE_HEAP_TRIM_DELAY, RuntimeState, STARTUP_HEAP_TRIM_DELAY,
+        gamma_topology_changed, gamma_work_pending, output_control_publication_became_dirty,
         output_control_publication_deferred, output_transaction_waiting,
     };
 
@@ -1387,5 +1412,34 @@ mod tests {
         // Waking up does not trim; the next DPMS-off transition trims again.
         assert!(!policy.should_trim(due + Duration::from_secs(4), false, true));
         assert!(policy.should_trim(due + Duration::from_secs(5), false, false));
+    }
+
+    #[test]
+    fn heap_trim_follows_memory_pressure_on_a_quiescent_turn() {
+        let start = Instant::now();
+        let mut policy = HeapTrimPolicy::new(start, true);
+        let settled = start + STARTUP_HEAP_TRIM_DELAY;
+        assert!(policy.should_trim(settled, false, true));
+
+        // Pressure arms one trim after its delay, and dispatch wakes for it.
+        let pressure = settled + Duration::from_secs(60);
+        policy.trim_after(pressure + MEMORY_PRESSURE_HEAP_TRIM_DELAY);
+        assert!(!policy.should_trim(pressure, false, true));
+        assert_eq!(
+            policy.limit_dispatch_timeout(pressure, Duration::from_secs(30)),
+            MEMORY_PRESSURE_HEAP_TRIM_DELAY
+        );
+
+        // Active frames defer it; the first quiescent turn trims once.
+        let due = pressure + MEMORY_PRESSURE_HEAP_TRIM_DELAY;
+        assert!(!policy.should_trim(due, true, true));
+        assert!(policy.should_trim(due, false, true));
+        assert!(!policy.should_trim(due + Duration::from_secs(1), false, true));
+
+        // A later request does not postpone an earlier one.
+        policy.trim_after(due + Duration::from_secs(10));
+        policy.trim_after(due + Duration::from_secs(20));
+        assert!(policy.should_trim(due + Duration::from_secs(10), false, true));
+        assert!(!policy.should_trim(due + Duration::from_secs(20), false, true));
     }
 }
