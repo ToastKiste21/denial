@@ -149,7 +149,12 @@ password. It runs `denial-protect-session` as root, which
 
 - sets `oom_score_adj` to -1000 for `deniald`, Xwayland and what started them
   in the same login, so the kernel's OOM killer never picks them;
-- marks their control group for systemd-oomd with `ManagedOOMPreference=omit`.
+- marks their control group for systemd-oomd with `ManagedOOMPreference=omit`;
+- gives a login scope `MemoryLow=` of an eighth of the memory, at most
+  512 MiB, and raises the slices around it to at least as much, since a
+  protection holds only as far as every enclosing group grants it. The kernel
+  then reclaims the session's memory last, and the shell's code stays resident
+  while applications fill the memory.
 
 The exemption is Denial's alone. An application it launches gets 200, as the
 user's own systemd services do, and a scope of its own under `app.slice`
@@ -163,6 +168,7 @@ application before Denial.
 ```sh
 systemctl status 'denial-protect@*'
 cat /proc/$(pgrep -x deniald)/oom_score_adj   # -1000
+cat "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/$(pgrep -x deniald)/cgroup)/memory.low"
 ```
 
 ## Clipboard display boundary

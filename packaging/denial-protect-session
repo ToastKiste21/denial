@@ -3,6 +3,8 @@
 # denial-protect@PID.service runs this as root when a Denial session starts.
 # It exempts that compositor from the kernel's OOM killer and systemd-oomd:
 # every open window would go with it. What Denial launches stays killable.
+# Where systemd runs the login scope, the kernel also reclaims the session's
+# memory last.
 
 pid="$1"
 case "$pid" in
@@ -21,6 +23,32 @@ parent_of() {
   while read -r key value _rest; do
     [ "$key" = PPid: ] && echo "$value"
   done 2>/dev/null < "/proc/$1/status"
+}
+
+# What the session keeps when memory runs short: an eighth of the memory, at
+# most 512 MiB. That holds a phone session's code, heap and graphics buffers
+# and is little on a desktop. The protection is soft: once nothing else is
+# left to reclaim, the kernel takes the session's memory too.
+memory_low() {
+  while read -r key kib _unit; do
+    [ "$key" = MemTotal: ] || continue
+    low=$((kib * 1024 / 8))
+    [ "$low" -le 536870912 ] || low=536870912
+    echo "$low"
+    return
+  done 2>/dev/null < /proc/meminfo
+  echo 0
+}
+
+# A protection holds only as far as every enclosing slice grants it, so each
+# gets at least as much. Never lowered.
+raise_memory_low() {
+  current="$(systemctl show --property=MemoryLow --value "$1")" || return 0
+  case "$current" in
+    infinity) return 0 ;;
+    ''|*[!0-9]*) current=0 ;;
+  esac
+  [ "$current" -ge "$2" ] || systemctl set-property --runtime "$1" MemoryLow="$2"
 }
 
 if [ "$(name_of "$pid")" != deniald ]; then
@@ -60,8 +88,16 @@ case "$cgroup" in
     chown root "/sys/fs/cgroup$cgroup"
     ;;
   *.scope|*.service)
+    # The kernel reclaims the session's memory last, so its code stays
+    # resident while other programs fill the memory.
+    low="$(memory_low)"
+    slice="${cgroup%/*}"
+    while [ -n "$slice" ]; do
+      raise_memory_low "${slice##*/}" "$low"
+      slice="${slice%/*}"
+    done
     # systemd writes the mark together with a resource setting, not alone.
     systemctl set-property --runtime "${cgroup##*/}" \
-      ManagedOOMPreference=omit MemoryAccounting=yes
+      ManagedOOMPreference=omit MemoryAccounting=yes MemoryLow="$low"
     ;;
 esac
