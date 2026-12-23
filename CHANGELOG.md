@@ -65,6 +65,9 @@ boundaries may change before 1.0.
 - A focused fullscreen window that paces its frames to its own rate no
   longer gets the interaction CPU floor on its threads or the GPU floor
   from input.
+- The login scope a Denial session runs in gets `MemoryLow=` of an eighth
+  of the memory, at most 512 MiB, and the slices around it at least as
+  much, so the kernel reclaims the session's memory last.
 
 ### Fixed
 
