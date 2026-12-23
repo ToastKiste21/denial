@@ -905,7 +905,7 @@ class _FirstUserSetupState extends ConsumerState<_FirstUserSetup> {
           ],
         );
       case _Step.wifi:
-        return WifiDetailSurface(onClose: _next);
+        return WifiDetailSurface(onClose: _next, canOpenSettings: false);
       case _Step.timeZone:
         return _timeZones(context);
       case _Step.person:

@@ -7108,6 +7108,24 @@ abstract class AppLocalizations {
   /// **'Dismiss Wi-Fi error'**
   String get wifiDismissError;
 
+  /// Action on a saved enterprise (802.1X) Wi-Fi network that opens its sign-in in the Settings app.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {networkName}'**
+  String wifiEditNetwork(String networkName);
+
+  /// Button on a failed enterprise Wi-Fi sign-in notice that opens the sign-in in the Settings app.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit sign-in'**
+  String get wifiEditSignIn;
+
+  /// Status of an enterprise (802.1X) Wi-Fi network that is not saved yet; tapping it opens its sign-in in the Settings app.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up in Settings'**
+  String get wifiEnterpriseSetUpInSettings;
+
   /// English UI text for wifiForgetNetwork.
   ///
   /// In en, this message translates to:
@@ -7347,6 +7365,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This network asks you to sign in before it gives internet access.'**
   String get wifiSignInNotificationBodyUnnamed;
+
+  /// Notice when NetworkManager rejected the enterprise (802.1X) sign-in of a saved Wi-Fi network: wrong password and rejected certificate look the same to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in to {networkName} failed. Check identity, password, domain and certificate.'**
+  String wifiSignInFailed(String networkName);
+
+  /// Notice when the enterprise (802.1X) sign-in server of a saved Wi-Fi network did not answer in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in server of {networkName} did not answer.'**
+  String wifiSignInNoAnswer(String networkName);
+
+  /// Notice when the enterprise (802.1X) sign-in settings of a saved Wi-Fi network could not be used, for example a missing certificate file.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in settings for {networkName} could not be used. Check the certificate files.'**
+  String wifiSignInSettingsUnusable(String networkName);
 
   /// English UI text for wifiTurnOff.
   ///

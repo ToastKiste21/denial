@@ -9,11 +9,14 @@ import 'network_backend.dart';
 export 'network_backend.dart';
 
 class NetworkManagerService implements NetworkBackend {
-  factory NetworkManagerService({DBusClient? client}) {
-    return NetworkManagerService._(client ?? DBusClient.system());
+  factory NetworkManagerService({
+    DBusClient? client,
+    @visibleForTesting Duration joinLimit = const Duration(seconds: 45),
+  }) {
+    return NetworkManagerService._(client ?? DBusClient.system(), joinLimit);
   }
 
-  NetworkManagerService._(this._client)
+  NetworkManagerService._(this._client, this._joinLimit)
     : _root = DBusRemoteObject(
         _client,
         name: _serviceName,
@@ -50,6 +53,10 @@ class NetworkManagerService implements NetworkBackend {
   static const int _readBatchSize = 12;
 
   final DBusClient _client;
+
+  /// How long a saved enterprise join is followed, as in the Settings app;
+  /// NetworkManager decides within about half a minute.
+  final Duration _joinLimit;
   final DBusRemoteObject _root;
   final DBusRemoteObject _settings;
   final StreamController<NetworkSnapshot> _snapshots =
@@ -183,6 +190,10 @@ class NetworkManagerService implements NetworkBackend {
       network.networkPath.isEmpty ? '/' : network.networkPath,
     );
     final saved = network.savedNetworkPath;
+    if (saved != null && network.security == WifiSecurity.enterprise) {
+      await _joinEnterprise(DBusObjectPath(saved), device, accessPoint);
+      return;
+    }
     if (saved != null) {
       await _root
           .callMethod(_managerInterface, 'ActivateConnection', <DBusValue>[
@@ -203,6 +214,73 @@ class NetworkManagerService implements NetworkBackend {
           DBusDict.stringVariant(const <String, DBusValue>{}),
         ], replySignature: DBusSignature('ooa{sv}'))
         .timeout(_methodTimeout);
+  }
+
+  /// Activates a saved enterprise (802.1X) profile and follows the device
+  /// until it has joined or failed. ActivateConnection answers as soon as
+  /// the attempt starts; whether the sign-in worked only shows in the
+  /// device's state changes. Without an answer within [_joinLimit] the join
+  /// is left to NetworkManager without a message. Nothing here reads or
+  /// passes on the profile's settings or secrets.
+  Future<void> _joinEnterprise(
+    DBusObjectPath profile,
+    DBusObjectPath device,
+    DBusObjectPath accessPoint,
+  ) async {
+    final outcome = Completer<int?>();
+    var started = false;
+    // Listening starts before the activation, so no state change is missed.
+    final states =
+        DBusSignalStream(
+          _client,
+          sender: _serviceName,
+          interface: _deviceInterface,
+          name: 'StateChanged',
+          path: device,
+          signature: DBusSignature('uuu'),
+        ).listen((signal) {
+          if (outcome.isCompleted) return;
+          if (signal.values case [
+            DBusUint32(value: final state),
+            _,
+            DBusUint32(value: final reason),
+          ]) {
+            final step = judgeWifiJoin(
+              started: started,
+              state: state,
+              reason: reason,
+            );
+            started = step.started;
+            if (step.joined) {
+              outcome.complete(null);
+            } else if (step.failureReason case final failure?) {
+              outcome.complete(failure);
+            }
+          }
+        }, onError: (Object _) {});
+    try {
+      await _root
+          .callMethod(_managerInterface, 'ActivateConnection', <DBusValue>[
+            profile,
+            device,
+            accessPoint,
+          ], replySignature: DBusSignature('o'))
+          .timeout(_methodTimeout);
+      final int? reason;
+      try {
+        reason = await outcome.future.timeout(_joinLimit);
+      } on TimeoutException {
+        return;
+      }
+      if (reason == null) return;
+      final kind = wifiJoinFailureKind(reason);
+      if (kind == null) {
+        throw StateError('The Wi-Fi network could not be joined');
+      }
+      throw WifiJoinFailure(kind, reason);
+    } finally {
+      states.cancel().ignore();
+    }
   }
 
   @override
@@ -606,7 +684,7 @@ class NetworkManagerService implements NetworkBackend {
               fallback: utf8.decode(ssid, allowMalformed: true),
             ),
             ssidBytes: ssid,
-            security: _savedSecurity(settings),
+            security: savedWifiSecurity(settings),
           );
         } on Object {
           return null;
@@ -819,7 +897,8 @@ void _validatePsk(String value) {
   }
 }
 
-WifiSecurity _savedSecurity(Map<String, Map<String, DBusValue>> settings) {
+@visibleForTesting
+WifiSecurity savedWifiSecurity(Map<String, Map<String, DBusValue>> settings) {
   final security = settings['802-11-wireless-security'];
   final keyManagement = _string(security, 'key-mgmt');
   return switch (keyManagement) {
@@ -828,7 +907,9 @@ WifiSecurity _savedSecurity(Map<String, Map<String, DBusValue>> settings) {
     'wpa-psk' => WifiSecurity.wpaPersonal,
     'sae' => WifiSecurity.wpa3Personal,
     'owe' => WifiSecurity.owe,
-    'wpa-eap' || 'ieee8021x' => WifiSecurity.enterprise,
+    'wpa-eap' ||
+    'wpa-eap-suite-b-192' ||
+    'ieee8021x' => WifiSecurity.enterprise,
     _ => WifiSecurity.unknown,
   };
 }

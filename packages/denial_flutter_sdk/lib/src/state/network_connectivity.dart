@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/network_service.dart';
 import 'notifier_lifecycle.dart';
 
+/// The saved enterprise network whose sign-in NetworkManager last rejected,
+/// by [WifiNetwork.identity], and why.
+typedef WifiJoinFailureNotice = ({String identity, WifiJoinFailureKind kind});
+
 final networkConnectivityProvider =
     NotifierProvider<NetworkConnectivityController, NetworkConnectivityState>(
       NetworkConnectivityController.new,
@@ -20,6 +24,7 @@ class NetworkConnectivityState {
     required this.radioChanging,
     required Set<String> busyNetworks,
     this.error,
+    this.joinFailure,
   }) : busyNetworks = Set<String>.unmodifiable(busyNetworks);
 
   const NetworkConnectivityState._({
@@ -29,6 +34,7 @@ class NetworkConnectivityState {
     required this.radioChanging,
     required this.busyNetworks,
     required this.error,
+    required this.joinFailure,
   });
 
   NetworkConnectivityState.initial()
@@ -37,7 +43,8 @@ class NetworkConnectivityState {
       scanning = false,
       radioChanging = false,
       busyNetworks = const <String>{},
-      error = null;
+      error = null,
+      joinFailure = null;
 
   final NetworkSnapshot snapshot;
   final bool initializing;
@@ -45,6 +52,10 @@ class NetworkConnectivityState {
   final bool radioChanging;
   final Set<String> busyNetworks;
   final String? error;
+
+  /// Set when a saved enterprise network could not be joined; holds no
+  /// setting or secret of the network.
+  final WifiJoinFailureNotice? joinFailure;
 
   NetworkConnectivityState copyWith({
     NetworkSnapshot? snapshot,
@@ -54,6 +65,8 @@ class NetworkConnectivityState {
     Set<String>? busyNetworks,
     String? error,
     bool clearError = false,
+    WifiJoinFailureNotice? joinFailure,
+    bool clearJoinFailure = false,
   }) {
     return NetworkConnectivityState._(
       snapshot: snapshot ?? this.snapshot,
@@ -64,6 +77,7 @@ class NetworkConnectivityState {
           ? this.busyNetworks
           : Set<String>.unmodifiable(busyNetworks),
       error: clearError ? null : error ?? this.error,
+      joinFailure: clearJoinFailure ? null : joinFailure ?? this.joinFailure,
     );
   }
 
@@ -77,7 +91,8 @@ class NetworkConnectivityState {
       other.scanning == scanning &&
       other.radioChanging == radioChanging &&
       setEquals(other.busyNetworks, busyNetworks) &&
-      other.error == error;
+      other.error == error &&
+      other.joinFailure == joinFailure;
 
   @override
   int get hashCode => Object.hash(
@@ -87,6 +102,7 @@ class NetworkConnectivityState {
     radioChanging,
     Object.hashAllUnordered(busyNetworks),
     error,
+    joinFailure,
   );
 }
 
@@ -216,6 +232,12 @@ class NetworkConnectivityController extends Notifier<NetworkConnectivityState>
     );
   }
 
+  void clearJoinFailure() {
+    if (state.joinFailure != null) {
+      state = state.copyWith(clearJoinFailure: true);
+    }
+  }
+
   Future<void> disconnect(WifiNetwork network) {
     if (state.snapshot.controlPermission == NetworkPermission.denied) {
       state = state.copyWith(error: 'Wi-Fi changes are not permitted');
@@ -241,10 +263,21 @@ class NetworkConnectivityController extends Notifier<NetworkConnectivityState>
     }
     final generation = _buildGeneration;
     final busy = Set<String>.of(state.busyNetworks)..add(network.identity);
-    state = state.copyWith(busyNetworks: busy, clearError: true);
+    state = state.copyWith(
+      busyNetworks: busy,
+      clearError: true,
+      clearJoinFailure: state.joinFailure?.identity == network.identity,
+    );
     try {
       await operation();
       await _service.refresh();
+    } on WifiJoinFailure catch (failure) {
+      if (isBuildGenerationActive(generation)) {
+        state = state.copyWith(
+          joinFailure: (identity: network.identity, kind: failure.kind),
+        );
+      }
+      _service.refresh().ignore();
     } on Object catch (error) {
       if (isBuildGenerationActive(generation)) {
         state = state.copyWith(error: _safeMessage(error));
@@ -303,12 +336,19 @@ class NetworkConnectivityController extends Notifier<NetworkConnectivityState>
       _scanTimer?.cancel();
       _scanTimer = null;
     }
+    final failed = state.joinFailure?.identity;
     state = state.copyWith(
       snapshot: snapshot,
       initializing: false,
       scanning: scanCompleted || !snapshot.serviceAvailable
           ? false
           : state.scanning,
+      // The network joined after all, by NetworkManager or another app.
+      clearJoinFailure:
+          failed != null &&
+          snapshot.networks.any(
+            (network) => network.identity == failed && network.connected,
+          ),
     );
   }
 

@@ -15,6 +15,7 @@ import 'package:denial_flutter_sdk/tokens.dart';
 import 'package:denial_flutter_sdk/effects.dart';
 
 import '../../desktop/settings_application.dart';
+import '../../state/reference_shell_controller.dart';
 import '../shade/quick_settings_tiles.dart';
 import '../network_sign_in_binding.dart';
 import 'connection_prompt.dart';
@@ -27,11 +28,16 @@ class WifiDetailSurface extends ConsumerStatefulWidget {
   const WifiDetailSurface({
     required this.onClose,
     this.quickSettings = false,
+    this.canOpenSettings = true,
     super.key,
   });
 
   final VoidCallback onClose;
   final bool quickSettings;
+
+  /// Whether enterprise (802.1X) sign-ins may be handed to the Settings app,
+  /// which sets them up. The first-user setup has no Settings to go to.
+  final bool canOpenSettings;
 
   @override
   ConsumerState<WifiDetailSurface> createState() => _WifiDetailSurfaceState();
@@ -55,10 +61,34 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
     }
   }
 
+  /// Settings sets up enterprise sign-ins; nothing opens under the lock
+  /// screen (see [openDenialSettingsPage]).
+  bool _settingsReachable() =>
+      widget.canOpenSettings &&
+      !ref.watch(referenceShellProvider.select((s) => s.lockLayerVisible));
+
+  /// Opens the enterprise sign-in of [network] in Settings, to set it up or
+  /// to edit it. The shell itself never asks for enterprise credentials.
+  void _openSignIn(WifiNetwork network) {
+    if (!widget.canOpenSettings ||
+        ref.read(referenceShellProvider).lockLayerVisible ||
+        !canOpenEnterpriseSettings(network.ssidBytes)) {
+      return;
+    }
+    final page = enterpriseSettingsPage(network.ssidBytes);
+    ref.read(networkConnectivityProvider.notifier).clearJoinFailure();
+    widget.onClose();
+    openDenialSettingsPage(ref, page);
+  }
+
   void _activate(WifiNetwork network) {
     final controller = ref.read(networkConnectivityProvider.notifier);
     if (network.connected) {
       unawaited(controller.disconnect(network));
+      return;
+    }
+    if (_needsEnterpriseSetUp(network)) {
+      _openSignIn(network);
       return;
     }
     if (!network.connectable) {
@@ -144,7 +174,10 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
     final l10n = context.l10n;
 
     final connectedName = snapshot.connectedNetwork?.ssid;
+    final settingsReachable = _settingsReachable();
+    final joinFailure = _joinFailureNotice(state, l10n, settingsReachable);
     final notices = <Widget>[
+      ?joinFailure,
       if (snapshot.signInUri != null)
         _WifiSignInNotice(
           message: connectedName == null || connectedName.isEmpty
@@ -199,6 +232,7 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
       state: state,
       onActivate: _activate,
       onForget: (network) => unawaited(controller.forget(network)),
+      onSignIn: settingsReachable ? _openSignIn : null,
     );
     if (widget.quickSettings) {
       return MobileConnectionDialog(
@@ -320,6 +354,43 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
     );
   }
 
+  /// A notice for the saved enterprise network whose sign-in failed, with
+  /// the way to Settings when it can be opened here.
+  Widget? _joinFailureNotice(
+    NetworkConnectivityState state,
+    AppLocalizations l10n,
+    bool settingsReachable,
+  ) {
+    final failure = state.joinFailure;
+    if (failure == null) return null;
+    final network = state.snapshot.networks
+        .where((network) => network.identity == failure.identity)
+        .firstOrNull;
+    if (network == null) return null;
+    final controller = ref.read(networkConnectivityProvider.notifier);
+    final message = switch (failure.kind) {
+      WifiJoinFailureKind.signInRejected => l10n.wifiSignInFailed(network.ssid),
+      WifiJoinFailureKind.signInSettingsUnusable =>
+        l10n.wifiSignInSettingsUnusable(network.ssid),
+      WifiJoinFailureKind.noAnswer => l10n.wifiSignInNoAnswer(network.ssid),
+    };
+    if (settingsReachable && canOpenEnterpriseSettings(network.ssidBytes)) {
+      return _WifiSignInNotice(
+        message: message,
+        actionLabel: l10n.wifiEditSignIn,
+        icon: Icons.error_outline_rounded,
+        actionIcon: Icons.edit_rounded,
+        onSignIn: () => _openSignIn(network),
+        onDismiss: controller.clearJoinFailure,
+      );
+    }
+    return _WifiErrorNotice(
+      message: message,
+      maxLines: 3,
+      onDismiss: controller.clearJoinFailure,
+    );
+  }
+
   @override
   void dispose() {
     _passwordController
@@ -369,3 +440,12 @@ String wifiStatusLabel(NetworkConnectivityState state, AppLocalizations l10n) {
     NetworkConnectivityStatus.unavailable => l10n.commonUnavailable,
   };
 }
+
+/// An enterprise (802.1X) network that is not saved yet: the shell cannot
+/// join it, Settings sets up its sign-in.
+bool _needsEnterpriseSetUp(WifiNetwork network) =>
+    !network.saved &&
+    !network.connected &&
+    network.security == WifiSecurity.enterprise &&
+    network.available &&
+    network.supported;

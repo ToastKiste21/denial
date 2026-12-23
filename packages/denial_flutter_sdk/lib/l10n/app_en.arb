@@ -5343,6 +5343,23 @@
   "@wifiDismissError": {
     "description": "English UI text for wifiDismissError."
   },
+  "wifiEditNetwork": "Edit {networkName}",
+  "@wifiEditNetwork": {
+    "description": "Action on a saved enterprise (802.1X) Wi-Fi network that opens its sign-in in the Settings app.",
+    "placeholders": {
+      "networkName": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiEditSignIn": "Edit sign-in",
+  "@wifiEditSignIn": {
+    "description": "Button on a failed enterprise Wi-Fi sign-in notice that opens the sign-in in the Settings app."
+  },
+  "wifiEnterpriseSetUpInSettings": "Set up in Settings",
+  "@wifiEnterpriseSetUpInSettings": {
+    "description": "Status of an enterprise (802.1X) Wi-Fi network that is not saved yet; tapping it opens its sign-in in the Settings app."
+  },
   "wifiForgetNetwork": "Forget {networkName}",
   "@wifiForgetNetwork": {
     "description": "English UI text for wifiForgetNetwork.",
@@ -5535,6 +5552,33 @@
   "wifiSignInNotificationBodyUnnamed": "This network asks you to sign in before it gives internet access.",
   "@wifiSignInNotificationBodyUnnamed": {
     "description": "Captive portal notification body when the network has no name to show."
+  },
+  "wifiSignInFailed": "Sign-in to {networkName} failed. Check identity, password, domain and certificate.",
+  "@wifiSignInFailed": {
+    "description": "Notice when NetworkManager rejected the enterprise (802.1X) sign-in of a saved Wi-Fi network: wrong password and rejected certificate look the same to it.",
+    "placeholders": {
+      "networkName": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiSignInNoAnswer": "The sign-in server of {networkName} did not answer.",
+  "@wifiSignInNoAnswer": {
+    "description": "Notice when the enterprise (802.1X) sign-in server of a saved Wi-Fi network did not answer in time.",
+    "placeholders": {
+      "networkName": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiSignInSettingsUnusable": "The sign-in settings for {networkName} could not be used. Check the certificate files.",
+  "@wifiSignInSettingsUnusable": {
+    "description": "Notice when the enterprise (802.1X) sign-in settings of a saved Wi-Fi network could not be used, for example a missing certificate file.",
+    "placeholders": {
+      "networkName": {
+        "type": "String"
+      }
+    }
   },
   "wifiTurnOff": "Turn Wi-Fi off",
   "@wifiTurnOff": {

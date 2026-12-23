@@ -6,12 +6,17 @@ class _WifiNetworkList extends StatelessWidget {
     required this.scan,
     required this.onActivate,
     required this.onForget,
+    this.onSignIn,
   });
 
   final Widget? scan;
   final NetworkConnectivityState state;
   final ValueChanged<WifiNetwork> onActivate;
   final ValueChanged<WifiNetwork> onForget;
+
+  /// Opens an enterprise sign-in in Settings; null where Settings cannot be
+  /// opened (lock screen, first-user setup).
+  final ValueChanged<WifiNetwork>? onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -71,9 +76,14 @@ class _WifiNetworkList extends StatelessWidget {
       scan: scan,
       itemBuilder: (context, index) {
         final network = snapshot.networks[index];
+        final signIn =
+            onSignIn != null && canOpenEnterpriseSettings(network.ssidBytes)
+            ? onSignIn
+            : null;
         return _WifiNetworkRow(
           network: network,
           busy: state.busyNetworks.contains(network.identity),
+          canSetUp: signIn != null,
           activationEnabled:
               state.snapshot.controlPermission != NetworkPermission.denied &&
               (network.connected ||
@@ -84,6 +94,13 @@ class _WifiNetworkList extends StatelessWidget {
               network.saved &&
                   state.snapshot.modifyPermission != NetworkPermission.denied
               ? () => onForget(network)
+              : null,
+          onEdit:
+              signIn != null &&
+                  network.saved &&
+                  network.security == WifiSecurity.enterprise &&
+                  state.snapshot.modifyPermission != NetworkPermission.denied
+              ? () => signIn(network)
               : null,
         );
       },
@@ -98,6 +115,8 @@ class _WifiNetworkRow extends StatefulWidget {
     required this.activationEnabled,
     required this.onActivate,
     required this.onForget,
+    this.canSetUp = false,
+    this.onEdit,
   });
 
   final WifiNetwork network;
@@ -105,6 +124,12 @@ class _WifiNetworkRow extends StatefulWidget {
   final bool activationEnabled;
   final VoidCallback onActivate;
   final VoidCallback? onForget;
+
+  /// An unsaved enterprise network can be handed to Settings to set up.
+  final bool canSetUp;
+
+  /// Opens a saved enterprise network's sign-in in Settings.
+  final VoidCallback? onEdit;
 
   @override
   State<_WifiNetworkRow> createState() => _WifiNetworkRowState();
@@ -119,10 +144,16 @@ class _WifiNetworkRowState extends State<_WifiNetworkRow> {
     final network = widget.network;
     final accent = ShellTheme.of(context).accent;
     final l10n = context.l10n;
+    final setUp = _needsEnterpriseSetUp(network);
     final enabled =
-        widget.activationEnabled && (network.connectable || network.connected);
+        widget.activationEnabled &&
+        (network.connectable ||
+            network.connected ||
+            (setUp && widget.canSetUp));
     final status = network.connected
         ? l10n.settingsConnected
+        : setUp
+        ? l10n.wifiEnterpriseSetUpInSettings
         : network.saved && !network.available
         ? l10n.wifiSavedOutOfRange
         : network.saved
@@ -143,6 +174,12 @@ class _WifiNetworkRowState extends State<_WifiNetworkRow> {
         enabled: enabled,
         onTap: widget.onActivate,
         actions: [
+          if (widget.onEdit case final edit?)
+            (
+              icon: Icons.edit_rounded,
+              label: l10n.wifiEditNetwork(network.ssid),
+              onTap: edit,
+            ),
           if (widget.onForget case final forget?)
             (
               icon: Icons.delete_outline_rounded,
@@ -154,7 +191,7 @@ class _WifiNetworkRowState extends State<_WifiNetworkRow> {
     }
     return Semantics(
       button: true,
-      explicitChildNodes: widget.onForget != null,
+      explicitChildNodes: widget.onForget != null || widget.onEdit != null,
       enabled: enabled && !widget.busy,
       label: label,
       child: FocusableActionDetector(
@@ -254,6 +291,15 @@ class _WifiNetworkRowState extends State<_WifiNetworkRow> {
                         ? context.shellTheme.accentPalette.onContainerSecondary
                         : context.shellColors.textTertiary,
                   ),
+                if (widget.onEdit != null) ...[
+                  const SizedBox(width: 7),
+                  _WifiInlineButton(
+                    label: l10n.wifiEditNetwork(network.ssid),
+                    icon: Icons.edit_rounded,
+                    enabled: !widget.busy,
+                    onPressed: widget.onEdit!,
+                  ),
+                ],
                 if (widget.onForget != null) ...[
                   const SizedBox(width: 7),
                   _WifiInlineButton(

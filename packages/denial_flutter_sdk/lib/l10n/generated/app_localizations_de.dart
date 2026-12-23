@@ -4001,6 +4001,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wifiDismissError => 'WLAN-Fehler schließen';
 
   @override
+  String wifiEditNetwork(String networkName) {
+    return '$networkName bearbeiten';
+  }
+
+  @override
+  String get wifiEditSignIn => 'Anmeldung bearbeiten';
+
+  @override
+  String get wifiEnterpriseSetUpInSettings => 'In den Einstellungen einrichten';
+
+  @override
   String wifiForgetNetwork(String networkName) {
     return '$networkName vergessen';
   }
@@ -4140,6 +4151,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get wifiSignInNotificationBodyUnnamed =>
       'Internet gibt es hier erst nach der Anmeldung.';
+
+  @override
+  String wifiSignInFailed(String networkName) {
+    return 'Anmeldung bei $networkName fehlgeschlagen. Prüfe Identität, Passwort, Domain und Zertifikat.';
+  }
+
+  @override
+  String wifiSignInNoAnswer(String networkName) {
+    return 'Der Anmeldeserver von $networkName hat nicht geantwortet.';
+  }
+
+  @override
+  String wifiSignInSettingsUnusable(String networkName) {
+    return 'Die Anmeldeeinstellungen für $networkName ließen sich nicht verwenden. Prüfe die Zertifikatsdateien.';
+  }
 
   @override
   String get wifiTurnOff => 'WLAN ausschalten';

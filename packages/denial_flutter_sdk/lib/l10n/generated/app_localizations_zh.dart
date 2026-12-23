@@ -3803,6 +3803,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wifiDismissError => '关闭 Wi-Fi 错误';
 
   @override
+  String wifiEditNetwork(String networkName) {
+    return '编辑 $networkName';
+  }
+
+  @override
+  String get wifiEditSignIn => '编辑登录信息';
+
+  @override
+  String get wifiEnterpriseSetUpInSettings => '在设置中配置';
+
+  @override
   String wifiForgetNetwork(String networkName) {
     return '忘记 $networkName';
   }
@@ -3933,6 +3944,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wifiSignInNotificationBodyUnnamed => '此网络需要先登录才能访问互联网。';
+
+  @override
+  String wifiSignInFailed(String networkName) {
+    return '无法登录 $networkName。请检查身份、密码、域名和证书。';
+  }
+
+  @override
+  String wifiSignInNoAnswer(String networkName) {
+    return '$networkName 的身份验证服务器没有响应。';
+  }
+
+  @override
+  String wifiSignInSettingsUnusable(String networkName) {
+    return '无法使用 $networkName 的登录设置。请检查证书文件。';
+  }
 
   @override
   String get wifiTurnOff => '关闭 Wi-Fi';

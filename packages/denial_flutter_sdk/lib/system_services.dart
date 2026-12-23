@@ -91,8 +91,12 @@ export 'src/services/network_backend.dart'
         NetworkPermission,
         NetworkSnapshot,
         SavedWifiConnectionInfo,
+        WifiJoinFailure,
+        WifiJoinFailureKind,
         WifiNetwork,
-        WifiSecurity;
+        WifiSecurity,
+        canOpenEnterpriseSettings,
+        enterpriseSettingsPage;
 export 'src/services/network_service.dart' show networkServiceProvider;
 export 'src/services/network_sign_in_notification_service.dart'
     show

@@ -330,6 +330,95 @@ abstract interface class NetworkBackend {
   Future<void> dispose();
 }
 
+/// Why NetworkManager gave up joining a saved enterprise (802.1X) network.
+/// It does not tell a wrong password from a rejected certificate; both end
+/// as [signInRejected].
+enum WifiJoinFailureKind { signInRejected, signInSettingsUnusable, noAnswer }
+
+/// A join of a saved enterprise network that failed. It names neither the
+/// network nor any setting, so it can be shown and kept in state as it is.
+@immutable
+class WifiJoinFailure implements Exception {
+  const WifiJoinFailure(this.kind, this.reason);
+
+  final WifiJoinFailureKind kind;
+
+  /// The NMDeviceStateReason the device gave.
+  final int reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WifiJoinFailure && other.kind == kind && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(kind, reason);
+
+  @override
+  String toString() => 'WifiJoinFailure(${kind.name}, reason $reason)';
+}
+
+/// The enterprise failure an NMDeviceStateReason stands for, or null when
+/// the reason has no message of its own.
+WifiJoinFailureKind? wifiJoinFailureKind(int reason) => switch (reason) {
+  // NO_SECRETS, SUPPLICANT_DISCONNECT, SUPPLICANT_FAILED
+  7 || 8 || 10 => WifiJoinFailureKind.signInRejected,
+  // SUPPLICANT_CONFIG_FAILED
+  9 => WifiJoinFailureKind.signInSettingsUnusable,
+  // SUPPLICANT_TIMEOUT
+  11 => WifiJoinFailureKind.noAnswer,
+  _ => null,
+};
+
+/// One device state change of a join, judged: [started] once the device
+/// began the new join, then [joined] or a [failureReason].
+typedef WifiJoinStep = ({bool started, bool joined, int? failureReason});
+
+/// Judges one Device.StateChanged during a join, by the same rule as the
+/// Settings app. A device on another network first leaves it (deactivating,
+/// then disconnected); the join starts only once the device prepares
+/// (40..100), so leaving the old network is not taken for the new one
+/// failing. Activated (100) is success; failed (120), or disconnected (30)
+/// after the start, ends the join with the state change's reason.
+WifiJoinStep judgeWifiJoin({
+  required bool started,
+  required int state,
+  required int reason,
+}) {
+  final begun = started || (state >= 40 && state <= 100);
+  if (state == 100) {
+    return (started: begun, joined: true, failureReason: null);
+  }
+  if (state == 120 || (state == 30 && begun)) {
+    return (started: begun, joined: false, failureReason: reason);
+  }
+  return (started: begun, joined: false, failureReason: null);
+}
+
+/// The Settings page that sets up or edits the enterprise sign-in of the
+/// network with [ssidBytes]: `wifi-enterprise:` and the SSID bytes in
+/// lowercase hex. Bytes are used, not the shown name, so SSIDs that are not
+/// UTF-8 keep their identity.
+String enterpriseSettingsPage(List<int> ssidBytes) {
+  if (!canOpenEnterpriseSettings(ssidBytes)) {
+    throw ArgumentError.value(
+      ssidBytes.length,
+      'ssidBytes',
+      'An SSID has 1 to 32 bytes',
+    );
+  }
+  final page = StringBuffer('wifi-enterprise:');
+  for (final byte in ssidBytes) {
+    page.write(byte.toRadixString(16).padLeft(2, '0'));
+  }
+  return page.toString();
+}
+
+/// Whether [enterpriseSettingsPage] can name a page for these SSID bytes.
+bool canOpenEnterpriseSettings(List<int> ssidBytes) =>
+    ssidBytes.isNotEmpty &&
+    ssidBytes.length <= 32 &&
+    ssidBytes.every((byte) => byte >= 0 && byte <= 0xff);
+
 List<WifiNetwork> normalizeWifiNetworks(
   Iterable<WifiNetwork> candidates,
   Iterable<SavedWifiConnectionInfo> savedConnections, {

@@ -84,11 +84,19 @@ class _WifiSignInNotice extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onSignIn,
+    this.icon = Icons.login_rounded,
+    this.actionIcon = Icons.open_in_new_rounded,
+    this.onDismiss,
   });
 
   final String message;
   final String actionLabel;
   final VoidCallback onSignIn;
+  final IconData icon;
+  final IconData actionIcon;
+
+  /// Closes the notice without acting on it; no close button when null.
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -102,11 +110,7 @@ class _WifiSignInNotice extends StatelessWidget {
         padding: const EdgeInsets.only(left: 10, top: 7, bottom: 7),
         child: Row(
           children: [
-            Icon(
-              Icons.login_rounded,
-              size: 16,
-              color: palette.onMutedContainer,
-            ),
+            Icon(icon, size: 16, color: palette.onMutedContainer),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -124,9 +128,15 @@ class _WifiSignInNotice extends StatelessWidget {
             ),
             _WifiInlineButton(
               label: actionLabel,
-              icon: Icons.open_in_new_rounded,
+              icon: actionIcon,
               onPressed: onSignIn,
             ),
+            if (onDismiss case final onDismiss?)
+              _WifiInlineButton(
+                label: context.l10n.wifiDismissError,
+                icon: Icons.close_rounded,
+                onPressed: onDismiss,
+              ),
           ],
         ),
       ),
@@ -135,10 +145,15 @@ class _WifiSignInNotice extends StatelessWidget {
 }
 
 class _WifiErrorNotice extends StatelessWidget {
-  const _WifiErrorNotice({required this.message, required this.onDismiss});
+  const _WifiErrorNotice({
+    required this.message,
+    required this.onDismiss,
+    this.maxLines = 2,
+  });
 
   final String message;
   final VoidCallback onDismiss;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +176,7 @@ class _WifiErrorNotice extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                maxLines: 2,
+                maxLines: maxLines,
                 overflow: TextOverflow.ellipsis,
                 style: ShellText.base.copyWith(
                   color: context.shellColors.performanceBad,

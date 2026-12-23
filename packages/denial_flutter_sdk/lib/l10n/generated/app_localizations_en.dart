@@ -3979,6 +3979,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wifiDismissError => 'Dismiss Wi-Fi error';
 
   @override
+  String wifiEditNetwork(String networkName) {
+    return 'Edit $networkName';
+  }
+
+  @override
+  String get wifiEditSignIn => 'Edit sign-in';
+
+  @override
+  String get wifiEnterpriseSetUpInSettings => 'Set up in Settings';
+
+  @override
   String wifiForgetNetwork(String networkName) {
     return 'Forget $networkName';
   }
@@ -4116,6 +4127,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wifiSignInNotificationBodyUnnamed =>
       'This network asks you to sign in before it gives internet access.';
+
+  @override
+  String wifiSignInFailed(String networkName) {
+    return 'Sign-in to $networkName failed. Check identity, password, domain and certificate.';
+  }
+
+  @override
+  String wifiSignInNoAnswer(String networkName) {
+    return 'The sign-in server of $networkName did not answer.';
+  }
+
+  @override
+  String wifiSignInSettingsUnusable(String networkName) {
+    return 'The sign-in settings for $networkName could not be used. Check the certificate files.';
+  }
 
   @override
   String get wifiTurnOff => 'Turn Wi-Fi off';

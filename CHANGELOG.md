@@ -64,6 +64,11 @@ boundaries may change before 1.0.
   Flutter, as Android tells its applications: the shell's image cache
   empties, the Dart VM gives back what it keeps for reuse, and freed heap
   returns to the kernel. That happens at most once a minute.
+- Quick settings hand WPA2 and WPA3 Enterprise (802.1X) networks to
+  Settings, which has their sign-in form: an unsaved one reads "Set up in
+  Settings", a saved one has "Edit". When the sign-in of a saved one
+  fails, a notice says whether it was rejected, its settings could not be
+  used or the server did not answer.
 
 ### Changed
 

@@ -48,8 +48,12 @@ export 'src/services/network_backend.dart'
         NetworkPermission,
         NetworkSnapshot,
         SavedWifiConnectionInfo,
+        WifiJoinFailure,
+        WifiJoinFailureKind,
         WifiNetwork,
-        WifiSecurity;
+        WifiSecurity,
+        canOpenEnterpriseSettings,
+        enterpriseSettingsPage;
 export 'src/services/network_manager_service.dart' show NetworkManagerService;
 export 'src/services/network_service_backend.dart' show NetworkService;
 export 'src/services/non_blocking_fifo.dart' show NonBlockingFifoWriter;
