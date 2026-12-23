@@ -165,6 +165,13 @@ logout ends with it unless the user lingers (`loginctl enable-linger`).
 Without systemd there is no systemd-oomd, and the kernel takes every launched
 application before Denial.
 
+When the kernel reports that tasks wait for memory (pressure stall
+information, `/proc/pressure/memory`), `deniald` tells Flutter, as Android
+tells its applications: the framework empties its image cache, the Dart VM
+gives back what it keeps for reuse, and on the next quiet turn freed heap goes
+back to the kernel. That happens at most once a minute; a kernel without PSI
+leaves the session as it is.
+
 ```sh
 systemctl status 'denial-protect@*'
 cat /proc/$(pgrep -x deniald)/oom_score_adj   # -1000

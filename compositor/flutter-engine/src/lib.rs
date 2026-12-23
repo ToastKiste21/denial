@@ -932,6 +932,19 @@ impl RunningEngine {
         })
     }
 
+    /// Tells the engine that the system runs short of memory. The Dart VM
+    /// gives back the memory it keeps for reuse, and the framework hears
+    /// `memoryPressure` on `flutter/system`, which empties its image cache.
+    /// `Ok(false)` when the engine library has no such entry.
+    pub fn notify_low_memory_warning(&self) -> Result<bool, EngineError> {
+        let Some(function) = self.library.table.NotifyLowMemoryWarning else {
+            return Ok(false);
+        };
+        // SAFETY: `handle` remains live until shutdown.
+        check_result("NotifyLowMemoryWarning", unsafe { function(self.handle) })?;
+        Ok(true)
+    }
+
     pub fn send_pointer_events(
         &self,
         events: &[sys::FlutterPointerEvent],

@@ -60,6 +60,10 @@ boundaries may change before 1.0.
   vendor units does not drive automatic brightness. steinerd takes over
   when it starts
   ([#391](https://github.com/denialwm/denial/issues/391)).
+- When the kernel reports that tasks wait for memory (PSI), Denial tells
+  Flutter, as Android tells its applications: the shell's image cache
+  empties, the Dart VM gives back what it keeps for reuse, and freed heap
+  returns to the kernel. That happens at most once a minute.
 
 ### Changed
 

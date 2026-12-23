@@ -739,6 +739,12 @@ impl FlutterRuntime {
         );
         Ok(())
     }
+
+    /// Tells Flutter that the system runs short of memory, as Android tells
+    /// its applications. `Ok(false)` when the engine cannot be told.
+    pub fn notify_low_memory(&self) -> Result<bool, Box<dyn Error>> {
+        Ok(self.host().engine().notify_low_memory_warning()?)
+    }
 }
 
 fn gpu_cache_dir_from(
