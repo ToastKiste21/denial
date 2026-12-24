@@ -4317,7 +4317,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileChangeFailed => 'Unable to change mobile data';
 
   @override
-  String get simPinTitle => 'Unlock SIM';
+  String get simPinTitle => 'Enter SIM PIN';
 
   @override
   String get simPinUnlock => 'Unlock SIM';
@@ -4335,6 +4335,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String simPinRetries(int count) {
     return '$count attempts remaining';
   }
+
+  @override
+  String get simPinStarting =>
+      'The mobile network is starting.\nYou can enter the PIN now.';
+
+  @override
+  String get simPinChecking => 'Checking the PIN…';
+
+  @override
+  String get simPinWrong => 'Wrong SIM PIN';
+
+  @override
+  String get simPinLastTry =>
+      'Only 1 attempt left. After a wrong PIN\nthe SIM needs its PUK.';
+
+  @override
+  String get simPinWrongLastTry =>
+      'Wrong SIM PIN. Only 1 attempt left,\nthen the SIM needs its PUK.';
+
+  @override
+  String get simPinNoAnswer => 'The SIM gave no answer.\nEnter the PIN again.';
+
+  @override
+  String get simMissing => 'No SIM card';
+
+  @override
+  String get simUnlocking => 'Unlocking SIM…';
+
+  @override
+  String get simPukNeeded => 'SIM needs its PUK';
 
   @override
   String get settingsShortcutActionResizeGrowWidth => 'Grow window width';

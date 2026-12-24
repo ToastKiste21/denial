@@ -5800,18 +5800,54 @@
   "mobileDisconnected": "Not connected",
   "mobileUnavailable": "Mobile network unavailable",
   "mobileChangeFailed": "Unable to change mobile data",
-  "simPinTitle": "Unlock SIM",
+  "simPinTitle": "Enter SIM PIN",
   "simPinUnlock": "Unlock SIM",
   "simPinLater": "Later",
   "simPukRequired": "SIM requires a PUK. Contact your carrier.",
   "simLocked": "SIM locked",
   "simPinRetries": "{count} attempts remaining",
+  "simPinStarting": "The mobile network is starting.\nYou can enter the PIN now.",
+  "simPinChecking": "Checking the PIN…",
+  "simPinWrong": "Wrong SIM PIN",
+  "simPinLastTry": "Only 1 attempt left. After a wrong PIN\nthe SIM needs its PUK.",
+  "simPinWrongLastTry": "Wrong SIM PIN. Only 1 attempt left,\nthen the SIM needs its PUK.",
+  "simPinNoAnswer": "The SIM gave no answer.\nEnter the PIN again.",
+  "simMissing": "No SIM card",
+  "simUnlocking": "Unlocking SIM…",
+  "simPukNeeded": "SIM needs its PUK",
   "@simPinRetries": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
+  },
+  "@simPinStarting": {
+    "description": "SIM PIN page: the modem is still starting; the PIN is taken already. Two lines."
+  },
+  "@simPinChecking": {
+    "description": "SIM PIN page: the SIM is checking the entered PIN."
+  },
+  "@simPinWrong": {
+    "description": "SIM PIN page, above the attempts left, and a line on the lock screen."
+  },
+  "@simPinLastTry": {
+    "description": "SIM PIN page: a warning before the last attempt. Two lines."
+  },
+  "@simPinWrongLastTry": {
+    "description": "SIM PIN page: the PIN was wrong and one attempt is left. Two lines."
+  },
+  "@simPinNoAnswer": {
+    "description": "SIM PIN page: the PIN was not sent, or the SIM did not answer. Two lines."
+  },
+  "@simMissing": {
+    "description": "SIM PIN page: there is no SIM card in the phone."
+  },
+  "@simUnlocking": {
+    "description": "A line on the lock screen and the mobile data tile: the entered SIM PIN is on its way."
+  },
+  "@simPukNeeded": {
+    "description": "A line on the lock screen: the SIM is blocked until its PUK is entered."
   },
   "@mobileData": {
     "description": "Mobile connectivity and SIM authentication UI."

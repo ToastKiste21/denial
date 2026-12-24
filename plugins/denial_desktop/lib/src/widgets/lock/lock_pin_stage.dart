@@ -290,232 +290,6 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
   }
 }
 
-/// The same keypad for the modem's SIM PIN, which takes 4 to 8 digits, so the
-/// user confirms it instead of the last digit submitting.
-///
-/// The SIM PIN goes to the modem only; it never authenticates the session.
-class _MobileSimPinStage extends ConsumerStatefulWidget {
-  const _MobileSimPinStage({
-    super.key,
-    required this.reveal,
-    required this.interactive,
-    required this.onLater,
-  });
-
-  /// 0 hidden, 1 fully shown; already curved.
-  final Animation<double> reveal;
-
-  /// False once the stage is dismissed, while it still fades out.
-  final bool interactive;
-  final VoidCallback onLater;
-
-  @override
-  ConsumerState<_MobileSimPinStage> createState() => _MobileSimPinStageState();
-}
-
-class _MobileSimPinStageState extends ConsumerState<_MobileSimPinStage>
-    with SingleTickerProviderStateMixin {
-  static const int _minLength = 4;
-  static const int _maxLength = 8;
-
-  /// Character codes, scrubbed as soon as they are sent or dropped.
-  final List<int> _digits = <int>[];
-  final FocusNode _keys = FocusNode(debugLabel: 'sim-pin-keys');
-  late final AnimationController _shake = MotionController(
-    vsync: this,
-    duration: Motion.scaled(_pinShakeDuration),
-  );
-  late final Animation<Offset> _shakeOffset = _shake.drive(
-    const _PinShakeOffset(),
-  );
-  late final Animation<Offset> _rise = widget.reveal.drive(_pinStageRise);
-
-  /// Dots shown filled; stays full while the modem checks a submitted PIN.
-  int _filled = 0;
-  bool _busy = false;
-  bool _wrong = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _focusKeys();
-  }
-
-  @override
-  void didUpdateWidget(covariant _MobileSimPinStage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.interactive && !oldWidget.interactive) _focusKeys();
-  }
-
-  /// The lock pane holds focus when the stage mounts, so `autofocus` would
-  /// leave a hardware keyboard typing into the pane instead of the pad.
-  void _focusKeys() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.interactive) _keys.requestFocus();
-    });
-  }
-
-  @override
-  void dispose() {
-    _scrub();
-    _keys.dispose();
-    _shake.dispose();
-    super.dispose();
-  }
-
-  void _scrub() {
-    _digits.fillRange(0, _digits.length, 0);
-    _digits.clear();
-  }
-
-  MobileNetworkSnapshot get _sim =>
-      ref.read(mobileNetworkProvider).value ?? const MobileNetworkSnapshot();
-
-  bool _acceptsInput(MobileNetworkSnapshot sim) =>
-      sim.pinRequired && sim.pinRetries != 0 && !_busy && !_shake.isAnimating;
-
-  void _press(int digit) {
-    if (!_acceptsInput(_sim) || _digits.length >= _maxLength) {
-      return;
-    }
-    ref.read(hapticsServiceProvider).tick();
-    setState(() {
-      _digits.add(0x30 + digit);
-      _filled = _digits.length;
-      _wrong = false;
-    });
-  }
-
-  void _delete() {
-    if (_busy || _digits.isEmpty || _shake.isAnimating) {
-      return;
-    }
-    ref.read(hapticsServiceProvider).tick();
-    setState(() {
-      _digits.last = 0;
-      _digits.removeLast();
-      _filled = _digits.length;
-    });
-  }
-
-  void _clear() {
-    if (_busy || _digits.isEmpty || _shake.isAnimating) {
-      return;
-    }
-    ref.read(hapticsServiceProvider).tick();
-    setState(() {
-      _scrub();
-      _filled = 0;
-    });
-  }
-
-  void _later() {
-    if (_busy) {
-      return;
-    }
-    _scrub();
-    widget.onLater();
-  }
-
-  Future<void> _submit() async {
-    final sim = _sim;
-    if (!_acceptsInput(sim) || _digits.length < _minLength) {
-      return;
-    }
-    final pin = String.fromCharCodes(_digits);
-    _scrub();
-    setState(() => _busy = true);
-    try {
-      await ref.read(mobileNetworkServiceProvider).sendPin(sim.simPath!, pin);
-    } on Object {
-      if (mounted) {
-        setState(() => _wrong = true);
-        _rejectPin(
-          context: context,
-          haptics: ref.read(hapticsServiceProvider),
-          shake: _shake,
-          settle: () {
-            if (mounted) setState(() => _filled = 0);
-          },
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  KeyEventResult _handleKey(FocusNode node, KeyEvent event) => _handlePinKey(
-    event,
-    onDigit: _press,
-    onDelete: _delete,
-    onCancel: _later,
-    onSubmit: _submit,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final sim =
-        ref.watch(mobileNetworkProvider).value ?? const MobileNetworkSnapshot();
-    final l10n = context.l10n;
-    final retries = sim.pinRetries;
-    final (message, messageColor) = sim.unlockRequired == 4
-        ? (l10n.simPukRequired, ShellTelemetryColors.danger)
-        : !sim.pinRequired
-        ? (l10n.simLocked, ShellTelemetryColors.danger)
-        : retries != null
-        ? (
-            l10n.simPinRetries(retries),
-            _wrong
-                ? ShellTelemetryColors.danger
-                : ShellMediaColors.lightForegroundSecondary,
-          )
-        : _wrong
-        ? (l10n.lockWrongPin, ShellTelemetryColors.danger)
-        : (null, ShellMediaColors.lightForegroundSecondary);
-
-    return _PinStageFrame(
-      reveal: widget.reveal,
-      interactive: widget.interactive,
-      rise: _rise,
-      focusNode: _keys,
-      onKeyEvent: _handleKey,
-      icon: Icons.sim_card_rounded,
-      title: l10n.simPinTitle,
-      shakeOffset: _shakeOffset,
-      length: _filled.clamp(_minLength, _maxLength),
-      filled: _filled,
-      error: _wrong,
-      message: message,
-      messageColor: messageColor,
-      enabled: _acceptsInput(sim),
-      onDigit: _press,
-      leading: (keySize) => _filled >= _minLength && !_busy
-          ? _PinIconKey(
-              size: keySize,
-              icon: Icons.check_rounded,
-              label: l10n.simPinUnlock,
-              onPressed: _submit,
-            )
-          : SizedBox.square(dimension: keySize),
-      trailing: (keySize) => _busy
-          ? SizedBox.square(dimension: keySize)
-          : _filled == 0
-          ? _PinTextKey(
-              size: keySize,
-              label: l10n.simPinLater,
-              onPressed: _later,
-            )
-          : _PinIconKey(
-              size: keySize,
-              icon: Icons.backspace_outlined,
-              label: l10n.lockPinDelete,
-              onPressed: _delete,
-              onLongPress: _clear,
-            ),
-    );
-  }
-}
-
 const Duration _pinShakeDuration = Duration(milliseconds: 440);
 
 final Animatable<Offset> _pinStageRise = Tween<Offset>(
@@ -585,6 +359,8 @@ class _PinStageFrame extends StatelessWidget {
     required this.error,
     required this.message,
     required this.messageColor,
+    this.messageLines = 1,
+    this.dim = 0.42,
     required this.enabled,
     required this.onDigit,
     required this.trailing,
@@ -603,11 +379,20 @@ class _PinStageFrame extends StatelessWidget {
   final IconData icon;
   final String title;
   final Animation<Offset> shakeOffset;
+
+  /// 0 while there is nothing to type.
   final int length;
   final int filled;
   final bool error;
   final String? message;
   final Color messageColor;
+
+  /// Lines the message may take; their room is kept, so the keys stay put.
+  /// A message that needs more than one is a little larger.
+  final int messageLines;
+
+  /// How much the backdrop darkens behind the stage.
+  final double dim;
   final bool enabled;
   final ValueChanged<int> onDigit;
   final Widget Function(double keySize) trailing;
@@ -617,7 +402,7 @@ class _PinStageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = this.message;
-    final scrim = ShellMediaColors.darkness.withValues(alpha: 0.42);
+    final scrim = ShellMediaColors.darkness.withValues(alpha: dim);
     final dock = this.dock;
     final docked = dock != null;
     return Positioned(
@@ -688,31 +473,45 @@ class _PinStageFrame extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 22),
-                                CompositedTranslation(
-                                  translation: shakeOffset,
-                                  devicePixelRatio:
-                                      MediaQuery.devicePixelRatioOf(context),
-                                  child: _PinDots(
-                                    length: length,
-                                    filled: filled,
-                                    error: error,
-                                  ),
+                                SizedBox(
+                                  height: _PinDot.size,
+                                  child: length == 0
+                                      ? null
+                                      : CompositedTranslation(
+                                          translation: shakeOffset,
+                                          devicePixelRatio:
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ),
+                                          child: _PinDots(
+                                            length: length,
+                                            filled: filled,
+                                            error: error,
+                                          ),
+                                        ),
                                 ),
                                 const SizedBox(height: 16),
                                 SizedBox(
-                                  height: 18,
+                                  height: messageLines > 1
+                                      ? 20.0 * messageLines
+                                      : 18,
                                   child: message == null
                                       ? null
                                       : Semantics(
                                           liveRegion: true,
                                           child: Text(
                                             message,
-                                            maxLines: 1,
+                                            maxLines: messageLines,
                                             overflow: TextOverflow.ellipsis,
                                             textAlign: TextAlign.center,
                                             style: ShellText.base.copyWith(
                                               color: messageColor,
-                                              fontSize: 13.5,
+                                              fontSize: messageLines > 1
+                                                  ? 15
+                                                  : 13.5,
+                                              height: messageLines > 1
+                                                  ? 1.3
+                                                  : null,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -888,6 +687,8 @@ class _PinDot extends StatefulWidget {
     required this.drainDelay,
   });
 
+  static const double size = 13;
+
   final bool filled;
   final Color ink;
   final bool still;
@@ -949,7 +750,7 @@ class _PinDotState extends State<_PinDot> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: CustomPaint(
-        size: const Size.square(13),
+        size: const Size.square(_PinDot.size),
         painter: _PinDotPainter(
           fill: _fill,
           disc: _disc,

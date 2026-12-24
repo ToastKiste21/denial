@@ -7693,7 +7693,7 @@ abstract class AppLocalizations {
   /// Mobile connectivity and SIM authentication UI.
   ///
   /// In en, this message translates to:
-  /// **'Unlock SIM'**
+  /// **'Enter SIM PIN'**
   String get simPinTitle;
 
   /// Mobile connectivity and SIM authentication UI.
@@ -7725,6 +7725,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} attempts remaining'**
   String simPinRetries(int count);
+
+  /// SIM PIN page: the modem is still starting; the PIN is taken already. Two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile network is starting.\nYou can enter the PIN now.'**
+  String get simPinStarting;
+
+  /// SIM PIN page: the SIM is checking the entered PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the PIN…'**
+  String get simPinChecking;
+
+  /// SIM PIN page, above the attempts left, and a line on the lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong SIM PIN'**
+  String get simPinWrong;
+
+  /// SIM PIN page: a warning before the last attempt. Two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Only 1 attempt left. After a wrong PIN\nthe SIM needs its PUK.'**
+  String get simPinLastTry;
+
+  /// SIM PIN page: the PIN was wrong and one attempt is left. Two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong SIM PIN. Only 1 attempt left,\nthen the SIM needs its PUK.'**
+  String get simPinWrongLastTry;
+
+  /// SIM PIN page: the PIN was not sent, or the SIM did not answer. Two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'The SIM gave no answer.\nEnter the PIN again.'**
+  String get simPinNoAnswer;
+
+  /// SIM PIN page: there is no SIM card in the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'No SIM card'**
+  String get simMissing;
+
+  /// A line on the lock screen and the mobile data tile: the entered SIM PIN is on its way.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocking SIM…'**
+  String get simUnlocking;
+
+  /// A line on the lock screen: the SIM is blocked until its PUK is entered.
+  ///
+  /// In en, this message translates to:
+  /// **'SIM needs its PUK'**
+  String get simPukNeeded;
 
   /// Shortcut action label: grow window width.
   ///

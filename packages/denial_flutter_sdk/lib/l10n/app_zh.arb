@@ -1256,12 +1256,21 @@
   "mobileDisconnected": "未连接",
   "mobileUnavailable": "移动网络不可用",
   "mobileChangeFailed": "无法更改移动数据",
-  "simPinTitle": "解锁 SIM 卡",
+  "simPinTitle": "输入 SIM 卡 PIN 码",
   "simPinUnlock": "解锁 SIM 卡",
   "simPinLater": "稍后",
   "simPukRequired": "SIM 卡需要 PUK。请联系运营商。",
   "simLocked": "SIM 卡已锁定",
   "simPinRetries": "剩余 {count} 次尝试",
+  "simPinStarting": "移动网络正在启动。\n您现在就可以输入 PIN 码。",
+  "simPinChecking": "正在验证 PIN 码…",
+  "simPinWrong": "SIM 卡 PIN 码错误",
+  "simPinLastTry": "仅剩 1 次尝试。如果 PIN 码错误，\nSIM 卡将需要 PUK。",
+  "simPinWrongLastTry": "SIM 卡 PIN 码错误。仅剩 1 次尝试，\n之后 SIM 卡将需要 PUK。",
+  "simPinNoAnswer": "SIM 卡没有响应。\n请重新输入 PIN 码。",
+  "simMissing": "没有 SIM 卡",
+  "simUnlocking": "正在解锁 SIM 卡…",
+  "simPukNeeded": "SIM 卡需要 PUK",
   "@simPinRetries": {
     "placeholders": {
       "count": {

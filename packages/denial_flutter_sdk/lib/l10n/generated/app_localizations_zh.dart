@@ -4124,7 +4124,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileChangeFailed => '无法更改移动数据';
 
   @override
-  String get simPinTitle => '解锁 SIM 卡';
+  String get simPinTitle => '输入 SIM 卡 PIN 码';
 
   @override
   String get simPinUnlock => '解锁 SIM 卡';
@@ -4142,6 +4142,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String simPinRetries(int count) {
     return '剩余 $count 次尝试';
   }
+
+  @override
+  String get simPinStarting => '移动网络正在启动。\n您现在就可以输入 PIN 码。';
+
+  @override
+  String get simPinChecking => '正在验证 PIN 码…';
+
+  @override
+  String get simPinWrong => 'SIM 卡 PIN 码错误';
+
+  @override
+  String get simPinLastTry => '仅剩 1 次尝试。如果 PIN 码错误，\nSIM 卡将需要 PUK。';
+
+  @override
+  String get simPinWrongLastTry => 'SIM 卡 PIN 码错误。仅剩 1 次尝试，\n之后 SIM 卡将需要 PUK。';
+
+  @override
+  String get simPinNoAnswer => 'SIM 卡没有响应。\n请重新输入 PIN 码。';
+
+  @override
+  String get simMissing => '没有 SIM 卡';
+
+  @override
+  String get simUnlocking => '正在解锁 SIM 卡…';
+
+  @override
+  String get simPukNeeded => 'SIM 卡需要 PUK';
 
   @override
   String get settingsShortcutActionResizeGrowWidth => '增加窗口宽度';

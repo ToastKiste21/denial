@@ -313,6 +313,32 @@ publishes `LockedHint` after lock and unlock transitions. Logind `Unlock`
 signals do not unlock Denial; password or fingerprint authentication is still
 required.
 
+## SIM PIN on a phone
+
+The mobile shell asks for the SIM PIN once per boot of the phone, before its
+lock screen, and never by itself once the phone has been unlocked. The page is
+part of the lock screen: it neither locks nor unlocks the session.
+
+- Whether the SIM asked is kept in `sim-pin.json` in Denial's state directory,
+  together with the boot it asked in. When it asked at the last start, the
+  page is there with the first frame; otherwise it comes when the modem says
+  that the SIM is locked, if the phone has not been unlocked by then.
+- The page takes the PIN before the modem is up. The PIN is held in memory
+  that core dumps leave out, for five minutes at most, and sent once when the
+  SIM asks and has two or more attempts left. With one attempt left the user
+  enters it again, knowing that.
+- The page leaves by itself without a SIM, without a modem, and 60 seconds
+  after the kernel's start when no modem service answers.
+
+A phone whose modem takes long to start can say so before dmail or
+ModemManager is on the bus, in a file `state` in the directory that
+`DENIAL_MODEM_START_DIR` names. A line `state=starting`, `ready`, `waiting`
+(later in this boot) or anything else (no modem in this boot) is enough; every
+change is a rename into that directory.
+
+`denial-session --no-sim-pin`, or `DENIAL_NO_SIM_PIN=1`, keeps the page and the
+line on the lock screen away. The page still opens from the mobile data tile.
+
 Automatic idle, power-button display-off, and suspend locks check cached account
 capability before locking. For the default `login` PAM service, Denial queries
 AccountsService, falling back to the native user's read-only `passwd -S` status

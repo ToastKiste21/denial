@@ -4341,7 +4341,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mobileChangeFailed => 'Umschalten fehlgeschlagen';
 
   @override
-  String get simPinTitle => 'SIM entsperren';
+  String get simPinTitle => 'SIM-PIN eingeben';
 
   @override
   String get simPinUnlock => 'SIM entsperren';
@@ -4360,6 +4360,37 @@ class AppLocalizationsDe extends AppLocalizations {
   String simPinRetries(int count) {
     return 'Verbleibende Versuche: $count';
   }
+
+  @override
+  String get simPinStarting =>
+      'Mobilfunk startet …\nDu kannst die PIN schon eingeben.';
+
+  @override
+  String get simPinChecking => 'PIN wird geprüft …';
+
+  @override
+  String get simPinWrong => 'Falsche SIM-PIN';
+
+  @override
+  String get simPinLastTry =>
+      'Nur noch 1 Versuch. Nach einer falschen PIN\nbraucht die SIM die PUK.';
+
+  @override
+  String get simPinWrongLastTry =>
+      'Falsche SIM-PIN. Nur noch 1 Versuch,\ndanach braucht die SIM die PUK.';
+
+  @override
+  String get simPinNoAnswer =>
+      'Keine Antwort von der SIM.\nGib die PIN noch einmal ein.';
+
+  @override
+  String get simMissing => 'Keine SIM-Karte';
+
+  @override
+  String get simUnlocking => 'SIM wird entsperrt …';
+
+  @override
+  String get simPukNeeded => 'SIM braucht die PUK';
 
   @override
   String get settingsShortcutActionResizeGrowWidth => 'Fenster breiter machen';

@@ -47,8 +47,8 @@ Resolve and synchronize the effective writable output state, print its path,
 and exit. This diagnostic mode does not start a compositor.
 .TP
 .B \-\-no-sim-pin
-Suppress the mobile shell's SIM PIN prompt and prevent a locked SIM from
-locking the session (also available via
+Keep the mobile shell's SIM PIN page, which otherwise comes before the lock
+screen once per boot, and its line on the lock screen away (also available via
 .B DENIAL_NO_SIM_PIN=1
 in a service drop-in).
 .TP

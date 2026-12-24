@@ -10,7 +10,7 @@ import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/state.dart';
 
 import '../state/over_lock_window.dart';
-import '../widgets/lock/sim_pin_lock.dart';
+import '../state/sim_pin_entry.dart';
 
 import 'package:denial_flutter_sdk/motion.dart';
 
@@ -75,9 +75,32 @@ class ShellSecureStage extends ConsumerWidget {
     );
     return ref.watch(referenceShellProfileProvider) ==
             ReferenceShellProfile.mobile
-        ? MobileSimLockGuard(child: stage)
+        ? _SimPinKeeper(child: stage)
         : stage;
   }
+}
+
+/// Keeps [simPinProvider] running for as long as the shell does. A provider
+/// nobody listens to is paused: a PIN held for the modem would never be sent
+/// once the lock screen has gone.
+class _SimPinKeeper extends ConsumerStatefulWidget {
+  const _SimPinKeeper({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_SimPinKeeper> createState() => _SimPinKeeperState();
+}
+
+class _SimPinKeeperState extends ConsumerState<_SimPinKeeper> {
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual<SimPinState>(simPinProvider, (_, _) {});
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Owns the secure-lock transition without ever reparenting [scene].

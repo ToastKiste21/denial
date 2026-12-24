@@ -82,6 +82,12 @@ boundaries may change before 1.0.
 - The login scope a Denial session runs in gets `MemoryLow=` of an eighth
   of the memory, at most 512 MiB, and the slices around it at least as
   much, so the kernel reclaims the session's memory last.
+- The mobile shell asks for the SIM PIN once per boot, before the lock screen,
+  and no longer locks a phone in use to ask for it. The page is there with
+  the first frame when the SIM asked at the last start, and takes the PIN
+  while the modem still starts; the PIN then waits in memory and goes to the
+  SIM once. After the first unlock the page opens only by hand, from the
+  mobile data tile or the line about the locked SIM on the lock screen.
 
 ### Fixed
 

@@ -6,6 +6,7 @@ import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/system_services.dart';
 
 import '../../desktop/settings_application.dart';
+import '../../state/sim_pin_entry.dart';
 import '../shade/quick_settings_tiles.dart';
 import '../shade/shade_live_scope.dart';
 
@@ -32,6 +33,11 @@ class _MobileDataTileState extends ConsumerState<MobileDataTile> {
     }
     final state =
         ref.watch(mobileNetworkProvider).value ?? const MobileNetworkSnapshot();
+    final (simWaiting, simOpens) = ref.watch(
+      simPinProvider.select((sim) => (sim.waiting, sim.canOpen)),
+    );
+    // A locked SIM has no data to switch: the tile opens its page.
+    final asksSim = state.radioPowered && state.locked && simOpens;
     final l10n = context.l10n;
     final subtitle = _failed
         ? l10n.mobileChangeFailed
@@ -39,6 +45,10 @@ class _MobileDataTileState extends ConsumerState<MobileDataTile> {
         ? l10n.mobileUnavailable
         : !state.radioPowered
         ? l10n.commonOff
+        : simWaiting
+        ? l10n.simUnlocking
+        : asksSim
+        ? l10n.simPinTitle
         : state.locked
         ? l10n.simLocked
         : !state.enabled
@@ -58,6 +68,10 @@ class _MobileDataTileState extends ConsumerState<MobileDataTile> {
       wide: true,
       onLongPress: () => ConnectionSettingsPage.mobile.open(ref),
       onTap: () async {
+        if (asksSim) {
+          ref.read(simPinProvider.notifier).open();
+          return;
+        }
         setState(() {
           _busy = true;
           _failed = false;

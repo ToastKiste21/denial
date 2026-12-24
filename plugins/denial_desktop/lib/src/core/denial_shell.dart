@@ -348,6 +348,7 @@ class _ProfileScene extends StatelessWidget {
             // Before the device has a person's account, setup covers all of
             // the above; the keyboard stays over it.
             const FirstUserSetupLayer(),
+            const SimPinSheet(),
             // A PIN or password an application asks for, under the keyboard.
             const UserVerificationSheet(),
             const SystemKeyboardLayer(hints: true),
@@ -399,6 +400,7 @@ class _ProfileScene extends StatelessWidget {
                 ),
               ),
               if (!besidePhone) const FirstUserSetupLayer(),
+              if (!besidePhone) const SimPinSheet(),
               if (!besidePhone) const UserVerificationSheet(),
               if (!besidePhone) const SystemKeyboardLayer(),
             ],

@@ -152,6 +152,16 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
   /// face. Null until this pane has said it, and again after a new lock.
   bool? _fingerprintOffered;
 
+  /// The always-on picture is up or on its way: the SIM page waits behind it.
+  late bool _dark = _isDark(widget.ambient);
+
+  /// The SIM page came with this pane, so it stands from the first frame on
+  /// and the lock face never shows before it.
+  bool _faceStartsAway = false;
+
+  static bool _isDark(Animation<double> ambient) =>
+      ambient.status.isForwardOrCompleted;
+
   /// The opacity of everything the always-on picture leaves out.
   late Animation<double> _ambientHidden = _resolveAmbientHidden(widget.ambient);
 
@@ -165,6 +175,14 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
     super.initState();
     _motion = createTicker(_syncMotion);
     widget.ambient.addStatusListener(_ambientStatusChanged);
+    if (widget.authenticationEnabled &&
+        !_dark &&
+        ref.read(simPinProvider).page) {
+      _credentialShown = true;
+      _faceAway = true;
+      _faceStartsAway = true;
+      _credentialReveal.value = 1.0;
+    }
   }
 
   @override
@@ -174,6 +192,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
       oldWidget.ambient.removeStatusListener(_ambientStatusChanged);
       widget.ambient.addStatusListener(_ambientStatusChanged);
       _ambientHidden = _resolveAmbientHidden(widget.ambient);
+      _dark = _isDark(widget.ambient);
     }
   }
 
@@ -183,6 +202,49 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
     if (status == AnimationStatus.forward && _authenticationVisible) {
       _cancelAuthentication();
     }
+    final dark = status.isForwardOrCompleted;
+    if (dark == _dark) return;
+    if (dark && widget.authenticationEnabled) {
+      ref.read(simPinProvider.notifier).clear();
+    }
+    setState(() => _dark = dark);
+  }
+
+  /// The SIM page over this lock screen. It never comes over an entry the
+  /// user has begun, nor while the panel is dark.
+  bool _showsSimPage(SimPinState sim) =>
+      widget.authenticationEnabled &&
+      sim.page &&
+      !_authenticationVisible &&
+      !_dark;
+
+  /// The user is done with the SIM page that came first: next is the PIN of
+  /// the phone. A page that left by itself, or was opened by hand, gives way
+  /// to the lock face.
+  void _simPinChanged(SimPinState? previous, SimPinState next) {
+    if (previous == null || !_showsSimPage(previous) || next.page) return;
+    final answered = next.held || next.opening || _simPutOff;
+    _simPutOff = false;
+    if (!answered ||
+        previous.byHand ||
+        previous.leaving ||
+        widget.desktop ||
+        !_pinMode(ref.read(authenticationProvider))) {
+      return;
+    }
+    // It rises anew, so it is not taken for the page that was there.
+    _credentialReveal.value = MediaQuery.disableAnimationsOf(context)
+        ? 1.0
+        : 0.0;
+    _credentialReveal.forward();
+    _showAuthentication();
+  }
+
+  bool _simPutOff = false;
+
+  void _putOffSim() {
+    _simPutOff = true;
+    ref.read(simPinProvider.notifier).later();
   }
 
   @override
@@ -301,13 +363,12 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
         _beginIfIdle(next);
       });
     }
-    // A pending SIM PIN comes first and needs no swipe.
+    // The SIM page comes first and needs no swipe.
     final simPending =
-        widget.authenticationEnabled && ref.watch(simPinPendingProvider);
+        widget.authenticationEnabled &&
+        _showsSimPage(ref.watch(simPinProvider));
     if (widget.authenticationEnabled) {
-      ref.listen<bool>(simPinPendingProvider, (_, pending) {
-        if (pending) _cancelAuthentication();
-      });
+      ref.listen<SimPinState>(simPinProvider, _simPinChanged);
     }
     final pinMode = widget.authenticationEnabled && _pinMode(authentication);
     // A landscape tablet lock keeps a third for the PIN pad, on the side the
@@ -370,6 +431,10 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
       builder: (context, constraints) {
         final size = constraints.biggest;
         _height = size.height;
+        if (_faceStartsAway) {
+          _faceStartsAway = false;
+          if (!widget.desktop) _face.value = Offset(0.0, -_height);
+        }
         final face = _MobileFace.of(
           size,
           lockSettings,
@@ -478,6 +543,11 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
                   opacity: _ambientHidden,
                   child: _LiveLockStatusIcons(desktop: widget.desktop),
                 ),
+              if (!widget.desktop && widget.authenticationEnabled)
+                _AmbientHidden(
+                  opacity: _ambientHidden,
+                  child: const _LockSimNotice(),
+                ),
               // The swipe pill stays put and fades as the face moves away.
               // The shell draws the fingerprint mark (FingerprintMark).
               if (!widget.desktop &&
@@ -584,11 +654,11 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
                   usingPin: pinMode,
                 ),
               if (revealed == _LockCredential.sim)
-                _MobileSimPinStage(
+                _SimPinStage(
                   key: const ValueKey<String>('mobile-sim-pin-stage'),
                   reveal: _pinStageReveal,
                   interactive: credentialShown,
-                  onLater: ref.read(simPinDeferralProvider.notifier).defer,
+                  onLater: _putOffSim,
                 ),
               if (revealed == _LockCredential.pin)
                 _AmbientHidden(
@@ -701,7 +771,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
   void _showAuthentication() {
     if (!widget.authenticationEnabled ||
         widget.unlockProgress.value > 0.0 ||
-        ref.read(simPinPendingProvider)) {
+        _showsSimPage(ref.read(simPinProvider))) {
       return;
     }
     final opening = !_authenticationVisible;
