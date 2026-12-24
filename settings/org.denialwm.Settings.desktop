@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Settings
+Name[de]=Einstellungen
 Name[it]=Impostazioni
 Name[zh_CN]=设置
 Comment=Configure Denial
+Comment[de]=Denial einrichten
 Comment[it]=Configura Denial
 Comment[zh_CN]=配置 Denial
 Exec=/usr/lib/denial-apps/settings
