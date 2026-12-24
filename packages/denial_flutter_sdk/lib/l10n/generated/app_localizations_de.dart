@@ -1407,7 +1407,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get rotateScreen => 'Rotate the screen';
+  String get rotateScreen => 'Bildschirm drehen';
 
   @override
   String get quickSettingsAirplaneMode => 'Flugmodus';
@@ -1493,10 +1493,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einstellungen sind nicht verfügbar.';
 
   @override
-  String get quickSettingsNightLight => 'Night light';
+  String get quickSettingsNightLight => 'Nachtlicht';
 
   @override
-  String get quickSettingsNightLightSun => 'Sunset to sunrise';
+  String get quickSettingsNightLightSun => 'Sonnenuntergang bis -aufgang';
 
   @override
   String get quickSettingsSilent => 'Nicht stören';
@@ -5291,7 +5291,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lockPinAfterRestart => 'PIN nach Neustart nötig';
 
   @override
-  String get lockPinAfterFingerprints => 'Too many failed fingerprint attempts';
+  String get lockPinAfterFingerprints =>
+      'Zu viele Fehlversuche mit dem Fingerabdruck';
 
   @override
   String get lockEnterPin => 'PIN eingeben';
