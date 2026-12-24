@@ -26,6 +26,19 @@ final mobileNetworkProvider = StreamProvider<MobileNetworkSnapshot>((ref) {
   return service.snapshots;
 });
 
+/// The SIM said the PIN was wrong, which used up one attempt.
+class SimPinWrong implements Exception {
+  const SimPinWrong();
+
+  @override
+  String toString() => 'The SIM refused the PIN';
+}
+
+const _wrongPinErrors = <String>{
+  '$dmailName.Error.WrongPin',
+  '$modemManagerName.Error.MobileEquipment.IncorrectPassword',
+};
+
 /// ModemManager owns SIM and registration state; NetworkManager owns WWAN
 /// policy and connection profiles. On Phonewave devices dmail replaces both for
 /// the modem; whichever of dmail and ModemManager is running is read, dmail
@@ -233,6 +246,7 @@ class MobileNetworkService {
                 : MobileSimPresence.unknown,
           ),
           simPath: sim == '/' ? null : sim,
+          phase: mobileModemPhaseFromModemManager(state),
           unlockRequired: lock,
           pinRetries: retries is DBusUint32 ? retries.value : null,
           strength: quality == null
@@ -322,7 +336,17 @@ class MobileNetworkService {
     }
   }
 
-  Future<void> sendPin(String simPath, String pin) async {
+  /// One attempt with the PIN the user typed. Throws [SimPinWrong] when the SIM
+  /// refused it, and anything else when it was not sent or its outcome is not
+  /// known; neither is ever tried again from here.
+  ///
+  /// [leastRetries]: not sent when the SIM has fewer attempts left than this,
+  /// for a PIN typed before the attempts left were known.
+  Future<void> sendPin(
+    String simPath,
+    String pin, {
+    int leastRetries = 1,
+  }) async {
     if (!RegExp(r'^[0-9]{4,8}$').hasMatch(pin)) {
       throw ArgumentError('PIN must contain 4–8 digits');
     }
@@ -332,7 +356,8 @@ class MobileNetworkService {
       await refresh();
       if (!current.pinRequired ||
           current.simPath != simPath ||
-          current.pinRetries == 0) {
+          current.pinRetries == 0 ||
+          (leastRetries > 1 && (current.pinRetries ?? 0) < leastRetries)) {
         throw StateError('SIM lock state changed');
       }
       final (name, interface, method) = _dmail
@@ -342,7 +367,11 @@ class MobileNetworkService {
           .callMethod(interface, method, [
             DBusString(pin),
           ], replySignature: DBusSignature(''))
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 45));
+    } on DBusMethodResponseException catch (error) {
+      // The D-Bus error's text goes no further: only that the PIN was wrong.
+      if (_wrongPinErrors.contains(error.errorName)) throw const SimPinWrong();
+      rethrow;
     } finally {
       await refresh();
       _mutating = false;

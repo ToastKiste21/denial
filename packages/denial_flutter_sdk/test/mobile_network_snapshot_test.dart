@@ -306,6 +306,15 @@ void main() {
       expect(dmail('failed').canToggle, isFalse);
     });
 
+    test('tells a modem that starts from one that failed or runs', () {
+      expect(dmail('starting').phase, MobileModemPhase.starting);
+      expect(dmail('failed').phase, MobileModemPhase.failed);
+      for (final state in ['off', 'no-sim', 'locked', 'searching']) {
+        expect(dmail(state).phase, MobileModemPhase.ready, reason: state);
+      }
+      expect(dmail('locked').unavailable().phase, MobileModemPhase.absent);
+    });
+
     test('radio off marks modem unpowered and disables mobile data toggle', () {
       final off = dmailNetworkSnapshot(
         state: 'off',
@@ -329,6 +338,13 @@ void main() {
       expect(off.operatorName, '');
       expect(off.simPresence, MobileSimPresence.present);
     });
+  });
+
+  test('ModemManager states map to phases', () {
+    expect(mobileModemPhaseFromModemManager(-1), MobileModemPhase.failed);
+    expect(mobileModemPhaseFromModemManager(1), MobileModemPhase.starting);
+    expect(mobileModemPhaseFromModemManager(2), MobileModemPhase.ready);
+    expect(mobileModemPhaseFromModemManager(11), MobileModemPhase.ready);
   });
 
   test('ModemManager access technologies map to generations', () {

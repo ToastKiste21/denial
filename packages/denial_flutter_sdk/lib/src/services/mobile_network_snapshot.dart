@@ -1,6 +1,10 @@
 /// SIM presence is separate from modem discovery and WWAN policy.
 enum MobileSimPresence { unknown, absent, present }
 
+/// How far the modem service has come. [absent] is no service on the bus, or
+/// one that did not answer: nothing is known about the SIM then.
+enum MobileModemPhase { absent, starting, ready, failed }
+
 /// Interpret only ModemManager evidence; no SIM object reads/identifiers needed.
 /// Sim identifies the *active* SIM, while SimSlots includes inactive cards.
 /// During initialization an empty path is not a removal report. A SIM lock or
@@ -40,6 +44,7 @@ class MobileNetworkSnapshot {
     this.modemPath,
     this.simPath,
     this.simPresence = MobileSimPresence.unknown,
+    this.phase = MobileModemPhase.absent,
     this.unlockRequired = 0,
     this.pinRetries,
     this.strength = 0,
@@ -56,6 +61,7 @@ class MobileNetworkSnapshot {
   final String? modemPath;
   final String? simPath;
   final MobileSimPresence simPresence;
+  final MobileModemPhase phase;
   final int unlockRequired;
   final int? pinRetries;
   final int strength;
@@ -109,6 +115,7 @@ class MobileNetworkSnapshot {
       other.modemPath == modemPath &&
       other.simPath == simPath &&
       other.simPresence == simPresence &&
+      other.phase == phase &&
       other.unlockRequired == unlockRequired &&
       other.pinRetries == pinRetries &&
       other.strength == strength &&
@@ -126,6 +133,7 @@ class MobileNetworkSnapshot {
     modemPath,
     simPath,
     simPresence,
+    phase,
     unlockRequired,
     pinRetries,
     strength,
@@ -181,6 +189,13 @@ MobileNetworkSnapshot selectMobileNetworkSnapshot(
   return sorted.firstOrNull ?? previous.unavailable();
 }
 
+/// ModemManager's modem states: -1 failed, 0 unknown, 1 initializing.
+MobileModemPhase mobileModemPhaseFromModemManager(int state) => switch (state) {
+  -1 => MobileModemPhase.failed,
+  0 || 1 => MobileModemPhase.starting,
+  _ => MobileModemPhase.ready,
+};
+
 /// ModemManager's AccessTechnologies flags as a network generation.
 String mobileTechnologyFromModemManager(int flags) {
   bool any(List<int> bits) => bits.any((bit) => flags & (1 << bit) != 0);
@@ -224,6 +239,11 @@ MobileNetworkSnapshot dmailNetworkSnapshot({
     modemPath: state == 'failed' ? null : dmailPath,
     simPath: simPresence == MobileSimPresence.present ? dmailPath : null,
     simPresence: simPresence,
+    phase: switch (state) {
+      'starting' => MobileModemPhase.starting,
+      'failed' => MobileModemPhase.failed,
+      _ => MobileModemPhase.ready,
+    },
     // ModemManager's lock codes, which the rest of the shell reads: 1 none,
     // 2 SIM PIN, 4 SIM PUK. dmail reports a blocked PIN as no retries left.
     unlockRequired: !locked

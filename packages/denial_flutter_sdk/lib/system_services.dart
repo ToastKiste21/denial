@@ -80,11 +80,15 @@ export 'src/services/media_player_service.dart'
         mediaPlayersProvider;
 export 'src/services/mobile_network_service.dart'
     show
+        MobileModemPhase,
         MobileNetworkService,
         MobileNetworkSnapshot,
         MobileSimPresence,
+        SimPinWrong,
         mobileNetworkProvider,
         mobileNetworkServiceProvider;
+export 'src/services/modem_start.dart'
+    show ModemStart, ModemStartNotifier, ModemStartWatch, modemStartProvider;
 export 'src/services/network_backend.dart'
     show
         NetworkConnectivityStatus,
