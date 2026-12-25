@@ -44,6 +44,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Bridge bridge;
   late _Alerts alerts;
+  late ProviderContainer container;
   var id = 0;
 
   Future<void> start([
@@ -52,7 +53,7 @@ void main() {
   ]) async {
     bridge = _Bridge();
     alerts = _Alerts();
-    final container = ProviderContainer(
+    container = ProviderContainer(
       overrides: [
         denialBridgeProvider.overrideWithValue(bridge),
         notificationAlertServiceProvider.overrideWithValue(alerts),
@@ -149,6 +150,49 @@ void main() {
     post(category: 'call', resident: true);
     post();
     expect(alerts.given, [(NotificationSound.none, 1.0)]);
+  });
+
+  test('an alarm of the clock shows through do not disturb', () async {
+    List<int> shown() => [
+      for (final notification
+          in container.read(desktopNotificationsProvider).bannerNotifications)
+        notification.id,
+    ];
+    // As denial-clockd posts it. The alarm sound is the clock's own.
+    void ring() => post(
+      category: 'alarm.ringing',
+      urgency: DesktopNotificationUrgency.critical,
+      suppressSound: true,
+    );
+    await start(const ShellNotificationSettings(doNotDisturb: true));
+    post();
+    expect(shown(), isEmpty);
+    ring();
+    expect(shown(), [id]);
+    expect(alerts.given, isEmpty);
+
+    // Nor does it go when the quiet begins while it rings.
+    await start();
+    ring();
+    final alarm = id;
+    post();
+    expect(shown(), [id, alarm]);
+    container.read(shellSettingsProvider.notifier).setDoNotDisturb(true);
+    await Future<void>.delayed(Duration.zero);
+    expect(shown(), [alarm]);
+  });
+
+  test('a screenshot is told of without a sound', () async {
+    await start();
+    // As deniald posts it: the category alone would not keep it silent.
+    post(category: 'x-denial.screenshot', suppressSound: true);
+    expect(
+      container.read(desktopNotificationsProvider).bannerNotification?.id,
+      id,
+    );
+    expect(alerts.given, isEmpty);
+    post(category: 'x-denial.screenshot');
+    expect(alerts.given, hasLength(1));
   });
 
   test('the choices of the user are kept', () async {
