@@ -103,6 +103,14 @@ boundaries may change before 1.0.
 - The phone's power menu opens the emergency page and comes up over the lock
   screen, where it has no Lock and no Restart Denial.
 - A notification says where a screenshot was saved, or that it was not.
+- The phone's PIN pads can show their digits in a new order each time
+  (`lockScreen.shufflePinPad`, off by default), against people who look over
+  the shoulder and against finger marks on the glass: on the lock screen, for
+  the SIM PIN, for apps that ask for the PIN and for the first PIN after a
+  restart. A new order comes when the pad opens, when the screen turns on
+  again and after a wrong PIN, never while a PIN is typed. A hardware keyboard
+  still types its own digits. The emergency page, setup and the phone app
+  keep the usual order.
 
 ### Changed
 
