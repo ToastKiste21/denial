@@ -1567,6 +1567,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsSoundChoose => 'Auswählen, wo der Ton läuft';
 
   @override
+  String get quickSettingsDesktopAsk => 'Ansicht wie am Computer einschalten?';
+
+  @override
+  String get quickSettingsDesktopWayBack => 'So kommst du zurück:';
+
+  @override
+  String get quickSettingsDesktopWayBackClock =>
+      'In der Leiste auf die Uhr tippen';
+
+  @override
+  String get quickSettingsDesktopWayBackPhone =>
+      'Dann auf das Handy-Symbol tippen';
+
+  @override
+  String get quickSettingsDontAskAgain => 'Nicht mehr fragen';
+
+  @override
+  String get quickSettingsTurnOn => 'Einschalten';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override

@@ -2825,6 +2825,42 @@ abstract class AppLocalizations {
   /// **'Choose where sound plays'**
   String get quickSettingsSoundChoose;
 
+  /// Title of the question the Desktop view tile asks before it switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to a view like on a computer?'**
+  String get quickSettingsDesktopAsk;
+
+  /// In that question, over the two steps that lead back to the phone view.
+  ///
+  /// In en, this message translates to:
+  /// **'The way back:'**
+  String get quickSettingsDesktopWayBack;
+
+  /// First step back from the desktop view: the clock in its system bar opens the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the clock in the bar'**
+  String get quickSettingsDesktopWayBackClock;
+
+  /// Second step back from the desktop view: the phone symbol in the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Then tap the phone symbol'**
+  String get quickSettingsDesktopWayBackPhone;
+
+  /// Check box in a question of the shade.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t ask again'**
+  String get quickSettingsDontAskAgain;
+
+  /// Button that agrees to a question of the shade.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get quickSettingsTurnOn;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:

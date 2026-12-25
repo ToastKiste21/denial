@@ -47,6 +47,7 @@ import 'package:denial_flutter_sdk/effects.dart';
 
 import '../liquid/water_reveal.dart';
 import '../mobile_ui_metrics.dart';
+import 'desktop_view_question.dart';
 import 'display_detail_surface.dart';
 import 'flashlight_detail_surface.dart';
 import 'liquid_range_bar.dart';
@@ -1753,8 +1754,12 @@ class _DesktopModeQuickTile extends LiveGatedConsumerWidget {
       active: isDesktop,
       wide: true,
       onTap: () {
-        ref.read(referenceShellProvider.notifier).closeQuickSettings();
-        ref.read(referenceShellPresentationProvider.notifier).toggle();
+        void change() {
+          ref.read(referenceShellProvider.notifier).closeQuickSettings();
+          ref.read(referenceShellPresentationProvider.notifier).toggle();
+        }
+
+        isDesktop ? change() : confirmDesktopView(ref, change);
       },
     );
   }

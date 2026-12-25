@@ -1515,6 +1515,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsSoundChoose => '选择声音播放位置';
 
   @override
+  String get quickSettingsDesktopAsk => '要切换到类似电脑的视图吗？';
+
+  @override
+  String get quickSettingsDesktopWayBack => '返回方法：';
+
+  @override
+  String get quickSettingsDesktopWayBackClock => '点按栏中的时钟';
+
+  @override
+  String get quickSettingsDesktopWayBackPhone => '然后点按手机图标';
+
+  @override
+  String get quickSettingsDontAskAgain => '不再询问';
+
+  @override
+  String get quickSettingsTurnOn => '开启';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override

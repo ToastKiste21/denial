@@ -1562,6 +1562,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsSoundChoose => 'Choose where sound plays';
 
   @override
+  String get quickSettingsDesktopAsk => 'Switch to a view like on a computer?';
+
+  @override
+  String get quickSettingsDesktopWayBack => 'The way back:';
+
+  @override
+  String get quickSettingsDesktopWayBackClock => 'Tap the clock in the bar';
+
+  @override
+  String get quickSettingsDesktopWayBackPhone => 'Then tap the phone symbol';
+
+  @override
+  String get quickSettingsDontAskAgain => 'Don’t ask again';
+
+  @override
+  String get quickSettingsTurnOn => 'Turn on';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

@@ -2199,6 +2199,30 @@
   "@quickSettingsSoundChoose": {
     "description": "Screen reader label of the mark on the media tile that opens the Sound dialog."
   },
+  "quickSettingsDesktopAsk": "Switch to a view like on a computer?",
+  "@quickSettingsDesktopAsk": {
+    "description": "Title of the question the Desktop view tile asks before it switches."
+  },
+  "quickSettingsDesktopWayBack": "The way back:",
+  "@quickSettingsDesktopWayBack": {
+    "description": "In that question, over the two steps that lead back to the phone view."
+  },
+  "quickSettingsDesktopWayBackClock": "Tap the clock in the bar",
+  "@quickSettingsDesktopWayBackClock": {
+    "description": "First step back from the desktop view: the clock in its system bar opens the dashboard."
+  },
+  "quickSettingsDesktopWayBackPhone": "Then tap the phone symbol",
+  "@quickSettingsDesktopWayBackPhone": {
+    "description": "Second step back from the desktop view: the phone symbol in the dashboard."
+  },
+  "quickSettingsDontAskAgain": "Don’t ask again",
+  "@quickSettingsDontAskAgain": {
+    "description": "Check box in a question of the shade."
+  },
+  "quickSettingsTurnOn": "Turn on",
+  "@quickSettingsTurnOn": {
+    "description": "Button that agrees to a question of the shade."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."
