@@ -2171,6 +2171,34 @@
   "@quickSettingsEditAllShown": {
     "description": "In place of the hint beneath More tiles when there are none."
   },
+  "quickSettingsSound": "Sound",
+  "@quickSettingsSound": {
+    "description": "Title of the dialog with the volume and the outputs sound can play on."
+  },
+  "quickSettingsSoundPlaysOn": "Plays on",
+  "@quickSettingsSoundPlaysOn": {
+    "description": "Over the list of outputs in the Sound dialog."
+  },
+  "quickSettingsSoundPlaysHere": "Plays here",
+  "@quickSettingsSoundPlaysHere": {
+    "description": "Beneath the output that is in use, in the Sound dialog."
+  },
+  "quickSettingsSoundSpeaker": "Built-in speaker",
+  "@quickSettingsSoundSpeaker": {
+    "description": "The device's own speaker in the list of sound outputs."
+  },
+  "quickSettingsSoundHeadphones": "Headphones",
+  "@quickSettingsSoundHeadphones": {
+    "description": "Headphones on the device's own socket, in the list of sound outputs."
+  },
+  "quickSettingsSoundConnectHint": "Headphones or a car show up here once they are connected.",
+  "@quickSettingsSoundConnectHint": {
+    "description": "In the Sound dialog while the only output is the device itself."
+  },
+  "quickSettingsSoundChoose": "Choose where sound plays",
+  "@quickSettingsSoundChoose": {
+    "description": "Screen reader label of the mark on the media tile that opens the Sound dialog."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

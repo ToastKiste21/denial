@@ -1494,6 +1494,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsEditAllShown => '所有磁贴均已显示。';
 
   @override
+  String get quickSettingsSound => '声音';
+
+  @override
+  String get quickSettingsSoundPlaysOn => '播放设备';
+
+  @override
+  String get quickSettingsSoundPlaysHere => '正在此处播放';
+
+  @override
+  String get quickSettingsSoundSpeaker => '内置扬声器';
+
+  @override
+  String get quickSettingsSoundHeadphones => '耳机';
+
+  @override
+  String get quickSettingsSoundConnectHint => '耳机或车载设备连接后会显示在这里。';
+
+  @override
+  String get quickSettingsSoundChoose => '选择声音播放位置';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override

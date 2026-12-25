@@ -1545,6 +1545,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsEditAllShown => 'Alle Kacheln sind angezeigt.';
 
   @override
+  String get quickSettingsSound => 'Ton';
+
+  @override
+  String get quickSettingsSoundPlaysOn => 'Ton läuft über';
+
+  @override
+  String get quickSettingsSoundPlaysHere => 'Ton läuft hier';
+
+  @override
+  String get quickSettingsSoundSpeaker => 'Eingebauter Lautsprecher';
+
+  @override
+  String get quickSettingsSoundHeadphones => 'Kopfhörer';
+
+  @override
+  String get quickSettingsSoundConnectHint =>
+      'Kopfhörer oder Auto erscheinen hier, sobald sie verbunden sind.';
+
+  @override
+  String get quickSettingsSoundChoose => 'Auswählen, wo der Ton läuft';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override

@@ -4,6 +4,7 @@ import 'package:denial_flutter_sdk/effects.dart';
 import 'package:denial_flutter_sdk/glass_configuration.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
+import 'package:denial_flutter_sdk/state.dart' show audioDevicesProvider;
 import 'package:denial_flutter_sdk/system_services.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
@@ -13,6 +14,7 @@ import '../../state/media_tile_artwork.dart';
 import '../notification_media.dart' show MediaCoverBuilder;
 import 'shade_live_scope.dart';
 import 'shade_reference_geometry.dart';
+import 'sound_detail_surface.dart';
 
 import 'package:denial_flutter_sdk/motion.dart';
 
@@ -90,6 +92,11 @@ class _QuickSettingsMediaTileState
         ? playback.artistLabel
         : playback.album;
 
+    // Where the sound comes out, and a tap chooses another output.
+    final output = ShadeEditScope.of(context)
+        ? null
+        : ref.watch(audioDevicesProvider.select(soundOutputIcon));
+
     final prevEnabled = hasMedia && playback.canGoPrevious;
     final playEnabled =
         hasMedia && (playback.playing ? playback.canPause : playback.canPlay);
@@ -146,9 +153,12 @@ class _QuickSettingsMediaTileState
                             switchInCurve: Curves.easeOutCubic,
                             switchOutCurve: Curves.easeInCubic,
                             child: hasMedia
-                                ? Align(
+                                ? Container(
                                     key: ValueKey(track),
                                     alignment: Alignment.topLeft,
+                                    padding: EdgeInsetsDirectional.only(
+                                      end: output == null ? 0 : 24,
+                                    ),
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       crossAxisAlignment:
@@ -280,6 +290,17 @@ class _QuickSettingsMediaTileState
                       ],
                     ),
                   ),
+                  if (output != null)
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: _MediaOutputButton(
+                        icon: output,
+                        overArtwork: hasMedia,
+                        visualScale: visualScale,
+                        onTap: () => showSoundDetails(ref),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -288,6 +309,43 @@ class _QuickSettingsMediaTileState
       ),
     );
   }
+}
+
+/// The small mark in the media tile's corner that opens the sound dialog.
+class _MediaOutputButton extends StatelessWidget {
+  const _MediaOutputButton({
+    required this.icon,
+    required this.overArtwork,
+    required this.visualScale,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final bool overArtwork;
+  final double visualScale;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: context.l10n.quickSettingsSoundChoose,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 36,
+        alignment: const AlignmentDirectional(0.2, 0),
+        child: Icon(
+          icon,
+          size: 22 * visualScale,
+          color: overArtwork
+              ? const Color(0xE6FFFFFF)
+              : context.shellColors.panelText,
+        ),
+      ),
+    ),
+  );
 }
 
 class _MediaTileBackdrop extends StatefulWidget {

@@ -1540,6 +1540,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsEditAllShown => 'All tiles are shown.';
 
   @override
+  String get quickSettingsSound => 'Sound';
+
+  @override
+  String get quickSettingsSoundPlaysOn => 'Plays on';
+
+  @override
+  String get quickSettingsSoundPlaysHere => 'Plays here';
+
+  @override
+  String get quickSettingsSoundSpeaker => 'Built-in speaker';
+
+  @override
+  String get quickSettingsSoundHeadphones => 'Headphones';
+
+  @override
+  String get quickSettingsSoundConnectHint =>
+      'Headphones or a car show up here once they are connected.';
+
+  @override
+  String get quickSettingsSoundChoose => 'Choose where sound plays';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

@@ -59,6 +59,7 @@ import 'shade_dismiss_gesture.dart';
 import 'shade_expansion_motion.dart';
 import 'shade_live_scope.dart';
 import 'shade_reference_geometry.dart';
+import 'sound_detail_surface.dart';
 import 'status_bar.dart';
 import '../../state/phone_desk.dart';
 
@@ -2071,8 +2072,14 @@ class _VolumeRangeBar extends LiveGatedConsumerWidget {
       quickSettingsProvider.select((state) => state.volume),
     );
     final controller = ref.read(quickSettingsProvider.notifier);
+    final l10n = context.l10n;
     return LiquidRangeBar(
-      title: context.l10n.commonVolume,
+      title: l10n.commonVolume,
+      detailsLabel: l10n.quickSettingsOpenDetails(l10n.commonVolume),
+      onLongPress: () {
+        ref.read(hapticsServiceProvider).heavyClick();
+        showSoundDetails(ref);
+      },
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
       icon: Icons.volume_up_rounded,
       value: volume,

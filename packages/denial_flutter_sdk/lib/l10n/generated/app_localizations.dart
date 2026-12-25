@@ -2783,6 +2783,48 @@ abstract class AppLocalizations {
   /// **'All tiles are shown.'**
   String get quickSettingsEditAllShown;
 
+  /// Title of the dialog with the volume and the outputs sound can play on.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get quickSettingsSound;
+
+  /// Over the list of outputs in the Sound dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays on'**
+  String get quickSettingsSoundPlaysOn;
+
+  /// Beneath the output that is in use, in the Sound dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays here'**
+  String get quickSettingsSoundPlaysHere;
+
+  /// The device's own speaker in the list of sound outputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in speaker'**
+  String get quickSettingsSoundSpeaker;
+
+  /// Headphones on the device's own socket, in the list of sound outputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get quickSettingsSoundHeadphones;
+
+  /// In the Sound dialog while the only output is the device itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones or a car show up here once they are connected.'**
+  String get quickSettingsSoundConnectHint;
+
+  /// Screen reader label of the mark on the media tile that opens the Sound dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where sound plays'**
+  String get quickSettingsSoundChoose;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:
