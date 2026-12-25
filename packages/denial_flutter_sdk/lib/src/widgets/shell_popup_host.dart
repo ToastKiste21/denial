@@ -258,6 +258,13 @@ class _ManagedShellPopupLayerState
     );
     _opacity = curved;
     _scale = Tween<double>(begin: 0.96, end: 1.0).animate(curved);
+    if (widget.surface.closing) {
+      // The shell changed its profile while this surface was going, and the
+      // new profile has a host of its own: nothing is left to animate here.
+      _completingClose = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _completeClose());
+      return;
+    }
     unawaited(_controller.forward());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !widget.surface.closing) {
@@ -279,14 +286,16 @@ class _ManagedShellPopupLayerState
       return;
     }
     _completingClose = true;
-    _controller.reverse().whenCompleteOrCancel(() {
-      if (!mounted) {
-        return;
-      }
-      ref
-          .read(shellPopupControllerProvider.notifier)
-          .completeClose(widget.surface.id);
-    });
+    _controller.reverse().whenCompleteOrCancel(_completeClose);
+  }
+
+  void _completeClose() {
+    if (!mounted) {
+      return;
+    }
+    ref
+        .read(shellPopupControllerProvider.notifier)
+        .completeClose(widget.surface.id);
   }
 
   @override
