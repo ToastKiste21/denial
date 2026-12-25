@@ -5948,6 +5948,8 @@
   "simMissing": "No SIM card",
   "simUnlocking": "Unlocking SIM…",
   "simPukNeeded": "SIM needs its PUK",
+  "lockShortcutHold": "Touch and hold",
+  "lockShortcutUnlock": "Unlock to open {app}",
   "emergencyCall": "Emergency call",
   "emergencyDialHint": "Dial 112 or another emergency number",
   "emergencyFire": "Fire and ambulance",
@@ -5987,6 +5989,17 @@
   "emergencyReturn": "Emergency call – tap to return",
   "emergencyUsePhone": "Use the phone meanwhile",
   "emergencyClose": "Close",
+  "@lockShortcutHold": {
+    "description": "Lock screen: shown after a tap on the flashlight or app in a lower corner, which only works when held."
+  },
+  "@lockShortcutUnlock": {
+    "description": "Lock screen: shown after holding an app in a lower corner, while the fingerprint reader waits for a finger.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "@emergencyCall": {
     "description": "Emergency page: its title, and the button on the lock screen and the PIN pads that opens it."
   },

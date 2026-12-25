@@ -164,10 +164,10 @@ pub(super) fn synchronize_system_control_events(
                 controls.handle_brightness_request(request);
             }
         }
+        // The lock screen has a flashlight button. Only the shell asks this
+        // way; the control socket stays refused below.
         for request in runtime.drain_flashlight_requests() {
-            if matches!(request, system_controls::FlashlightRequest::Read) {
-                controls.handle_flashlight_request(request);
-            }
+            controls.handle_flashlight_request(request);
         }
         while let Some(request) = events.control.system.pop_front() {
             let (_, reply) = request.into_parts();

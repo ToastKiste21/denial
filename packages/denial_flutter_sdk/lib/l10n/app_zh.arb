@@ -1303,6 +1303,8 @@
   "simMissing": "没有 SIM 卡",
   "simUnlocking": "正在解锁 SIM 卡…",
   "simPukNeeded": "SIM 卡需要 PUK",
+  "lockShortcutHold": "请长按",
+  "lockShortcutUnlock": "解锁以打开{app}",
   "emergencyCall": "紧急呼叫",
   "emergencyDialHint": "请拨打 112 或其他紧急号码",
   "emergencyFire": "消防与急救",

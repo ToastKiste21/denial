@@ -204,6 +204,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
     }
     final dark = status.isForwardOrCompleted;
     if (dark == _dark) return;
+    if (dark) _endShortcutHint();
     if (dark && widget.authenticationEnabled) {
       ref.read(simPinProvider.notifier).clear();
     }
@@ -242,6 +243,57 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
 
   bool _simPutOff = false;
 
+  /// What the corners' shortcuts say just now, and until when.
+  String? _shortcutHint;
+  Timer? _shortcutHintTimer;
+
+  /// An app held in a corner waits for a finger on the reader.
+  bool _shortcutWaits = false;
+
+  void _showShortcutHint(String text, Duration time) {
+    _shortcutHintTimer?.cancel();
+    _shortcutHintTimer = Timer(time, _endShortcutHint);
+    setState(() => _shortcutHint = text);
+  }
+
+  /// The hint goes. An app still waiting is given up with it, unless the
+  /// PIN is being asked for: then it opens after that.
+  void _endShortcutHint({bool keepRequest = false}) {
+    _shortcutHintTimer?.cancel();
+    _shortcutHintTimer = null;
+    if (_shortcutWaits && !keepRequest) {
+      ref.read(lockNotificationOpenProvider.notifier).clear();
+    }
+    _shortcutWaits = false;
+    if (_shortcutHint != null) setState(() => _shortcutHint = null);
+  }
+
+  /// A tap on a corner says to hold it, and gives up nothing that waits.
+  void _hintShortcut(String text) {
+    if (!_shortcutWaits) {
+      _showShortcutHint(text, const Duration(milliseconds: 1800));
+    }
+  }
+
+  /// A corner's app opens once the session unlocks. Where a finger can do
+  /// that right now the face stays, for the reader answers only there;
+  /// otherwise the PIN is next.
+  void _openShortcut(DesktopApp app) {
+    if (widget.unlockProgress.value > 0.0 || _authenticationVisible) return;
+    ref
+        .read(lockNotificationOpenProvider.notifier)
+        .request(lockAppOpenKey(app.id));
+    if (!ref.read(authenticationProvider).fingerprintAvailable) {
+      _showAuthentication();
+      return;
+    }
+    _shortcutWaits = true;
+    _showShortcutHint(
+      context.l10n.lockShortcutUnlock(app.name),
+      const Duration(seconds: 10),
+    );
+  }
+
   void _putOffSim() {
     _simPutOff = true;
     ref.read(simPinProvider.notifier).later();
@@ -249,6 +301,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
 
   @override
   void dispose() {
+    _shortcutHintTimer?.cancel();
     _responseController.clear();
     _responseController.dispose();
     _responseFocus.dispose();
@@ -554,12 +607,59 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
                 _AmbientHidden(
                   opacity: _ambientHidden,
                   child: Positioned(
-                    left: 6,
+                    left: lockSettings.leftShortcut.isEmpty
+                        ? 6
+                        : _lockShortcutReach,
+                    // Between the corners when the left one is taken.
+                    right: lockSettings.leftShortcut.isEmpty
+                        ? null
+                        : _lockShortcutReach,
                     bottom: math.max(
                       14.0,
                       MediaQuery.paddingOf(context).bottom + 8.0,
                     ),
-                    child: const _EmergencyLink(icon: true),
+                    child: const Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _EmergencyLink(icon: true),
+                      ),
+                    ),
+                  ),
+                ),
+              if (!widget.desktop &&
+                  widget.authenticationEnabled &&
+                  !credentialShown)
+                _AmbientHidden(
+                  opacity: _ambientHidden,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (lockSettings.leftShortcut.isNotEmpty)
+                        Positioned(
+                          left: _lockShortcutInset,
+                          bottom: _lockShortcutBottom(context),
+                          child: _LockShortcut(
+                            key: const ValueKey('lock-shortcut-left'),
+                            shortcut: lockSettings.leftShortcut,
+                            onOpen: _openShortcut,
+                            onHint: _hintShortcut,
+                          ),
+                        ),
+                      if (lockSettings.rightShortcut.isNotEmpty)
+                        Positioned(
+                          right: _lockShortcutInset,
+                          bottom: _lockShortcutBottom(context),
+                          child: _LockShortcut(
+                            key: const ValueKey('lock-shortcut-right'),
+                            shortcut: lockSettings.rightShortcut,
+                            onOpen: _openShortcut,
+                            onHint: _hintShortcut,
+                          ),
+                        ),
+                      _LockShortcutHint(text: _shortcutHint),
+                    ],
                   ),
                 ),
               // The swipe pill stays put and fades as the face moves away.
@@ -790,6 +890,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
     }
     final opening = !_authenticationVisible;
     if (opening) {
+      _endShortcutHint(keepRequest: true);
       setState(() => _authenticationVisible = true);
     }
     final authentication = ref.read(authenticationProvider);
@@ -815,6 +916,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
   /// for the PIN as on a swipe.
   void _openAfterUnlock(String groupKey) {
     if (widget.unlockProgress.value > 0.0 || _authenticationVisible) return;
+    _shortcutWaits = false;
     ref.read(lockNotificationOpenProvider.notifier).request(groupKey);
     _showAuthentication();
   }

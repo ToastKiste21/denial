@@ -7972,6 +7972,18 @@ abstract class AppLocalizations {
   /// **'SIM needs its PUK'**
   String get simPukNeeded;
 
+  /// Lock screen: shown after a tap on the flashlight or app in a lower corner, which only works when held.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold'**
+  String get lockShortcutHold;
+
+  /// Lock screen: shown after holding an app in a lower corner, while the fingerprint reader waits for a finger.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to open {app}'**
+  String lockShortcutUnlock(String app);
+
   /// Emergency page: its title, and the button on the lock screen and the PIN pads that opens it.
   ///
   /// In en, this message translates to:

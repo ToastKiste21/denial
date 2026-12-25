@@ -808,12 +808,14 @@ class ShellSettingsController extends Notifier<ShellSettings> {
   }
 
   /// How the lock screen looks. The order of the PIN pad's digits is about
-  /// the PIN and stays as the user chose it.
+  /// the PIN and stays as the user chose it, and so do the corners' apps.
   void resetLockScreen() {
     _update(
       state.copyWith(
         lockScreen: ShellLockScreenSettings(
           shufflePinPad: state.lockScreen.shufflePinPad,
+          leftShortcut: state.lockScreen.leftShortcut,
+          rightShortcut: state.lockScreen.rightShortcut,
         ),
       ),
     );

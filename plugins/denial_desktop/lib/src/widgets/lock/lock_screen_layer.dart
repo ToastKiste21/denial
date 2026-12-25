@@ -84,6 +84,7 @@ part 'lock_pin_stage.dart';
 part 'lock_screen_editor.dart';
 part 'lock_screen_background.dart';
 part 'lock_screen_pane.dart';
+part 'lock_shortcuts.dart';
 part 'sim_pin_stage.dart';
 part 'user_verification_sheet.dart';
 

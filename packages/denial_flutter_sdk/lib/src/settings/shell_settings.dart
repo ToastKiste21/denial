@@ -974,6 +974,8 @@ class ShellLockScreenSettings {
     this.showSystemStatus = true,
     this.fingerprintUnlock = true,
     this.shufflePinPad = false,
+    this.leftShortcut = flashlightShortcut,
+    this.rightShortcut = defaultRightShortcut,
     this.callsApp = defaultCallsApp,
     this.clockApp = defaultClockApp,
     this.tabletPadSide = LockPadSide.right,
@@ -984,6 +986,11 @@ class ShellLockScreenSettings {
 
   static const defaultCallsApp = 'org.denialwm.Calls';
   static const defaultClockApp = 'org.denialwm.Clock';
+
+  /// The flashlight as a corner's shortcut. No desktop entry has this id:
+  /// theirs are kept with a dot, as in "firefox.desktop".
+  static const flashlightShortcut = 'flashlight';
+  static const defaultRightShortcut = 'org.denialwm.Camera.desktop';
 
   /// Where a tablet's clock sits by default: a little above a third of the
   /// screen, as on a phone.
@@ -1010,6 +1017,12 @@ class ShellLockScreenSettings {
   /// time: neither someone watching nor the marks on the glass give the PIN
   /// away by its places. The emergency page's pad never shuffles.
   final bool shufflePinPad;
+
+  /// What the lower corners of a phone's lock screen hold:
+  /// [flashlightShortcut], the desktop entry of an app, or nothing when
+  /// empty.
+  final String leftShortcut;
+  final String rightShortcut;
 
   /// The desktop entry of the calls app. While its call notification stands,
   /// this app's window shows over the lock screen and takes touch there.
@@ -1041,6 +1054,8 @@ class ShellLockScreenSettings {
     bool? showSystemStatus,
     bool? fingerprintUnlock,
     bool? shufflePinPad,
+    String? leftShortcut,
+    String? rightShortcut,
     String? callsApp,
     String? clockApp,
     LockPadSide? tabletPadSide,
@@ -1058,6 +1073,8 @@ class ShellLockScreenSettings {
       showSystemStatus: showSystemStatus ?? this.showSystemStatus,
       fingerprintUnlock: fingerprintUnlock ?? this.fingerprintUnlock,
       shufflePinPad: shufflePinPad ?? this.shufflePinPad,
+      leftShortcut: leftShortcut ?? this.leftShortcut,
+      rightShortcut: rightShortcut ?? this.rightShortcut,
       callsApp: callsApp ?? this.callsApp,
       clockApp: clockApp ?? this.clockApp,
       tabletPadSide: tabletPadSide ?? this.tabletPadSide,
@@ -1078,6 +1095,8 @@ class ShellLockScreenSettings {
       'showSystemStatus': showSystemStatus,
       'fingerprintUnlock': fingerprintUnlock,
       'shufflePinPad': shufflePinPad,
+      'leftShortcut': leftShortcut,
+      'rightShortcut': rightShortcut,
       'callsApp': callsApp,
       'clockApp': clockApp,
       'tabletPadSide': tabletPadSide.name,
@@ -1099,6 +1118,8 @@ class ShellLockScreenSettings {
         other.showSystemStatus == showSystemStatus &&
         other.fingerprintUnlock == fingerprintUnlock &&
         other.shufflePinPad == shufflePinPad &&
+        other.leftShortcut == leftShortcut &&
+        other.rightShortcut == rightShortcut &&
         other.callsApp == callsApp &&
         other.clockApp == clockApp &&
         other.tabletPadSide == tabletPadSide &&
@@ -1118,6 +1139,8 @@ class ShellLockScreenSettings {
     showSystemStatus,
     fingerprintUnlock,
     shufflePinPad,
+    leftShortcut,
+    rightShortcut,
     callsApp,
     clockApp,
     tabletPadSide,
@@ -2714,6 +2737,12 @@ class ShellSettings {
         shufflePinPad: lockJson['shufflePinPad'] is bool
             ? lockJson['shufflePinPad'] as bool
             : defaults.lockScreen.shufflePinPad,
+        leftShortcut: lockJson['leftShortcut'] is String
+            ? lockJson['leftShortcut'] as String
+            : defaults.lockScreen.leftShortcut,
+        rightShortcut: lockJson['rightShortcut'] is String
+            ? lockJson['rightShortcut'] as String
+            : defaults.lockScreen.rightShortcut,
         callsApp:
             lockJson['callsApp'] is String &&
                 (lockJson['callsApp'] as String).isNotEmpty

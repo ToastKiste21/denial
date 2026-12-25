@@ -31,6 +31,7 @@ import 'package:denial_sdk/system.dart' show BatteryStatus;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'emergency_call_fixtures.dart';
@@ -39,12 +40,19 @@ import 'sim_pin_fixtures.dart';
 /// deniald's side of the device PIN. It takes all ten digits, so a test can
 /// press every key, and keeps what the pad sent.
 class PadAuthentication extends AuthenticationController {
-  PadAuthentication({this.pinLength = 10, this.promptAtOnce = true});
+  PadAuthentication({
+    this.pinLength = 10,
+    this.promptAtOnce = true,
+    this.finger = false,
+  });
 
   final int pinLength;
 
   /// Whether a begun attempt has its prompt already.
   final bool promptAtOnce;
+
+  /// Whether a touch on the reader can unlock.
+  final bool finger;
   final List<String> sent = <String>[];
 
   @override
@@ -53,6 +61,7 @@ class PadAuthentication extends AuthenticationController {
     locked: true,
     available: true,
     pinLength: pinLength,
+    fingerprintAvailable: finger,
   );
 
   @override
@@ -203,7 +212,13 @@ class PinPadPhone {
     this.transparency = ShellTransparencyMode.off,
     this.settingsAnswer = true,
     bool promptAtOnce = true,
-  }) : authentication = PadAuthentication(promptAtOnce: promptAtOnce) {
+    bool finger = false,
+    this.lockScreen,
+    this.more = const [],
+  }) : authentication = PadAuthentication(
+         promptAtOnce: promptAtOnce,
+         finger: finger,
+       ) {
     sim = SimPinPhone(
       locked: locked,
       asks: simAsks,
@@ -219,6 +234,10 @@ class PinPadPhone {
   final WidgetTester tester;
   final bool shuffled;
   final bool settingsAnswer;
+
+  /// The lock screen's settings in place of [shuffled] alone.
+  final ShellLockScreenSettings? lockScreen;
+  final List<Override> more;
   final bool locked;
   final ShellTransparencyMode transparency;
   final PadAuthentication authentication;
@@ -239,7 +258,9 @@ class PinPadPhone {
           settingsStoreProvider.overrideWithValue(
             _Settings(
               ShellSettings(
-                lockScreen: ShellLockScreenSettings(shufflePinPad: shuffled),
+                lockScreen:
+                    lockScreen ??
+                    ShellLockScreenSettings(shufflePinPad: shuffled),
               ),
               answers: settingsAnswer,
             ),
@@ -258,6 +279,7 @@ class PinPadPhone {
           desktopNotificationsProvider.overrideWith(_Notifications.new),
           emergencyCallServiceProvider.overrideWithValue(FakeEmergency()),
           emergencyQuietProvider.overrideWithValue(FakeQuiet()),
+          ...more,
         ],
         child: Localizations(
           locale: const Locale('en'),

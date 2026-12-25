@@ -4274,6 +4274,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get simPukNeeded => 'SIM 卡需要 PUK';
 
   @override
+  String get lockShortcutHold => '请长按';
+
+  @override
+  String lockShortcutUnlock(String app) {
+    return '解锁以打开$app';
+  }
+
+  @override
   String get emergencyCall => '紧急呼叫';
 
   @override

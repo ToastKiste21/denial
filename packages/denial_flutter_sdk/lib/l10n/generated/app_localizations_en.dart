@@ -4474,6 +4474,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simPukNeeded => 'SIM needs its PUK';
 
   @override
+  String get lockShortcutHold => 'Touch and hold';
+
+  @override
+  String lockShortcutUnlock(String app) {
+    return 'Unlock to open $app';
+  }
+
+  @override
   String get emergencyCall => 'Emergency call';
 
   @override

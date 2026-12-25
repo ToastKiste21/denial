@@ -113,6 +113,12 @@ boundaries may change before 1.0.
   Settings are typed on the ordinary keyboard. Where the home is encrypted, the
   first PIN after a restart keeps the usual order, unless the system's defaults
   turn shuffling on.
+- The phone's lock screen has a shortcut in each lower corner, held rather
+  than tapped: the flashlight, which works while locked, or any installed app,
+  which opens once the phone is unlocked (`lockScreen.leftShortcut` and
+  `rightShortcut`: `flashlight`, a desktop entry, or empty for none). The
+  flashlight and Camera are there from the start, and "Emergency call" moves
+  between them.
 
 ### Changed
 

@@ -39,6 +39,17 @@ class ExpandedNotificationGroups extends Notifier<Set<String>> {
 /// No notification group key contains a NUL after `media`.
 const mediaPlayerOpenKey = 'media\u0000player';
 
+/// The lock-open request for the app a corner of the lock screen holds, by
+/// its desktop entry.
+String lockAppOpenKey(String desktopEntry) => '$_appOpenPrefix$desktopEntry';
+
+/// The desktop entry [key] names, or null when it asks for something else.
+String? lockAppOpenEntry(String key) => key.startsWith(_appOpenPrefix)
+    ? key.substring(_appOpenPrefix.length)
+    : null;
+
+const _appOpenPrefix = 'app\u0000';
+
 final lockNotificationOpenProvider =
     NotifierProvider<LockNotificationOpen, String?>(LockNotificationOpen.new);
 

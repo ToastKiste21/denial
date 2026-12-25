@@ -1311,6 +1311,8 @@
   "simMissing": "Keine SIM-Karte",
   "simUnlocking": "SIM wird entsperrt …",
   "simPukNeeded": "SIM braucht die PUK",
+  "lockShortcutHold": "Zum Auslösen gedrückt halten",
+  "lockShortcutUnlock": "Entsperren, um {app} zu öffnen",
   "emergencyCall": "Notruf",
   "emergencyDialHint": "112 oder 110 wählen",
   "emergencyFire": "Feuerwehr, Rettungsdienst",
