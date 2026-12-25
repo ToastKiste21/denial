@@ -1487,7 +1487,8 @@ class _DndQuickTile extends LiveGatedConsumerWidget {
     );
     final l10n = context.l10n;
     return QuickTile(
-      icon: Icons.notifications_off_rounded,
+      // The moon the status bar shows while it is on.
+      icon: Icons.bedtime_rounded,
       title: l10n.quickSettingsSilent,
       subtitle: loaded
           ? (doNotDisturb ? l10n.commonOn : l10n.quickSettingsNormal)
@@ -1502,6 +1503,7 @@ class _DndQuickTile extends LiveGatedConsumerWidget {
 
 /// Night light's switch. deniald does the tint and its schedule; the
 /// subtitle says when it shows. Held, it opens Settings on the Display page.
+/// Its sign is an evening sun: a moon means do not disturb.
 class _NightLightQuickTile extends LiveGatedConsumerWidget {
   const _NightLightQuickTile();
 
@@ -1527,9 +1529,7 @@ class _NightLightQuickTile extends LiveGatedConsumerWidget {
             ShellNightLightSchedule.sun => l10n.quickSettingsNightLightSun,
           };
     return QuickTile(
-      icon: nightLight.enabled
-          ? Icons.nightlight_rounded
-          : Icons.nightlight_outlined,
+      icon: Icons.wb_twilight_rounded,
       title: l10n.quickSettingsNightLight,
       subtitle: subtitle,
       note:
