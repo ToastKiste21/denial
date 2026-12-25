@@ -25,6 +25,7 @@ abstract final class MobileQuickTileIds {
   static const String nfc = 'builtin:nfc';
   static const String hotspot = 'builtin:hotspot';
   static const String darkMode = 'builtin:dark_mode';
+  static const String screenshot = 'builtin:screenshot';
 
   static const Set<String> all = <String>{
     wifi,
@@ -47,6 +48,7 @@ abstract final class MobileQuickTileIds {
     nfc,
     hotspot,
     darkMode,
+    screenshot,
   };
 
   /// Built-in tiles that start disabled (below the edit divider) until the
@@ -56,6 +58,7 @@ abstract final class MobileQuickTileIds {
     saturation,
     hotspot,
     darkMode,
+    screenshot,
   };
 }
 

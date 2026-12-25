@@ -1526,6 +1526,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsDarkTheme => 'Dunkles Design';
 
   @override
+  String get quickSettingsScreenshot => 'Bildschirmfoto';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override

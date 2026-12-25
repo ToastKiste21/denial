@@ -2147,6 +2147,10 @@
   "@quickSettingsDarkTheme": {
     "description": "Title of the quick settings tile that switches Denial and its apps between dark and light."
   },
+  "quickSettingsScreenshot": "Screenshot",
+  "@quickSettingsScreenshot": {
+    "description": "Title of the quick settings tile that closes the shade and saves a picture of the screen."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

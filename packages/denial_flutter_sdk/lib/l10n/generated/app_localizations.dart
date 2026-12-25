@@ -2747,6 +2747,12 @@ abstract class AppLocalizations {
   /// **'Dark theme'**
   String get quickSettingsDarkTheme;
 
+  /// Title of the quick settings tile that closes the shade and saves a picture of the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get quickSettingsScreenshot;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:

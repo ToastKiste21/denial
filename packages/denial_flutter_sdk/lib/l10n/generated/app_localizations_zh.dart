@@ -1476,6 +1476,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsDarkTheme => '深色主题';
 
   @override
+  String get quickSettingsScreenshot => '截图';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override

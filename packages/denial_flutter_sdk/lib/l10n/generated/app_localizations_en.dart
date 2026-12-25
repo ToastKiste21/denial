@@ -1521,6 +1521,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsDarkTheme => 'Dark theme';
 
   @override
+  String get quickSettingsScreenshot => 'Screenshot';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

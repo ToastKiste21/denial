@@ -134,6 +134,43 @@ void main() {
       }
     });
 
+    test(
+      'an update adds what is switched daily at the end, the rest hidden',
+      () {
+        const saved = MobileQuickTileLayout(
+          visible: <String>[MobileQuickTileIds.nightLight],
+          hidden: <String>[MobileQuickTileIds.saturation],
+        );
+        final resolved = MobileQuickTileLayout.resolve(
+          saved: saved,
+          availableIds: const <String>[
+            MobileQuickTileIds.saturation,
+            MobileQuickTileIds.screenshot,
+            MobileQuickTileIds.nightLight,
+            MobileQuickTileIds.autoBrightness,
+            MobileQuickTileIds.darkMode,
+            MobileQuickTileIds.nfc,
+            MobileQuickTileIds.hotspot,
+          ],
+          defaultHiddenIds: MobileQuickTileIds.defaultHidden,
+        );
+        expect(resolved.visible, <String>[
+          MobileQuickTileIds.nightLight,
+          MobileQuickTileIds.autoBrightness,
+          MobileQuickTileIds.nfc,
+        ]);
+        expect(resolved.hidden, <String>[
+          MobileQuickTileIds.saturation,
+          MobileQuickTileIds.screenshot,
+          MobileQuickTileIds.darkMode,
+          MobileQuickTileIds.hotspot,
+        ]);
+        // A tile that is not registered would lose its place on saving.
+        expect(MobileQuickTileIds.all, containsAll(resolved.visible));
+        expect(MobileQuickTileIds.all, containsAll(resolved.hidden));
+      },
+    );
+
     test('resolve appends newly installed plugin tiles to visible and skips removed plugins', () {
       const saved = MobileQuickTileLayout(
         visible: <String>[

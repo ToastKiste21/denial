@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:denial_flutter_sdk/system_services.dart';
 
+import '../widgets/shade/shade_progress.dart' show shadeProgressProvider;
 import 'system_level_hud.dart';
 
 /// Immutable state for the quick-settings shade controls.
@@ -110,7 +111,12 @@ class QuickSettingsController extends Notifier<QuickSettingsState>
 
   static const Duration _volumeCommitInterval = Duration(milliseconds: 90);
   static const Duration _volumeAcknowledgementTimeout = Duration(seconds: 2);
-  static const Duration _screenshotSettleDelay = Duration(milliseconds: 260);
+
+  /// The frames in which the closed shade leaves the screen.
+  static const Duration _screenshotSettleDelay = Duration(milliseconds: 80);
+
+  /// A shade that does not close is in the picture rather than holding it up.
+  static const Duration _shadeCloseTimeout = Duration(seconds: 3);
 
   late AudioService _audio;
   late SystemLevelHudAudioSuppression _audioHudSuppression;
@@ -364,7 +370,8 @@ class QuickSettingsController extends Notifier<QuickSettingsState>
       ref.read(referenceShellProvider.notifier).openEdgePanel();
 
   /// Captures a screenshot. The caller is expected to dismiss the shade first;
-  /// the settle delay gives that animation time to clear the frame.
+  /// the picture waits until its animation has cleared the screen, however
+  /// long the animation speed setting makes it.
   Future<void> takeScreenshot() async {
     if (state.screenshotRunning) {
       return;
@@ -372,6 +379,7 @@ class QuickSettingsController extends Notifier<QuickSettingsState>
     final generation = _buildGeneration;
     state = state.copyWith(screenshotRunning: true);
     try {
+      await _shadeClosed();
       await Future<void>.delayed(_screenshotSettleDelay);
       _actions.takeScreenshot();
     } finally {
@@ -379,5 +387,18 @@ class QuickSettingsController extends Notifier<QuickSettingsState>
         state = state.copyWith(screenshotRunning: false);
       }
     }
+  }
+
+  Future<void> _shadeClosed() async {
+    final progress = ref.read(shadeProgressProvider);
+    if (progress.value <= 0) return;
+    final closed = Completer<void>();
+    void check() {
+      if (progress.value <= 0 && !closed.isCompleted) closed.complete();
+    }
+
+    progress.addListener(check);
+    await closed.future.timeout(_shadeCloseTimeout, onTimeout: () {});
+    progress.removeListener(check);
   }
 }

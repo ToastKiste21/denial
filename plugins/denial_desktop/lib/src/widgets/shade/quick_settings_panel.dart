@@ -1168,6 +1168,13 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         ),
       );
     }
+    addItem(
+      const QuickSettingsGridItem(
+        id: MobileQuickTileIds.screenshot,
+        span: QuickTileSpan.square,
+        child: _ScreenshotQuickTile(),
+      ),
+    );
     if (screenRecordingAvailable) {
       addItem(
         const QuickSettingsGridItem(
@@ -1673,6 +1680,30 @@ class _AutoRotateQuickTile extends LiveGatedConsumerWidget {
       enabled: !rotationLock.busy,
       busy: rotationLock.busy,
       onTap: () => ref.read(rotationLockProvider.notifier).toggle(),
+    );
+  }
+}
+
+/// Closes the shade and saves a picture of what is beneath it. deniald says
+/// where the picture is.
+class _ScreenshotQuickTile extends LiveGatedConsumerWidget {
+  const _ScreenshotQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(
+      quickSettingsProvider.select((state) => state.screenshotRunning),
+    );
+    return QuickTile(
+      icon: Icons.screenshot_rounded,
+      title: context.l10n.quickSettingsScreenshot,
+      active: false,
+      isAction: true,
+      enabled: !running,
+      onTap: () {
+        ref.read(referenceShellProvider.notifier).closeQuickSettings();
+        unawaited(ref.read(quickSettingsProvider.notifier).takeScreenshot());
+      },
     );
   }
 }
