@@ -2033,6 +2033,12 @@ abstract class AppLocalizations {
   /// **'{mode} lock screen previews'**
   String notificationsPreviewModeSemantics(String mode);
 
+  /// What a screen reader says for the moon in the status bar and on the lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not disturb is on'**
+  String get notificationsDoNotDisturbOn;
+
   /// English UI text for notificationsQuietMode.
   ///
   /// In en, this message translates to:

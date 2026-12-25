@@ -1,14 +1,36 @@
+import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
+import 'package:denial_flutter_sdk/state.dart';
 import 'package:denial_flutter_sdk/status_bar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 
 import '../../features/default_shell/panel_composition.dart';
 import 'status_glyphs.dart';
 
+/// A moon while do not disturb is on, so a silent phone says why.
+class DoNotDisturbStatusMark implements ShellStatusMark {
+  const DoNotDisturbStatusMark();
+
+  @override
+  String get id => 'denial_desktop.doNotDisturb';
+
+  @override
+  StatusMarkState? watch(BuildContext context, WidgetRef ref) =>
+      ref.watch(
+        desktopNotificationsProvider.select((state) => state.doNotDisturb),
+      )
+      ? StatusMarkState(
+          icon: Icons.bedtime_rounded,
+          label: context.l10n.notificationsDoNotDisturbOn,
+        )
+      : null;
+}
+
 /// The marks plugins put in the status bar ([ShellStatusMark]), in the
-/// composition's order, each followed by the gap between status groups.
-/// Nothing while none shows.
+/// composition's order, after the shell's own, each followed by the gap
+/// between status groups. Nothing while none shows.
 class PluginStatusMarks extends ConsumerWidget {
   const PluginStatusMarks({
     super.key,
@@ -29,8 +51,10 @@ class PluginStatusMarks extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(statusMarksProvider);
-    if (marks.isEmpty) return const SizedBox.shrink();
+    final marks = [
+      const DoNotDisturbStatusMark(),
+      ...ref.watch(statusMarksProvider),
+    ];
     final metrics = StatusRowMetrics(scale);
     final foreground = color ?? context.shellColors.textPrimary;
     final children = <Widget>[];

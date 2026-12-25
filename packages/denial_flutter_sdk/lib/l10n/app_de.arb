@@ -322,6 +322,7 @@
   "notificationsPreviewFull": "Alles",
   "notificationsPreviewHidden": "Verborgen",
   "notificationsPreviewModeSemantics": "Vorschau auf dem Sperrbildschirm: {mode}",
+  "notificationsDoNotDisturbOn": "„Nicht stören“ ist an",
   "notificationsQuietMode": "Nicht stören · Kritisches kommt durch",
   "notificationsTitle": "Benachrichtigungen",
   "notificationsUnread": "Ungelesene Benachrichtigungen: {count}",

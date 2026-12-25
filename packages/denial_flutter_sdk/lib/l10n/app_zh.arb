@@ -322,6 +322,7 @@
   "notificationsPreviewFull": "完整",
   "notificationsPreviewHidden": "隐藏",
   "notificationsPreviewModeSemantics": "{mode}锁屏预览",
+  "notificationsDoNotDisturbOn": "免打扰已开启",
   "notificationsQuietMode": "静默模式 · 重要提醒可以绕过",
   "notificationsTitle": "通知",
   "notificationsUnread": "未读通知：{count}",

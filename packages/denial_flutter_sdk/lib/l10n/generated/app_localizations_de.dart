@@ -1131,6 +1131,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get notificationsDoNotDisturbOn => '„Nicht stören“ ist an';
+
+  @override
   String get notificationsQuietMode => 'Nicht stören · Kritisches kommt durch';
 
   @override

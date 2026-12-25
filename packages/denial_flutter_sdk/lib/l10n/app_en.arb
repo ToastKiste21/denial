@@ -1601,6 +1601,10 @@
       }
     }
   },
+  "notificationsDoNotDisturbOn": "Do not disturb is on",
+  "@notificationsDoNotDisturbOn": {
+    "description": "What a screen reader says for the moon in the status bar and on the lock screen."
+  },
   "notificationsQuietMode": "Quiet mode · critical alerts can bypass",
   "@notificationsQuietMode": {
     "description": "English UI text for notificationsQuietMode."

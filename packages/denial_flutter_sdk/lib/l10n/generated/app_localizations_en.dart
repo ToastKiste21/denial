@@ -1129,6 +1129,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get notificationsDoNotDisturbOn => 'Do not disturb is on';
+
+  @override
   String get notificationsQuietMode =>
       'Quiet mode · critical alerts can bypass';
 

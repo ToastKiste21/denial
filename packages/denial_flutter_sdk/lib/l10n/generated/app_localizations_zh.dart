@@ -1091,6 +1091,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get notificationsDoNotDisturbOn => '免打扰已开启';
+
+  @override
   String get notificationsQuietMode => '静默模式 · 重要提醒可以绕过';
 
   @override
