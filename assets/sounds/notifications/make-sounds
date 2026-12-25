@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Computes Denial's notification sounds: every sample comes from the numbers
+below, none from a recording or somebody else's sound.
+
+    make-sounds [FOLDER]    write the sounds, beside this program by default
+"""
+
+import math
+import pathlib
+import struct
+import sys
+import wave
+
+RATE = 48_000
+
+# A speaker that slept loses the first moments: they are silent.
+LEAD = 0.06
+
+PEAK = 0.7
+
+# Per sound its length in seconds and its notes: when each starts, its pitch
+# in Hz, its loudness, how fast it dies away (seconds to a third), and its
+# partials as (multiple of the pitch, loudness, share of the dying-away time).
+BELL = [(1, 1.0, 1.0), (2, 0.35, 0.6), (3.01, 0.12, 0.35), (4.1, 0.05, 0.2)]
+GLASS = [(1, 1.0, 1.0), (2.32, 0.5, 0.55), (4.25, 0.25, 0.3), (6.63, 0.1, 0.15)]
+SOFT = [(1, 1.0, 1.0), (2, 0.5, 0.8), (3, 0.25, 0.6), (4, 0.12, 0.5)]
+SOUNDS = {
+    # Two bells, a fifth apart, rising.
+    "denial": (1.1, [(0.0, 783.99, 0.8, 0.16, BELL), (0.13, 1174.66, 1.0, 0.24, BELL)]),
+    # One tap on a glass.
+    "glass": (1.3, [(0.0, 1567.98, 1.0, 0.26, GLASS)]),
+    # Two short knocks on the same low note.
+    "pulse": (0.6, [(0.0, 587.33, 1.0, 0.05, SOFT), (0.16, 587.33, 0.9, 0.07, SOFT)]),
+}
+
+ATTACK = 0.004
+FADE = 0.05
+
+
+def note(t, pitch, decay, partials):
+    """One note, `t` seconds after it was struck."""
+    if t < 0:
+        return 0.0
+    struck = min(1.0, t / ATTACK)
+    return struck * sum(
+        loud * math.exp(-t / (decay * share)) * math.sin(math.tau * pitch * multiple * t)
+        for multiple, loud, share in partials
+    )
+
+
+def sound(length, notes):
+    samples = []
+    for index in range(int((LEAD + length) * RATE)):
+        t = index / RATE - LEAD
+        value = sum(
+            loud * note(t - start, pitch, decay, partials)
+            for start, pitch, loud, decay, partials in notes
+        )
+        samples.append(value * min(1.0, max(0.0, (length - t) / FADE)))
+    loudest = max(map(abs, samples))
+    return [round(sample / loudest * PEAK * 32767) for sample in samples]
+
+
+def main():
+    here = pathlib.Path(__file__).resolve().parent
+    folder = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else here
+    for name, (length, notes) in SOUNDS.items():
+        samples = sound(length, notes)
+        with wave.open(str(folder / f"{name}.wav"), "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(RATE)
+            out.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+
+
+if __name__ == "__main__":
+    main()

@@ -1531,6 +1531,8 @@ class ShellNotificationSettings {
     this.schedule = const ShellDoNotDisturbSchedule(),
     this.lockPreview = NotificationPreviewMode.full,
     this.wakeScreen = false,
+    this.sound = NotificationSound.denial,
+    this.vibrate = true,
   });
 
   /// Holds back popups, sound and vibration; critical ones still show.
@@ -1545,17 +1547,27 @@ class ShellNotificationSettings {
   /// A notification that pops up also turns the screen on. Off by default.
   final bool wakeScreen;
 
+  /// What one that pops up plays, unless its app makes its own sound.
+  final NotificationSound sound;
+
+  /// Whether one that pops up vibrates, unless its app does so itself.
+  final bool vibrate;
+
   ShellNotificationSettings copyWith({
     bool? doNotDisturb,
     ShellDoNotDisturbSchedule? schedule,
     NotificationPreviewMode? lockPreview,
     bool? wakeScreen,
+    NotificationSound? sound,
+    bool? vibrate,
   }) {
     return ShellNotificationSettings(
       doNotDisturb: doNotDisturb ?? this.doNotDisturb,
       schedule: schedule ?? this.schedule,
       lockPreview: lockPreview ?? this.lockPreview,
       wakeScreen: wakeScreen ?? this.wakeScreen,
+      sound: sound ?? this.sound,
+      vibrate: vibrate ?? this.vibrate,
     );
   }
 
@@ -1564,6 +1576,8 @@ class ShellNotificationSettings {
     'schedule': schedule.toJson(),
     'lockPreview': lockPreview.name,
     'wakeScreen': wakeScreen,
+    'sound': sound.name,
+    'vibrate': vibrate,
   };
 
   factory ShellNotificationSettings.fromJson(Object? value) {
@@ -1580,6 +1594,10 @@ class ShellNotificationSettings {
       wakeScreen: json['wakeScreen'] is bool
           ? json['wakeScreen'] as bool
           : defaults.wakeScreen,
+      sound: NotificationSound.parse(json['sound']),
+      vibrate: json['vibrate'] is bool
+          ? json['vibrate'] as bool
+          : defaults.vibrate,
     );
   }
 
@@ -1589,12 +1607,20 @@ class ShellNotificationSettings {
         other.doNotDisturb == doNotDisturb &&
         other.schedule == schedule &&
         other.lockPreview == lockPreview &&
-        other.wakeScreen == wakeScreen;
+        other.wakeScreen == wakeScreen &&
+        other.sound == sound &&
+        other.vibrate == vibrate;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(doNotDisturb, schedule, lockPreview, wakeScreen);
+  int get hashCode => Object.hash(
+    doNotDisturb,
+    schedule,
+    lockPreview,
+    wakeScreen,
+    sound,
+    vibrate,
+  );
 }
 
 const double vibrationStrengthMinimum = 0.25;
