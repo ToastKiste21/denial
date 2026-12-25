@@ -106,16 +106,20 @@ pub(super) struct SuggestionLanguages {
 }
 
 impl SuggestionLanguages {
-    /// For a `localization.locale` of the settings document.
-    fn for_locale(&self, locale: Option<&str>) -> Vec<String> {
-        const ENGLISH: &str = "en";
-        let spoken = match locale {
-            Some("english") => Some(ENGLISH),
+    /// The language Denial speaks with a `localization.locale` of the
+    /// settings document.
+    fn spoken(&self, locale: Option<&str>) -> Option<&str> {
+        match locale {
+            Some("english") => Some("en"),
             Some("german") => Some("de"),
             Some("simplifiedChinese") => Some("zh"),
             _ => self.system.as_deref(),
-        };
-        spoken
+        }
+    }
+
+    fn for_locale(&self, locale: Option<&str>) -> Vec<String> {
+        const ENGLISH: &str = "en";
+        self.spoken(locale)
             .filter(|spoken| {
                 *spoken != ENGLISH && self.word_lists.iter().any(|known| known == spoken)
             })
@@ -180,15 +184,8 @@ impl DefaultLayers {
         {
             return base;
         }
-        let locale = |document: &Map<String, Value>| {
-            document
-                .get("localization")?
-                .get("locale")?
-                .as_str()
-                .map(str::to_owned)
-        };
-        let locale = locale(document).or_else(|| locale(&base));
-        let languages = self.suggestions.for_locale(locale.as_deref());
+        let locale = locale(document).or_else(|| locale(&self.base));
+        let languages = self.suggestions.for_locale(locale);
         if let Value::Object(keyboard) = base
             .entry("osk")
             .or_insert_with(|| Value::Object(Map::new()))
@@ -196,6 +193,11 @@ impl DefaultLayers {
             keyboard.insert("predictionLanguages".to_owned(), Value::from(languages));
         }
         base
+    }
+
+    /// The language Denial speaks under the effective `document` (`de`).
+    pub(super) fn language(&self, document: &Map<String, Value>) -> Option<&str> {
+        self.suggestions.spoken(locale(document))
     }
 
     /// Takes the word suggestion languages out of `incoming` when they are
@@ -264,6 +266,10 @@ impl DefaultLayers {
         }
         user
     }
+}
+
+fn locale(document: &Map<String, Value>) -> Option<&str> {
+    document.get("localization")?.get("locale")?.as_str()
 }
 
 fn suggestion_languages(document: &Map<String, Value>) -> Option<&Value> {

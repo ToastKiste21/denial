@@ -1355,6 +1355,11 @@ impl SettingsManager {
         &self.typed.color
     }
 
+    /// The language Denial speaks (`de`); `None` when nothing names one.
+    pub(super) fn language(&self) -> Option<String> {
+        self.layers.language(&self.document).map(str::to_owned)
+    }
+
     pub(super) fn theme_snapshot(&self) -> DesktopThemeSnapshot {
         DesktopThemeSnapshot::new(self.revision, self.typed.color_scheme_preference)
     }

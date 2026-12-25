@@ -23,6 +23,39 @@ fn transient(urgency: u8, expire_timeout_ms: i32) -> Notification {
 }
 
 #[test]
+fn denials_own_notifications_arrive_without_a_sound_and_stay() {
+    let (commands, received) = async_channel::bounded(1);
+    let poster = NotificationPoster(commands);
+    let own = || Notification::own("x-denial.test", "Summary", "Body".to_owned());
+    assert!(poster.post(own()));
+    // Full: whoever posts goes on.
+    assert!(!poster.post(own()));
+    let Ok(Command::Notify {
+        replaces_id: 0,
+        notification,
+        alert: None,
+        ..
+    }) = received.try_recv()
+    else {
+        panic!("no notification came");
+    };
+    assert_eq!(notification.app_name, "Denial");
+    assert_eq!(notification.category, "x-denial.test");
+    assert!(notification.suppress_sound);
+    let mut store = NotificationStore::default();
+    let (_, events) = store.notify(0, *notification, None, Instant::now());
+    assert!(
+        events[0]
+            .notification
+            .as_ref()
+            .is_some_and(|shown| shown.alert)
+    );
+    assert_eq!(store.next_deadline(), None);
+    drop(received);
+    assert!(!poster.post(own()));
+}
+
+#[test]
 fn ordinary_notifications_never_expire() {
     let now = Instant::now();
     let later = now + Duration::from_secs(3600);

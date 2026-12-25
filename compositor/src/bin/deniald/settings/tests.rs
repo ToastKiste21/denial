@@ -1648,6 +1648,7 @@ fn suggestions_follow_the_language_until_the_user_picks_some() {
         });
     };
     speak(&mut manager, "german");
+    assert_eq!(manager.language().as_deref(), Some("de"));
     assert_eq!(manager.prediction_languages(), ["de", "en"]);
     assert!(on_disk(&manager).get("osk").is_none());
     let paths = suggestion_paths(&temporary, Some("en"));
@@ -1658,6 +1659,7 @@ fn suggestions_follow_the_language_until_the_user_picks_some() {
         ["de", "en"]
     );
     speak(&mut manager, "system");
+    assert_eq!(manager.language().as_deref(), Some("en"));
     assert_eq!(manager.prediction_languages(), ["en"]);
 
     // A choice stays, English alone and none at all included.

@@ -20,6 +20,7 @@ use super::clipboard::ClipboardManager;
 use super::flutter_runtime::FlutterRuntime;
 use super::flutter_runtime::system_command::ScreenshotRequest;
 use super::kms_state::ScreenshotBuffer;
+use super::notification_server::{Notification, NotificationPoster};
 use super::wayland_frontend::OutputCompositeSource;
 
 const MAX_PENDING_SCREENSHOT_WRITES: usize = 2;
@@ -30,7 +31,74 @@ struct ScreenshotJob {
     pixels: Vec<u8>,
     width: u32,
     height: u32,
+    words: &'static Words,
 }
+
+/// What the notification after a screenshot says.
+#[derive(Debug, PartialEq, Eq)]
+struct Words {
+    saved: &'static str,
+    /// `{folder}` is where the picture lies.
+    place: &'static str,
+    failed: &'static str,
+    failed_hint: &'static str,
+}
+
+const ENGLISH: Words = Words {
+    saved: "Screenshot saved",
+    place: "In the folder {folder}",
+    failed: "Screenshot not saved",
+    failed_hint: "The picture could not be written. Is the storage full?",
+};
+const GERMAN: Words = Words {
+    saved: "Bildschirmfoto gespeichert",
+    place: "Im Ordner {folder}",
+    failed: "Bildschirmfoto nicht gespeichert",
+    failed_hint: "Das Bild ließ sich nicht schreiben. Ist der Speicher voll?",
+};
+const CHINESE: Words = Words {
+    saved: "截图已保存",
+    place: "位于文件夹 {folder}",
+    failed: "截图未保存",
+    failed_hint: "无法写入图片。存储空间是否已满？",
+};
+
+impl Words {
+    fn of(language: Option<&str>) -> &'static Self {
+        match language {
+            Some("de") => &GERMAN,
+            Some("zh") => &CHINESE,
+            _ => &ENGLISH,
+        }
+    }
+
+    /// Shows the picture at `path` and names its folder, from `home` on when
+    /// it lies there.
+    fn saved(&self, path: &Path, home: Option<&Path>) -> Notification {
+        let folder = path.parent().unwrap_or(path);
+        let folder = home
+            .and_then(|home| folder.strip_prefix(home).ok())
+            .unwrap_or(folder);
+        Notification {
+            image_path: path.to_str().unwrap_or_default().to_owned(),
+            ..Notification::own(
+                NOTIFICATION_CATEGORY,
+                self.saved,
+                self.place.replace("{folder}", &folder.to_string_lossy()),
+            )
+        }
+    }
+
+    fn failed(&self) -> Notification {
+        Notification::own(
+            NOTIFICATION_CATEGORY,
+            self.failed,
+            self.failed_hint.to_owned(),
+        )
+    }
+}
+
+const NOTIFICATION_CATEGORY: &str = "x-denial.screenshot";
 
 #[derive(Default)]
 struct WriterState {
@@ -60,9 +128,14 @@ struct ScreenshotWriter {
 }
 
 impl ScreenshotWriter {
-    fn new(clipboard: ClipboardManager) -> Self {
+    fn new(clipboard: ClipboardManager, notifications: Option<NotificationPoster>) -> Self {
         let handler = Arc::new(move |job: ScreenshotJob| {
-            handle_screenshot_job(job, &clipboard);
+            let notice = handle_screenshot_job(job, &clipboard);
+            if let Some(notifications) = &notifications
+                && !notifications.post(notice)
+            {
+                warn!("could not tell the user about the screenshot");
+            }
         });
         Self::with_handler(WRITER_IDLE_TIMEOUT, handler)
     }
@@ -199,9 +272,14 @@ fn run_writer_worker(
     }
 }
 
-fn handle_screenshot_job(job: ScreenshotJob, clipboard: &ClipboardManager) {
+/// Saves the picture and puts it on the clipboard. Returns what to tell the
+/// user.
+fn handle_screenshot_job(job: ScreenshotJob, clipboard: &ClipboardManager) -> Notification {
+    let words = job.words;
     match write_png(job) {
         Ok(output) => {
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            let notice = words.saved(&output.path, home.as_deref());
             info!(path = %output.path.display(), "saved screenshot");
             match clipboard.set_image_png(output.png) {
                 Ok(item_id) => {
@@ -213,8 +291,12 @@ fn handle_screenshot_job(job: ScreenshotJob, clipboard: &ClipboardManager) {
                     warn!(?error, "could not publish screenshot to the clipboard")
                 }
             }
+            notice
         }
-        Err(error) => warn!(%error, "could not save screenshot"),
+        Err(error) => {
+            warn!(%error, "could not save screenshot");
+            words.failed()
+        }
     }
 }
 
@@ -243,16 +325,27 @@ pub(super) struct ScreenshotManager {
     selection: Option<ScreenshotSelection>,
     live: Option<LiveScreenshot>,
     next_request_id: u64,
+    /// In the language Denial spoke at the last request.
+    words: &'static Words,
 }
 
 impl ScreenshotManager {
-    pub(super) fn new(clipboard: ClipboardManager) -> io::Result<Self> {
+    pub(super) fn new(
+        clipboard: ClipboardManager,
+        notifications: Option<NotificationPoster>,
+    ) -> io::Result<Self> {
         Ok(Self {
-            writer: ScreenshotWriter::new(clipboard),
+            writer: ScreenshotWriter::new(clipboard, notifications),
             selection: None,
             live: None,
             next_request_id: 1,
+            words: Words::of(None),
         })
+    }
+
+    /// Says what the next screenshots say in `language` (`de`).
+    pub(super) fn speak(&mut self, language: Option<&str>) {
+        self.words = Words::of(language);
     }
 
     pub(super) fn begin_selection(
@@ -383,6 +476,7 @@ impl ScreenshotManager {
             pixels,
             width: u32::try_from(source.size.w)?,
             height: u32::try_from(source.size.h)?,
+            words: self.words,
         })
     }
 
@@ -420,6 +514,7 @@ impl ScreenshotManager {
                 pixels,
                 width: u32::try_from(source.size.w)?,
                 height: u32::try_from(source.size.h)?,
+                words: self.words,
             })
         })();
         let teardown_result = teardown_selection(runtime, &selection);
@@ -637,7 +732,34 @@ mod tests {
             pixels: Vec::new(),
             width,
             height: 1,
+            words: &ENGLISH,
         }
+    }
+
+    #[test]
+    fn the_notification_shows_the_picture_and_names_its_folder() {
+        let home = Path::new("/home/someone");
+        let path = home.join("Pictures/Screenshots/Screenshot-1.png");
+        let notice = Words::of(Some("de")).saved(&path, Some(home));
+        assert_eq!(notice.summary, "Bildschirmfoto gespeichert");
+        assert_eq!(notice.body, "Im Ordner Pictures/Screenshots");
+        assert_eq!(notice.image_path, path.to_str().unwrap());
+        assert_eq!(notice.category, "x-denial.screenshot");
+        assert!(notice.suppress_sound);
+        // Elsewhere, the whole way there.
+        let notice = Words::of(Some("en")).saved(Path::new("/mnt/shots/a.png"), Some(home));
+        assert_eq!(notice.body, "In the folder /mnt/shots");
+        assert_eq!(Words::of(Some("fr")), &ENGLISH);
+        assert_eq!(Words::of(None), &ENGLISH);
+    }
+
+    #[test]
+    fn a_picture_that_could_not_be_saved_says_so() {
+        // No pixels for the size it names.
+        let clipboard = ClipboardManager::default();
+        let notice = handle_screenshot_job(dummy_job(1), &clipboard);
+        assert_eq!(notice.summary, "Screenshot not saved");
+        assert!(notice.image_path.is_empty());
     }
 
     #[test]
