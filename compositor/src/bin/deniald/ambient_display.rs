@@ -932,7 +932,8 @@ pub(super) fn synchronize_wake(
         leave(runtime, events);
     }
     let refreshing = events.ambient_display.refresh.is_some();
-    events.screen_off_touch.set_dark(refreshing);
+    let covered = events.call_proximity.covered().is_some();
+    events.screen_off_touch.set_dark(refreshing || covered);
 }
 
 /// Asks the shell for the rest of the lock screen, the panel for its usual

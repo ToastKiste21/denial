@@ -8,6 +8,11 @@ boundaries may change before 1.0.
 
 ### Added
 
+- A phone whose touchscreen is what senses the ear, for want of a proximity
+  sensor, goes dark in a call by its backlight alone: the touchscreen sleeps
+  with the panel and could not tell when the phone leaves the ear. The device
+  says so in `/etc/denial/call-proximity.json`. Touches reach nothing
+  meanwhile, and the power button lights the screen at once.
 - `denial-flutter-engine` also provides `denial-flutter-dart`, the Dart
   version of its engine (3.14.3), in every package format. A Flutter app
   built with the stock SDK against the stock embedder API can depend on it

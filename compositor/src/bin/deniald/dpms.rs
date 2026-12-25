@@ -252,8 +252,9 @@ pub(super) fn synchronize_power_button(scanouts: &[Scanout], events: &mut Runtim
 }
 
 /// Whether the screen the power button turns off is lit. An output lit only
-/// to draw the always-on clock counts as dark. Beside a desk the button
-/// belongs to the phone's panel alone.
+/// to draw the always-on clock counts as dark, and so does one whose backlight
+/// is off for the ear. Beside a desk the button belongs to the phone's panel
+/// alone.
 fn power_button_screen_lit(
     phone: Option<OutputId>,
     scanouts: &[Scanout],
@@ -270,6 +271,7 @@ fn power_button_screen_lit(
                 .unwrap_or(scanout.powered)
                 && !events.ambient_display.refreshing(scanout.output.id)
                 && !events.fingerprint.exclusive_for(scanout.output.id)
+                && !events.call_proximity.covers(scanout.output.id)
         })
 }
 
@@ -288,10 +290,12 @@ fn toggle_screen(scanouts: &[Scanout], events: &mut RuntimeState) {
                     .copied()
                     .unwrap_or(scanout.powered)
                     && !events.ambient_display.refreshing(output)
-                    && !events.fingerprint.exclusive_for(output),
+                    && !events.fingerprint.exclusive_for(output)
+                    && !events.call_proximity.covers(output),
             )
         })
         .collect::<Vec<_>>();
+    events.call_proximity.uncover();
     events.fingerprint.independent_wake();
     let actions = events.idle_policy.toggle_now(outputs, Instant::now());
     if actions.lock {
@@ -313,6 +317,13 @@ pub(super) fn synchronize_idle_dpms(scanouts: &[Scanout], events: &mut RuntimeSt
     // Presentation and the always-on clock own bounded wakes and restore
     // the prior power state.
     if events.fingerprint.active() || events.ambient_display.refresh_under_way() {
+        return;
+    }
+    // A phone at the ear is in use. Its panel has to stay on, or its
+    // touchscreen could not tell when it leaves.
+    if let Some(output) = events.call_proximity.covered() {
+        let request = events.idle_policy.wake_output_now(output, now);
+        events.queue_idle_power_requests([request]);
         return;
     }
     synchronize_phone_with_desk(events, now);

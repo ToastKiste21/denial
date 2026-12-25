@@ -1,5 +1,6 @@
 //! Raw touchscreen contacts do not wake a powered-off display, nor reach one
-//! lit only to draw the always-on clock. Remember their slots through a later
+//! lit only to draw the always-on clock or dark at the ear but for its panel.
+//! Remember their slots through a later
 //! independent wake so an orphan motion/up cannot enter UI.
 use std::collections::HashSet;
 
@@ -15,7 +16,8 @@ pub(super) enum Event {
 #[derive(Default)]
 pub(super) struct Filter {
     held: HashSet<(String, i32)>,
-    /// A display lit only to draw the always-on clock.
+    /// A display lit only to draw the always-on clock, or whose backlight is
+    /// off at the ear.
     dark: bool,
 }
 

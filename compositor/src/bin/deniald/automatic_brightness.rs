@@ -86,6 +86,8 @@ pub(super) fn synchronize(sensor: &SystemSensor, scanouts: &[Scanout], events: &
             panel.powered
                 && !events.ambient_display.refreshing(panel.output.id)
                 && !events.fingerprint.exclusive_for(panel.output.id)
+                // The ear covers the sensor too.
+                && !events.call_proximity.covers(panel.output.id)
         }),
     );
     let target = if turned_off {

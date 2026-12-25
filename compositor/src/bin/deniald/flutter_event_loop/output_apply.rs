@@ -614,7 +614,9 @@ impl Session<'_, '_> {
     pub(super) fn synchronize_sensors(&mut self) {
         if let Some(sensor) = &self.sensors.orientation {
             let claimed = sensor.set_wanted(self.scanouts.iter().any(|scanout| {
-                scanout.powered && output_topology::orientation_sensor_output(&scanout.output.name)
+                scanout.powered
+                    && output_topology::orientation_sensor_output(&scanout.output.name)
+                    && !self.events.call_proximity.covers(scanout.output.id)
             }));
             // A rotation lock keeps the panel as it was.
             if claimed
