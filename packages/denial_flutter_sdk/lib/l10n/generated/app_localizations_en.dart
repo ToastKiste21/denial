@@ -1526,6 +1526,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsNotSetUp => 'Not set up';
 
   @override
+  String get quickSettingsChecking => 'Checking…';
+
+  @override
   String get quickSettingsSwitching => 'Switching…';
 
   @override
@@ -1585,7 +1588,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsDesktopWayBack => 'The way back:';
 
   @override
-  String get quickSettingsDesktopWayBackClock => 'Tap the clock in the bar';
+  String get quickSettingsDesktopWayBackClock =>
+      'Tap the small clock at the top right';
 
   @override
   String get quickSettingsDesktopWayBackPhone => 'Then tap the phone symbol';

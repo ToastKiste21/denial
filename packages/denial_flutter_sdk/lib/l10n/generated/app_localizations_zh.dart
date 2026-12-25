@@ -1480,6 +1480,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsNotSetUp => '未设置';
 
   @override
+  String get quickSettingsChecking => '正在检查…';
+
+  @override
   String get quickSettingsSwitching => '正在切换…';
 
   @override
@@ -1537,7 +1540,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsDesktopWayBack => '返回方法：';
 
   @override
-  String get quickSettingsDesktopWayBackClock => '点按栏中的时钟';
+  String get quickSettingsDesktopWayBackClock => '点按右上角的小时钟';
 
   @override
   String get quickSettingsDesktopWayBackPhone => '然后点按手机图标';
