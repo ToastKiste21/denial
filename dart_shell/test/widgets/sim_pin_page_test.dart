@@ -1,8 +1,11 @@
 import 'package:denial_desktop/src/state/sim_pin_entry.dart';
 import 'package:denial_desktop/src/widgets/lock/lock_screen_layer.dart';
+import 'package:denial_flutter_sdk/effects.dart' show ShellBackdropBlur;
+import 'package:denial_flutter_sdk/glass_configuration.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/platform.dart';
 import 'package:denial_flutter_sdk/settings.dart';
+import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:denial_flutter_sdk/src/state/airplane_mode.dart';
 import 'package:denial_flutter_sdk/src/state/authentication.dart';
 import 'package:denial_flutter_sdk/src/state/bluetooth.dart';
@@ -80,7 +83,11 @@ class _Notifications extends DesktopNotificationsController {
 void main() {
   late AppLocalizations words;
 
-  Future<SimPinPhone> pumpLock(WidgetTester tester, {bool? asks = true}) async {
+  Future<SimPinPhone> pumpLock(
+    WidgetTester tester, {
+    bool? asks = true,
+    ShellThemeData theme = const ShellThemeData(),
+  }) async {
     tester.view
       ..physicalSize = const Size(1080, 2400)
       ..devicePixelRatio = 2.5;
@@ -108,9 +115,12 @@ void main() {
         child: Localizations(
           locale: const Locale('en'),
           delegates: AppLocalizations.localizationsDelegates,
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: _Lock(),
+          child: ShellTheme(
+            data: theme,
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: _Lock(),
+            ),
           ),
         ),
       ),
@@ -171,6 +181,29 @@ void main() {
     phone.modem.accept();
     await settle(tester);
     await close(tester);
+  });
+
+  testWidgets('every key has glass of its own, or a share of one blur', (
+    tester,
+  ) async {
+    // Glass filters of a group compare equal here, although each belongs to
+    // one key: the engine then draws one of them for all.
+    Future<List<ShellBackdropBlur>> keys(ShellTransparencyMode mode) async {
+      await pumpLock(tester, theme: ShellThemeData(transparencyMode: mode));
+      await settle(tester);
+      final keys = tester
+          .widgetList<ShellBackdropBlur>(find.byType(ShellBackdropBlur))
+          .toList();
+      await close(tester);
+      return keys;
+    }
+
+    final glass = await keys(ShellTransparencyMode.glass);
+    expect(glass, hasLength(10));
+    expect(glass.where((key) => key.grouped), isEmpty);
+    final blur = await keys(ShellTransparencyMode.blur);
+    expect(blur, hasLength(10));
+    expect(blur.where((key) => !key.grouped), isEmpty);
   });
 
   testWidgets('a modem that does not answer holds nobody on the page', (

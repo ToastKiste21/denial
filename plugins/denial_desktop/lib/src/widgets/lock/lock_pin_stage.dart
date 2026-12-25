@@ -1001,6 +1001,11 @@ class _PinPad extends StatelessWidget {
     // Each key fades its own glass, beneath a snapshot of the labels; in
     // that snapshot a blur would have nothing behind it.
     final radius = BorderRadius.circular(keySize / 2);
+    // A blur is one picture for all keys; glass has a rim and a refraction
+    // per key. The keys fade in layers of their own, so their glass filters
+    // compare equal, and on GLES the engine would fill every key of a group
+    // with the first one's glass.
+    final shared = theme.transparencyMode != ShellTransparencyMode.glass;
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -1011,7 +1016,7 @@ class _PinPad extends StatelessWidget {
               child: _slots[slot] == null
                   ? null
                   : ShellBackdropBlur(
-                      grouped: true,
+                      grouped: shared,
                       borderRadius: radius,
                       opacity: reveal,
                       separateChild: true,

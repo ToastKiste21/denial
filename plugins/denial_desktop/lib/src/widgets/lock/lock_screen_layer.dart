@@ -40,6 +40,7 @@ import 'package:denial_flutter_sdk/system_services.dart'
         mobileNetworkProvider;
 import 'package:denial_flutter_sdk/motion.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
+import 'package:denial_flutter_sdk/glass_configuration.dart';
 import 'package:denial_flutter_sdk/tokens.dart';
 import 'package:denial_flutter_sdk/wallpaper.dart'
     show

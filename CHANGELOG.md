@@ -95,6 +95,9 @@ boundaries may change before 1.0.
   minimum frequency raised for good, at about twice its idle clock. Denial
   now clears the minimum after an interaction and when it starts, which
   also clears a minimum an earlier Denial left raised.
+- On a GPU that renders with GLES, the lock screen's PIN keys show their own
+  glass again. All of them showed a stretched copy of the first key's: black
+  discs, with a bright bar across the ones beside and below it.
 
 ## [0.6.12] - 2026-11-30
 
