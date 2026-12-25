@@ -681,6 +681,155 @@ pub fn set_displays(displays: Vec<ProfiledDisplay>) {
     *DISPLAYS.lock().unwrap_or_else(PoisonError::into_inner) = displays;
 }
 
+/// Where night light's tint is done on an output.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NightPlacement {
+    /// In its CRTC, by `GAMMA_LUT` or `CTM`: at no rendering cost.
+    Display,
+    /// The GPU copies the whole scene through it on every frame shown,
+    /// while night light tints. Off, nothing is copied.
+    Gpu,
+    /// Neither can.
+    #[default]
+    Unavailable,
+}
+
+impl NightPlacement {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Display => "display",
+            Self::Gpu => "gpu",
+            Self::Unavailable => "unavailable",
+        }
+    }
+}
+
+/// Night light, for the outputs whose CRTC cannot tint.
+#[derive(Debug, Default)]
+struct NightCopies {
+    /// The outputs whose CRTC tints.
+    crtcs: Vec<OutputId>,
+    /// The outputs that could not get their copy this session.
+    refused: Vec<OutputId>,
+    /// The multipliers on encoded values each copy applies now.
+    gains: Vec<(OutputId, [f32; 3])>,
+}
+
+impl NightCopies {
+    /// `look`: where the output does a look, `None` before it has pools.
+    fn placement(&self, id: OutputId, look: Option<LookPlacement>) -> NightPlacement {
+        if self.crtcs.contains(&id) {
+            NightPlacement::Display
+        } else if !self.refused.contains(&id) && matches!(look, Some(LookPlacement::Gpu(_))) {
+            NightPlacement::Gpu
+        } else {
+            NightPlacement::Unavailable
+        }
+    }
+
+    /// Takes the tint of every output that copies for it, and names the
+    /// outputs whose tint changed.
+    fn set_gains(&mut self, gains: Vec<(OutputId, [f32; 3])>) -> Vec<OutputId> {
+        let of = |gains: &[(OutputId, [f32; 3])], id| {
+            gains
+                .iter()
+                .find(|(output, _)| *output == id)
+                .map(|&(_, gains)| gains)
+        };
+        let mut changed = Vec::new();
+        for &(id, _) in self.gains.iter().chain(&gains) {
+            if of(&self.gains, id) != of(&gains, id) && !changed.contains(&id) {
+                changed.push(id);
+            }
+        }
+        self.gains = gains;
+        changed
+    }
+}
+
+static NIGHT: Mutex<NightCopies> = Mutex::new(NightCopies {
+    crtcs: Vec::new(),
+    refused: Vec::new(),
+    gains: Vec::new(),
+});
+/// Whether any output copies for night light, without taking its lock.
+static NIGHT_ON_GPU: AtomicBool = AtomicBool::new(false);
+/// Bumped when an output's tint changes.
+static NIGHT_GENERATION: AtomicU64 = AtomicU64::new(0);
+/// Whether an output needs pools with a scene to copy before it can tint.
+static NIGHT_IN_POOLS: AtomicBool = AtomicBool::new(false);
+
+fn night() -> std::sync::MutexGuard<'static, NightCopies> {
+    NIGHT.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The outputs whose CRTC tints, as the gamma controller found them.
+pub fn set_night_crtcs(outputs: Vec<OutputId>) {
+    night().crtcs = outputs;
+}
+
+/// Output `id` could not get the scene its tint is copied from: it goes
+/// without for the session.
+pub fn refuse_night_copy(id: OutputId) {
+    let mut night = night();
+    if !night.refused.contains(&id) {
+        night.refused.push(id);
+    }
+}
+
+pub fn night_placement(id: OutputId) -> NightPlacement {
+    let look = DISPLAYS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .find(|display| display.id == id)
+        .map(|display| display.look);
+    night().placement(id, look)
+}
+
+/// Sets the tint of every output that copies its scene for night light:
+/// none while it is off. The outputs whose tint changed must show a frame.
+pub fn set_night_gains(gains: Vec<(OutputId, [f32; 3])>) -> Vec<OutputId> {
+    let mut night = night();
+    let changed = night.set_gains(gains);
+    NIGHT_ON_GPU.store(!night.gains.is_empty(), Ordering::Release);
+    if !changed.is_empty() {
+        NIGHT_GENERATION.fetch_add(1, Ordering::AcqRel);
+    }
+    changed
+}
+
+pub fn night_on_gpu() -> bool {
+    NIGHT_ON_GPU.load(Ordering::Acquire)
+}
+
+pub fn night_generation() -> u64 {
+    NIGHT_GENERATION.load(Ordering::Acquire)
+}
+
+/// What the copy of output `id`'s scene multiplies its encoded values by.
+pub fn night_gains(id: OutputId) -> Option<[f32; 3]> {
+    if !night_on_gpu() {
+        return None;
+    }
+    night()
+        .gains
+        .iter()
+        .find(|(output, _)| *output == id)
+        .map(|&(_, gains)| gains)
+}
+
+/// Says how this session's renderer starts copying: with GLES an output's
+/// buffers get their scenes while it runs, Vulkan needs the pools rebuilt.
+pub fn set_night_in_pools(rebuilds: bool) {
+    NIGHT_IN_POOLS.store(rebuilds, Ordering::Release);
+}
+
+/// Whether output `id`'s pool must come with scenes to copy for night light.
+pub fn night_in_pool(id: OutputId) -> bool {
+    NIGHT_IN_POOLS.load(Ordering::Acquire) && night_gains(id).is_some()
+}
+
 /// Where a display's calibration curves went, as the gamma controller last
 /// applied them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1027,6 +1176,49 @@ mod tests {
         assert!(calibration(OutputId(92)).is_none());
         set_displays(Vec::new());
         assert!(calibration(output).is_none());
+    }
+
+    #[test]
+    fn night_light_uses_the_crtc_before_the_gpu_and_says_where_neither_can() {
+        let (crtc, gpu, neither, unknown) = (OutputId(1), OutputId(2), OutputId(3), OutputId(4));
+        let copies = Some(LookPlacement::Gpu(GpuLookReason::NoColorPipeline));
+        let mut night = NightCopies {
+            crtcs: vec![crtc],
+            ..NightCopies::default()
+        };
+        assert_eq!(night.placement(crtc, copies), NightPlacement::Display);
+        assert_eq!(
+            night.placement(crtc, Some(LookPlacement::Unavailable)),
+            NightPlacement::Display
+        );
+        assert_eq!(night.placement(gpu, copies), NightPlacement::Gpu);
+        // Fed through another GPU, or no pools yet.
+        assert_eq!(
+            night.placement(neither, Some(LookPlacement::Unavailable)),
+            NightPlacement::Unavailable
+        );
+        assert_eq!(night.placement(unknown, None), NightPlacement::Unavailable);
+        night.refused.push(gpu);
+        assert_eq!(night.placement(gpu, copies), NightPlacement::Unavailable);
+    }
+
+    #[test]
+    fn only_outputs_whose_tint_changed_show_a_frame() {
+        let (first, second) = (OutputId(1), OutputId(2));
+        let mut night = NightCopies::default();
+        assert!(night.set_gains(Vec::new()).is_empty());
+        assert_eq!(night.set_gains(vec![(first, [1.0, 0.9, 0.8])]), [first]);
+        assert!(night.set_gains(vec![(first, [1.0, 0.9, 0.8])]).is_empty());
+        assert_eq!(
+            night.set_gains(vec![(first, [1.0, 0.9, 0.8]), (second, [1.0, 0.9, 0.8])]),
+            [second]
+        );
+        assert_eq!(
+            night.set_gains(vec![(second, [1.0, 0.8, 0.6])]),
+            [first, second]
+        );
+        // Off: the last tint goes with a frame too.
+        assert_eq!(night.set_gains(Vec::new()), [second]);
     }
 
     #[test]

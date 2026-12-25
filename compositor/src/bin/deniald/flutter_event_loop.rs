@@ -582,6 +582,7 @@ impl Session<'_, '_> {
                 continue;
             }
             self.synchronize_software_dimming()?;
+            self.synchronize_night_scenes();
             self.synchronize_backdrop_samples()?;
             self.events.frontend_mut().reap_capture_source_reads();
             let iteration_now = next_iteration_now.take().unwrap_or_else(Instant::now);
@@ -1287,7 +1288,13 @@ pub(super) fn run_flutter_event_loop(
     )?;
     let any_output_powered = scanouts.iter().any(|scanout| scanout.powered);
     flutter.set_outputs_visible(any_output_powered)?;
-    let screenshot_manager = match screenshot::ScreenshotManager::new(events.clipboard.clone()) {
+    let screenshot_manager = match screenshot::ScreenshotManager::new(
+        events.clipboard.clone(),
+        events
+            .notification_server
+            .as_ref()
+            .map(NotificationServer::poster),
+    ) {
         Ok(manager) => Some(manager),
         Err(error) => {
             warn!(%error, "screenshot writer is unavailable");

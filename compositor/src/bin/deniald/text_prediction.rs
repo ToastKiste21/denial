@@ -478,6 +478,14 @@ fn read(path: &PathBuf) -> Result<String, String> {
         .map_err(|error| format!("{}: {error}", path.display()))
 }
 
+/// The languages with an installed word list.
+pub(super) fn installed_languages() -> Vec<String> {
+    installed_dictionaries()
+        .into_iter()
+        .map(|(language, _)| language)
+        .collect()
+}
+
 /// One list per language, the first data directory holding it winning.
 fn installed_dictionaries() -> Vec<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = Vec::new();

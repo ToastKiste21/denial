@@ -82,6 +82,7 @@ impl Session<'_, '_> {
             screenshot_manager: manager,
             renderer,
             flutter: runtime,
+            events,
             ..
         } = self;
         let Some(request) = request else {
@@ -91,6 +92,7 @@ impl Session<'_, '_> {
             warn!("screenshot request ignored because the writer is unavailable");
             return Ok(());
         };
+        manager.speak(events.frontend().settings.language().as_deref());
 
         let Some(request_id) = request.request_id.map(|request_id| request_id.get()) else {
             // Taken once every screen shows a frame without cursor.
@@ -181,7 +183,8 @@ impl Session<'_, '_> {
             }
             return Ok(());
         };
-        let mut sources = screenshot_composite_sources(scheduler, swapchain.outputs(), &atlas)?;
+        let mut sources =
+            screenshot_composite_sources(scheduler, swapchain.outputs(), runtime, &atlas)?;
 
         if manager.selection_waiting() {
             match manager.capture_prepared_frame(renderer, runtime, &mut sources) {

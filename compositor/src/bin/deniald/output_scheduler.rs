@@ -1915,6 +1915,7 @@ struct CursorSyncSignature {
     look_present: bool,
     correction_enabled: bool,
     hdr_generation: u64,
+    night_generation: u64,
     pipeline_count: usize,
     pipelines_hash: u64,
     touched_demand_hash: u64,
@@ -2034,6 +2035,7 @@ impl OutputScheduler {
             look_present: crate::output_color::desktop_look_present(),
             correction_enabled: crate::output_color::correction_enabled(),
             hdr_generation: crate::output_color::hdr_generation(),
+            night_generation: crate::output_color::night_generation(),
             pipeline_count: self.pipelines.len(),
             pipelines_hash: pipelines_hasher.finish(),
             touched_demand_hash: touched_hasher.finish(),
@@ -2067,6 +2069,8 @@ impl OutputScheduler {
                 && !demand.wants_cursor(id)
                 && !events.fingerprint.exclusive_for(id)
                 && crate::output_color::hdr_output(id).is_none()
+                // The copy tints the scene alone, not a plane over it.
+                && crate::output_color::night_gains(id).is_none()
         };
         let all_eligible = !sprites.is_empty()
             && sprites.iter().all(|sprite| {
@@ -4320,9 +4324,12 @@ impl OutputScheduler {
             .for_output(tick.output)
             .and_then(|pool| pool.buffers.get(buffer_index))
             .ok_or("screencopy output buffer exceeds its native pool")?;
+        let night_scene = runtime.night_scene(tick.output, buffer_index);
         frontend.process_screencopies(
             renderer,
-            buffer.scene_dmabuf(),
+            night_scene
+                .as_ref()
+                .unwrap_or_else(|| buffer.scene_dmabuf()),
             tick.output,
             cursor,
             timestamp,

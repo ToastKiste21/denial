@@ -1870,6 +1870,18 @@ fn print_look_placement(result: &Value) {
             place(output, "curves"),
             place(output, "table"),
         );
+        // An older deniald does not say.
+        if let Some(night) = output["night_light"].as_str() {
+            println!(
+                "Night light on {}: {}",
+                output["output"].as_str().unwrap_or("?"),
+                match night {
+                    "display" => "display hardware",
+                    "gpu" => "GPU every frame, while it is on",
+                    _ => "not shown",
+                }
+            );
+        }
     }
 }
 

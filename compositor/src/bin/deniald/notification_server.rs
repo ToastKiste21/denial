@@ -124,6 +124,27 @@ pub(super) struct NotificationEvent {
     pub(super) close_reason: u32,
 }
 
+impl Notification {
+    /// One of Denial's own. The shell already shows or plays what goes with
+    /// it, so it comes without a sound.
+    pub(super) fn own(category: &str, summary: &str, body: String) -> Self {
+        Self {
+            category: category.to_owned(),
+            suppress_sound: true,
+            ..normalize_notification(
+                String::new(),
+                "Denial".to_owned(),
+                String::new(),
+                summary.to_owned(),
+                body,
+                Vec::new(),
+                &HashMap::new(),
+                -1,
+            )
+        }
+    }
+}
+
 impl NotificationEvent {
     fn published(kind: NotificationEventKind, notification: Notification) -> Self {
         let notification_id = notification.id;
@@ -201,6 +222,11 @@ impl NotificationServer {
         }
     }
 
+    /// Posts Denial's own notifications, from any thread.
+    pub(super) fn poster(&self) -> NotificationPoster {
+        NotificationPoster(self.commands.clone())
+    }
+
     /// Sends every held notification, quietly, to a shell that just started.
     pub(super) fn replay(&self) -> bool {
         self.commands.try_send(Command::Replay).is_ok()
@@ -239,6 +265,26 @@ impl NotificationServer {
         activation_token: Option<String>,
     ) -> bool {
         self.invoke_action(notification_id, "default".into(), activation_token)
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct NotificationPoster(Sender<Command>);
+
+impl NotificationPoster {
+    /// Hands `notification` over without waiting. False when the service has
+    /// stopped or is swamped.
+    pub(super) fn post(&self, notification: Notification) -> bool {
+        // Nobody waits for the ID.
+        let (reply, _) = reply_channel();
+        self.0
+            .try_send(Command::Notify {
+                replaces_id: 0,
+                notification: Box::new(notification),
+                alert: None,
+                reply,
+            })
+            .is_ok()
     }
 }
 

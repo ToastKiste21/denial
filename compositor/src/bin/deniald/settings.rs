@@ -31,7 +31,7 @@ use super::atomic_file::{self, AtomicFileError};
 use super::window_layout::{
     DEFAULT_SCROLLING_COLUMN_FRACTION, MIN_SCROLLING_COLUMN_FRACTION, WindowLayoutKind,
 };
-use system_defaults::{DefaultLayers, SystemDefaults};
+use system_defaults::{DefaultLayers, SuggestionLanguages, SystemDefaults};
 
 pub(super) const SETTINGS_SCHEMA_VERSION: u64 = 30;
 pub(super) const MIN_WORKSPACE_COUNT: u8 = 2;
@@ -279,6 +279,7 @@ fn read_effective_document() -> Result<ParsedSettingsDocument, SettingsError> {
     let layers = starting_layers(
         &system_defaults::candidates(),
         shell_defaults_path().as_deref(),
+        session_suggestion_languages(),
     );
     let user = match read_settings_file(&settings_path()?)? {
         Some(bytes) => user_layer(&bytes)?,
@@ -316,7 +317,11 @@ fn native_layer() -> Map<String, Value> {
 
 /// The defaults a session starts with: the shell's from the last session,
 /// Denial's own, and the system's. A layer that cannot be read is left out.
-fn starting_layers(defaults_candidates: &[PathBuf], shell_path: Option<&Path>) -> DefaultLayers {
+fn starting_layers(
+    defaults_candidates: &[PathBuf],
+    shell_path: Option<&Path>,
+    suggestions: SuggestionLanguages,
+) -> DefaultLayers {
     let system = match system_defaults::read(defaults_candidates) {
         Ok(Some((path, bytes))) => match SystemDefaults::parse(&path, bytes) {
             Ok(defaults) => Some(defaults),
@@ -335,7 +340,15 @@ fn starting_layers(defaults_candidates: &[PathBuf], shell_path: Option<&Path>) -
         let bytes = read_settings_file(path).ok()??;
         system_defaults::shell_layer(serde_json::from_slice(&bytes).ok()?).ok()
     });
-    DefaultLayers::new(shell, native_layer(), system)
+    DefaultLayers::new(shell, native_layer(), system, suggestions)
+}
+
+/// The language this session speaks and the word lists installed for it.
+fn session_suggestion_languages() -> SuggestionLanguages {
+    SuggestionLanguages {
+        system: super::flutter_runtime::session_language(),
+        word_lists: super::text_prediction::installed_languages(),
+    }
 }
 
 /// The user's file as a layer: older spellings of a key become the current
@@ -1181,6 +1194,7 @@ struct StorePaths {
     defaults_candidates: Vec<PathBuf>,
     runtime: Option<PathBuf>,
     shell_defaults: Option<PathBuf>,
+    suggestions: SuggestionLanguages,
 }
 
 impl SettingsManager {
@@ -1190,6 +1204,7 @@ impl SettingsManager {
             defaults_candidates: system_defaults::candidates(),
             runtime: runtime_settings_path(),
             shell_defaults: shell_defaults_path(),
+            suggestions: session_suggestion_languages(),
         })?;
         let theme_syncer = super::application_theming::ThemeSyncer::new();
         let initial_theme = theme_syncer
@@ -1233,11 +1248,16 @@ impl SettingsManager {
             defaults_candidates: Vec::new(),
             runtime: None,
             shell_defaults: None,
+            suggestions: SuggestionLanguages::default(),
         })
     }
 
     fn load_paths(paths: StorePaths) -> Result<Self, SettingsError> {
-        let layers = starting_layers(&paths.defaults_candidates, paths.shell_defaults.as_deref());
+        let layers = starting_layers(
+            &paths.defaults_candidates,
+            paths.shell_defaults.as_deref(),
+            paths.suggestions,
+        );
         let path = paths.settings;
         let existing = read_settings_file(&path)?;
         let empty = || Self {
@@ -1333,6 +1353,11 @@ impl SettingsManager {
 
     pub(super) fn color(&self) -> &ColorSettings {
         &self.typed.color
+    }
+
+    /// The language Denial speaks (`de`); `None` when nothing names one.
+    pub(super) fn language(&self) -> Option<String> {
+        self.layers.language(&self.document).map(str::to_owned)
     }
 
     pub(super) fn theme_snapshot(&self) -> DesktopThemeSnapshot {
@@ -1700,6 +1725,7 @@ impl SettingsManager {
         {
             incoming.insert("rotationLock".to_owned(), policy.clone());
         }
+        self.layers.follow_language(&self.document, &mut incoming);
         // Keys the shell leaves out keep what the defaults give. The shell
         // built this document over the defaults in use: when its own change,
         // what differs from the old ones is the user's, and lies over the

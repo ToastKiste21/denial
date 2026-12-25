@@ -860,6 +860,7 @@ impl OpenGlHandler for FlutterGlHandler {
             let gl = self
                 .loaded_gl()
                 .expect("pure-GLES mode loaded GlApi at startup");
+            self.sync_night_scene(framebuffer);
             // SAFETY: Flutter calls this with the render context current.
             unsafe {
                 (gl.bind_framebuffer)(gl::FRAMEBUFFER, framebuffer);
@@ -1134,7 +1135,7 @@ impl OpenGlHandler for FlutterGlHandler {
                 );
                 lock(gpu_timing).mark_flutter_complete(framebuffer);
             }
-            let needs_blit = target_info.is_some_and(|target| target.needs_blit);
+            let needs_blit = target_info.is_some_and(|target| self.needs_blit(target));
             if direct.is_some() && (needs_blit || has_transfer) {
                 // The display reads a copy of this buffer, which a direct
                 // frame drew only in part: never again this session.

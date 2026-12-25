@@ -11,6 +11,10 @@
 //! Night light's switch also decides whether a client's ramp shows: with it
 //! off, the ramp is kept but not shown; with it on, the ramp shows as far as
 //! the switch has faded in, and Denial adds no tint of its own.
+//!
+//! An output whose CRTC has neither a LUT nor a `CTM` gets night light from
+//! the GPU, which copies its scene through the tint
+//! (`output_color::NightPlacement`).
 
 use super::night_light::NightStage;
 use super::*;
@@ -155,6 +159,8 @@ pub(super) struct GammaApplyOutcome {
     pub(super) flips: Vec<(OutputId, property::Handle, u64)>,
     /// Outputs whose LUT was set at once: their flips stop carrying one.
     pub(super) set_now: Vec<OutputId>,
+    /// Outputs whose next frame the GPU tints otherwise than the last one.
+    pub(super) tinted: Vec<OutputId>,
 }
 
 impl GammaController {
@@ -291,10 +297,43 @@ impl GammaController {
             }
         }
         self.apply_matrices(drm);
+        outcome.tinted = self.tint_on_gpu();
         if changed {
             self.publish();
         }
         outcome
+    }
+
+    /// Hands night light to the GPU for the outputs whose CRTC cannot tint.
+    fn tint_on_gpu(&self) -> Vec<OutputId> {
+        output_color::set_night_crtcs(self.crtcs_that_tint());
+        output_color::set_night_gains(self.gpu_tints(|output| {
+            output_color::night_placement(output) == output_color::NightPlacement::Gpu
+                && output_color::hdr_output(output).is_none()
+        }))
+    }
+
+    fn crtcs_that_tint(&self) -> Vec<OutputId> {
+        let matrices = self
+            .matrices
+            .iter()
+            .filter(|(output, matrix)| !matrix.refused && !self.outputs.contains_key(output))
+            .map(|(&output, _)| output);
+        self.outputs.keys().copied().chain(matrices).collect()
+    }
+
+    /// The tint of each output `wanted` leaves to the GPU: none while night
+    /// light does not tint, so that nothing is copied then.
+    fn gpu_tints(&self, wanted: impl Fn(OutputId) -> bool) -> Vec<(OutputId, [f32; 3])> {
+        if !self.night.tints() {
+            return Vec::new();
+        }
+        self.unsupported
+            .keys()
+            .copied()
+            .filter(|&output| wanted(output))
+            .map(|output| (output, self.night.gains.map(|gain| gain as f32)))
+            .collect()
     }
 
     /// Tells the control side where each display's calibration stands.
@@ -527,7 +566,8 @@ impl GammaController {
     /// Puts each CRTC's share of the desktop grade in its `CTM`, and night
     /// light and the software dimming where the CRTC has no gamma LUT to
     /// carry them. A CRTC that refuses its matrix gives them all up: its
-    /// output copies its scene for the grade, and it cannot tint or dim.
+    /// output copies its scene for the grade and night light, and it cannot
+    /// dim.
     fn apply_matrices(&mut self, drm: &DrmDevice) {
         let Self {
             matrices,
@@ -553,7 +593,7 @@ impl GammaController {
             };
             let wanted = dimmed_matrix(tinted_matrix(grade, gains), level);
             if let Err(error) = matrix.set(drm, wanted) {
-                warn!(?output, %error, "the display refused the CTM; the GPU applies the grade instead and the output cannot dim");
+                warn!(?output, %error, "the display refused the CTM; the GPU applies the grade and night light instead and the output cannot dim");
                 output_color::refuse_crtc_grade(output);
                 matrix.refused = true;
                 if let Err(error) = matrix.clear(drm) {
@@ -592,12 +632,13 @@ impl GammaController {
 }
 
 /// What a gamma pass leaves the caller: the dimmer states the shell asked
-/// for, LUTs for the outputs' flips to carry, and the outputs whose LUT was
-/// set at once.
+/// for, LUTs for the outputs' flips to carry, the outputs whose LUT was set
+/// at once, and those the GPU tints anew.
 pub(super) struct GammaSync {
     pub(super) states: Vec<SoftwareDimmingState>,
     pub(super) flips: Vec<(OutputId, property::Handle, u64)>,
     pub(super) set_now: Vec<OutputId>,
+    pub(super) tinted: Vec<OutputId>,
 }
 
 pub(super) fn synchronize_gamma_control(
@@ -699,6 +740,7 @@ pub(super) fn synchronize_gamma_control(
         states,
         flips: outcome.flips,
         set_now: outcome.set_now,
+        tinted: outcome.tinted,
     }
 }
 
@@ -1582,6 +1624,50 @@ mod tests {
             tinted_matrix(None, [1.0, 0.5, 0.25]),
             Some([1.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.25])
         );
+    }
+
+    #[test]
+    fn the_gpu_tints_only_outputs_whose_crtc_cannot_and_only_while_night_light_does() {
+        let crtc = |id| from_u32(id).expect("nonzero CRTC handle");
+        let (lut, matrix, refused, bare) = (OutputId(1), OutputId(2), OutputId(3), OutputId(4));
+        let mut controller = GammaController::default();
+        controller.outputs.insert(lut, calibrated_state(None));
+        for (index, output) in [matrix, refused, bare].into_iter().enumerate() {
+            controller
+                .unsupported
+                .insert(output, crtc(index as u32 + 10));
+        }
+        for output in [lut, matrix, refused] {
+            controller.matrices.insert(
+                output,
+                CrtcMatrix {
+                    crtc: crtc(20),
+                    property: from_u32(21).expect("nonzero property handle"),
+                    matrix: None,
+                    blob: None,
+                    refused: output == refused,
+                },
+            );
+        }
+        let tinting = controller.crtcs_that_tint();
+        assert_eq!(tinting, [lut, matrix]);
+        let gpu = |controller: &GammaController| {
+            controller.gpu_tints(|output| !tinting.contains(&output))
+        };
+
+        assert!(gpu(&controller).is_empty(), "off: nothing is copied");
+        // On without a tint of its own (a client's ramp, or neutral).
+        controller.set_night(NightStage::new(1.0, 1.0).untinted());
+        assert!(gpu(&controller).is_empty());
+
+        let stage = NightStage::new(1.0, 0.4);
+        controller.set_night(stage);
+        let gains = stage.gains.map(|gain| gain as f32);
+        assert_eq!(gpu(&controller), [(refused, gains), (bare, gains)]);
+        assert!(gains[0] == 1.0 && gains[1] < 1.0 && gains[2] < gains[1]);
+
+        controller.set_night(NightStage::OFF);
+        assert!(gpu(&controller).is_empty(), "off again");
     }
 
     #[test]

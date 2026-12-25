@@ -109,16 +109,21 @@ pub(super) struct GlTarget {
     /// What the scanout buffer was last copied with; `None` before its
     /// first copy.
     pub(super) copied: Option<CopyState>,
+    /// The scene target is there for night light alone
+    /// (`handler::night_scene`): `render_framebuffer` draws straight into the
+    /// scanout buffer again without it.
+    pub(super) night_scene: bool,
 }
 
 /// The color state of a copy to scanout. A scanout buffer is its scene
 /// target seen through this state, so a copy with the same state only has to
 /// cover what Flutter repainted in the scene target.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct CopyState {
     pub(super) look_generation: u64,
     pub(super) look_texture: u32,
     pub(super) corrected: bool,
+    pub(super) night: Option<[f32; 3]>,
 }
 
 impl GlTarget {
@@ -156,6 +161,7 @@ pub(super) struct ShaderBlit {
     pub(super) luma_uniform: i32,
     pub(super) tone_uniform: i32,
     pub(super) pq_white_uniform: i32,
+    pub(super) night_uniform: i32,
     /// The desktop look's 3D texture, or 0 for none.
     pub(super) look_texture: u32,
     /// The desktop look generation `look_texture` holds.
@@ -193,6 +199,8 @@ uniform bool correct_gamut;\n\
 uniform mat3 gamut;\n\
 // SDR white in cd/m2 on a PQ output; 0 on an SDR one.\n\
 uniform float pq_white;\n\
+// Night light: multiplies the encoded values; one everywhere without it.\n\
+uniform vec3 night;\n\
 in vec2 texture_coordinate;\n\
 layout(location = 0) out vec4 fragment_color;\n\
 vec3 decode_light(vec3 v) {\n\
@@ -258,6 +266,7 @@ void main() {\n\
         vec3 linear = pow(clamp(rgb, 0.0, 1.0), vec3(2.2));\n\
         rgb = pow(clamp(gamut * linear, 0.0, 1.0), vec3(1.0 / 2.2));\n\
     }\n\
+    rgb *= night;\n\
     if (alpha_mode != 0) rgb *= alpha;\n\
     fragment_color = vec4(rgb, alpha);\n\
 }\n\0";
@@ -365,6 +374,7 @@ fn create_blit(
         c"luma",
         c"tone",
         c"pq_white",
+        c"night",
     ]
     .map(|name| {
         // SAFETY: the names are NUL-terminated and the linked program is live.
@@ -383,6 +393,7 @@ fn create_blit(
         luma_uniform,
         tone_uniform,
         pq_white_uniform,
+        night_uniform,
     ] = uniforms;
     if uniforms.contains(&-1) {
         // SAFETY: the linked program remains live until this deletion.
@@ -415,6 +426,7 @@ fn create_blit(
         luma_uniform,
         tone_uniform,
         pq_white_uniform,
+        night_uniform,
         look_texture: 0,
         look_generation: 0,
     })
@@ -502,6 +514,8 @@ pub(super) struct CopyColor {
     /// SDR white in cd/m² when the display reads PQ (`gamut` then goes to
     /// BT.2020); 0 for an SDR display.
     pub(super) pq_white: f32,
+    /// Night light's multipliers on the values the display reads.
+    pub(super) night: Option<[f32; 3]>,
 }
 
 /// Uniforms of the copy shader's conversion stage: decode, matrix to scene
@@ -702,6 +716,11 @@ fn copy_to_scanout_inner(
             (gl.uniform_matrix_3fv)(shader_blit.gamut_uniform, 1, gl::FALSE, gamut.as_ptr());
         }
         (gl.uniform_1f)(shader_blit.pq_white_uniform, color.pq_white);
+        (gl.uniform_3fv)(
+            shader_blit.night_uniform,
+            1,
+            color.night.unwrap_or([1.0; 3]).as_ptr(),
+        );
         match area {
             None => {
                 (gl.disable)(gl::SCISSOR_TEST);
@@ -979,6 +998,7 @@ mod lazy_egl_target_tests {
             gamut: None,
             pq_white: 0.0,
             copied: None,
+            night_scene: false,
         };
         assert!(!synthetic.needs_blit());
 
@@ -1019,6 +1039,7 @@ mod lazy_egl_target_tests {
             gamut: None,
             pq_white: 0.0,
             copied: None,
+            night_scene: false,
         };
         assert_eq!(direct.frame_texture(), 7);
 

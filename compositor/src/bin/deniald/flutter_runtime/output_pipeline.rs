@@ -688,6 +688,17 @@ impl OutputBufferBroker {
         outputs
     }
 
+    /// The buffers that are neither drawn into, on their way to the screen,
+    /// on it nor read by a capture.
+    pub(super) fn idle_framebuffers(&self) -> Vec<u32> {
+        self.pools
+            .iter()
+            .flat_map(|pool| &pool.slots)
+            .filter(|slot| slot.state == BufferState::Free && slot.output_refs == 0)
+            .map(|slot| slot.framebuffer)
+            .collect()
+    }
+
     /// Every buffer of `render_view_id` repaints whole when next drawn.
     pub(super) fn damage_all(&mut self, render_view_id: i64) {
         if let Some(pool) = self
@@ -847,6 +858,16 @@ mod capture_tests {
                 .state,
             BufferState::Transferring
         );
+    }
+
+    #[test]
+    fn only_buffers_nobody_uses_are_idle() {
+        // The first is on the screen, the second is drawn into.
+        let (mut broker, output, _, _, framebuffer) = transfer_broker();
+        assert_eq!(framebuffer, 12);
+        assert_eq!(broker.idle_framebuffers(), [13]);
+        broker.release_output(output, 0).unwrap();
+        assert_eq!(broker.idle_framebuffers(), [11, 13]);
     }
 
     #[test]

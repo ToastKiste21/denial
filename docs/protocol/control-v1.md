@@ -613,7 +613,8 @@ action now.
 
 `color.outputs.get` says where each output does color, as its pools were
 last built: `{"outputs":[{"output":"DSI-1","display":"…","matrix":"display",
-"curves":"gpu","table":"gpu","reason":"no_color_pipeline","now":"display"}]}`.
+"curves":"gpu","table":"gpu","reason":"no_color_pipeline","now":"display",
+"night_light":"display"}]}`.
 `matrix` is where white balance, exposure and saturation are done, `curves`
 contrast, lift, gamma and gain, `table` a base look and vibrance; `now` is
 where the current desktop look is done, or `none` without one. Each is
@@ -624,6 +625,10 @@ part of it can; otherwise the whole grade goes where `table` says. `reason`
 says why `table` is not `display`: `no_color_pipeline`, `refused` (the
 driver refused the plane's table this session), `hdr`, `offscreen_blit` or
 `gpu_transfer` (the scene reaches the output through another GPU).
+`night_light` is where night light tints the output, in the same words. With
+`gpu` the copy is made only while night light tints: switched off, or outside
+its schedule, frames go to the display as before. `unavailable` means night
+light shows nothing there; a control for it should hide or say so.
 
 Every color change is saved in the `color` section of the settings document
 and applies again at the next start.
