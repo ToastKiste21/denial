@@ -973,6 +973,7 @@ class ShellLockScreenSettings {
     this.clockScale = 1,
     this.showSystemStatus = true,
     this.fingerprintUnlock = true,
+    this.shufflePinPad = false,
     this.callsApp = defaultCallsApp,
     this.clockApp = defaultClockApp,
     this.tabletPadSide = LockPadSide.right,
@@ -1005,6 +1006,11 @@ class ShellLockScreenSettings {
   /// itself and keeps the reader unarmed when it is off.
   final bool fingerprintUnlock;
 
+  /// The PIN pads of the lock screen show their digits in a new order each
+  /// time: neither someone watching nor the marks on the glass give the PIN
+  /// away by its places. The emergency page's pad never shuffles.
+  final bool shufflePinPad;
+
   /// The desktop entry of the calls app. While its call notification stands,
   /// this app's window shows over the lock screen and takes touch there.
   final String callsApp;
@@ -1034,6 +1040,7 @@ class ShellLockScreenSettings {
     double? clockScale,
     bool? showSystemStatus,
     bool? fingerprintUnlock,
+    bool? shufflePinPad,
     String? callsApp,
     String? clockApp,
     LockPadSide? tabletPadSide,
@@ -1050,6 +1057,7 @@ class ShellLockScreenSettings {
       clockScale: clockScale ?? this.clockScale,
       showSystemStatus: showSystemStatus ?? this.showSystemStatus,
       fingerprintUnlock: fingerprintUnlock ?? this.fingerprintUnlock,
+      shufflePinPad: shufflePinPad ?? this.shufflePinPad,
       callsApp: callsApp ?? this.callsApp,
       clockApp: clockApp ?? this.clockApp,
       tabletPadSide: tabletPadSide ?? this.tabletPadSide,
@@ -1069,6 +1077,7 @@ class ShellLockScreenSettings {
       'clockScale': clockScale,
       'showSystemStatus': showSystemStatus,
       'fingerprintUnlock': fingerprintUnlock,
+      'shufflePinPad': shufflePinPad,
       'callsApp': callsApp,
       'clockApp': clockApp,
       'tabletPadSide': tabletPadSide.name,
@@ -1089,6 +1098,7 @@ class ShellLockScreenSettings {
         other.clockScale == clockScale &&
         other.showSystemStatus == showSystemStatus &&
         other.fingerprintUnlock == fingerprintUnlock &&
+        other.shufflePinPad == shufflePinPad &&
         other.callsApp == callsApp &&
         other.clockApp == clockApp &&
         other.tabletPadSide == tabletPadSide &&
@@ -1107,6 +1117,7 @@ class ShellLockScreenSettings {
     clockScale,
     showSystemStatus,
     fingerprintUnlock,
+    shufflePinPad,
     callsApp,
     clockApp,
     tabletPadSide,
@@ -2700,6 +2711,9 @@ class ShellSettings {
         fingerprintUnlock: lockJson['fingerprintUnlock'] is bool
             ? lockJson['fingerprintUnlock'] as bool
             : defaults.lockScreen.fingerprintUnlock,
+        shufflePinPad: lockJson['shufflePinPad'] is bool
+            ? lockJson['shufflePinPad'] as bool
+            : defaults.lockScreen.shufflePinPad,
         callsApp:
             lockJson['callsApp'] is String &&
                 (lockJson['callsApp'] as String).isNotEmpty

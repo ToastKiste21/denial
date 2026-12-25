@@ -807,8 +807,16 @@ class ShellSettingsController extends Notifier<ShellSettings> {
     _update(state.copyWith(animations: const ShellAnimationSettings()));
   }
 
+  /// How the lock screen looks. The order of the PIN pad's digits is about
+  /// the PIN and stays as the user chose it.
   void resetLockScreen() {
-    _update(state.copyWith(lockScreen: const ShellLockScreenSettings()));
+    _update(
+      state.copyWith(
+        lockScreen: ShellLockScreenSettings(
+          shufflePinPad: state.lockScreen.shufflePinPad,
+        ),
+      ),
+    );
   }
 
   void resetPower() {
