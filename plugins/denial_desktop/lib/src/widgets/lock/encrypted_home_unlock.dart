@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'lock_screen_layer.dart' show PinKeypad;
+import 'pin_pad_shuffle.dart';
 
 /// The first unlock after boot on a phone whose home is encrypted: the time
 /// and the PIN pad on black, and nothing that reads the home. The shell
@@ -27,7 +28,8 @@ class EncryptedHomeUnlock extends ConsumerStatefulWidget {
       _EncryptedHomeUnlockState();
 }
 
-class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock> {
+class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock>
+    with PinPadShuffle {
   /// Without the record in the home, the length comes from the encryption
   /// service; six is a new PIN's length while it has not answered.
   static const int _defaultLength = 6;
@@ -58,6 +60,22 @@ class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock> {
   void dispose() {
     _clock?.cancel();
     super.dispose();
+  }
+
+  static int _length(AuthenticationState authentication) =>
+      authentication.pinLength > 0 ? authentication.pinLength : _defaultLength;
+
+  @override
+  bool get pinPadHeld => _done || _pending != null || _digits.isNotEmpty;
+
+  @override
+  void dropPinPadDigits() {
+    // A complete PIN is on its way, or being checked.
+    if (_digits.isEmpty ||
+        _digits.length >= _length(ref.read(authenticationProvider))) {
+      return;
+    }
+    setState(() => _digits = '');
   }
 
   /// Answers deniald's PIN prompt with the typed PIN, asking for a prompt
@@ -120,13 +138,12 @@ class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock> {
         _pending = null;
         _beginning = false;
         setState(() => _digits = '');
+        renewPinPad();
       }
       _drive(next);
     });
     final authentication = ref.watch(authenticationProvider);
-    final length = authentication.pinLength > 0
-        ? authentication.pinLength
-        : _defaultLength;
+    final length = _length(authentication);
     return DenialLocalizationScope(
       child: Builder(
         builder: (context) {
@@ -188,6 +205,7 @@ class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock> {
                       deleteLabel: l10n.lockPinDelete,
                       error: failed && _digits.isEmpty,
                       enabled: _pending == null && !authentication.rateLimited,
+                      order: pinPadOrder,
                       onDigit: (digit) => _digit(digit, length),
                       onDelete: () {
                         if (_pending == null && _digits.isNotEmpty) {

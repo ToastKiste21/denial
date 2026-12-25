@@ -37,7 +37,7 @@ class _MobileLockPinStage extends ConsumerStatefulWidget {
 }
 
 class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PinPadShuffle {
   /// Character codes, scrubbed as soon as they are sent or dropped.
   final List<int> _digits = <int>[];
   final FocusNode _keys = FocusNode(debugLabel: 'lock-pin-keys');
@@ -69,7 +69,33 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
   @override
   void didUpdateWidget(covariant _MobileLockPinStage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.interactive && !oldWidget.interactive) _focusKeys();
+    if (widget.interactive && !oldWidget.interactive) {
+      _focusKeys();
+      renewPinPad();
+    }
+  }
+
+  @override
+  bool get pinPadHeld =>
+      !widget.interactive ||
+      _submitted ||
+      _digits.isNotEmpty ||
+      _shake.isAnimating;
+
+  @override
+  void dropPinPadDigits() {
+    // A complete PIN that only waits for deniald's prompt still goes to it.
+    if (_submitted ||
+        _digits.isEmpty ||
+        (_pendingSubmit &&
+            _digits.length >= ref.read(authenticationProvider).pinLength)) {
+      return;
+    }
+    _pendingSubmit = false;
+    setState(() {
+      _scrub();
+      _filled = 0;
+    });
   }
 
   /// The lock pane holds focus when the stage mounts, so `autofocus` would
@@ -166,6 +192,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
     if (!state.resultIsError || state.resultMessage == null) {
       // Cancelled or timed out: start over quietly.
       setState(() => _filled = 0);
+      renewPinPad();
       return;
     }
     setState(() => _wrong = true);
@@ -174,7 +201,9 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       haptics: ref.read(hapticsServiceProvider),
       shake: _shake,
       settle: () {
-        if (mounted) setState(() => _filled = 0);
+        if (!mounted) return;
+        setState(() => _filled = 0);
+        renewPinPad();
       },
     );
   }
@@ -263,6 +292,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       message: message,
       messageColor: messageColor,
       enabled: _acceptsInput(authentication),
+      order: pinPadOrder,
       onDigit: _press,
       trailing: (keySize) => _filled == 0 || _submitted
           ? _PinTextKey(
@@ -358,6 +388,7 @@ class _PinStageFrame extends StatelessWidget {
     this.messageLines = 1,
     this.dim = 0.42,
     required this.enabled,
+    required this.order,
     required this.onDigit,
     required this.trailing,
     this.leading,
@@ -390,6 +421,7 @@ class _PinStageFrame extends StatelessWidget {
   /// How much the backdrop darkens behind the stage.
   final double dim;
   final bool enabled;
+  final PinPadOrder order;
   final ValueChanged<int> onDigit;
   final Widget Function(double keySize) trailing;
   final Widget Function(double keySize)? leading;
@@ -524,6 +556,7 @@ class _PinStageFrame extends StatelessWidget {
                             keySize: keySize,
                             reveal: reveal,
                             glass: true,
+                            order: order,
                             enabled: enabled,
                             onDigit: onDigit,
                             leading:
@@ -855,6 +888,9 @@ class _PinInk extends InheritedWidget {
 /// The lock screen's PIN dots and keypad for another place that takes a
 /// PIN, such as setup: the same keys, in [ink], sized to the space given.
 /// Typed digits stay with the caller, which says how many are [filled].
+///
+/// The digits stand in their usual [order] unless the caller shuffles them.
+/// Setup does not: a new PIN is easier to remember by its places.
 class PinKeypad extends StatelessWidget {
   const PinKeypad({
     super.key,
@@ -867,6 +903,7 @@ class PinKeypad extends StatelessWidget {
     required this.onClear,
     this.error = false,
     this.enabled = true,
+    this.order = PinPadOrder.plain,
   });
 
   final int length;
@@ -878,6 +915,7 @@ class PinKeypad extends StatelessWidget {
   final VoidCallback onClear;
   final bool error;
   final bool enabled;
+  final PinPadOrder order;
 
   @override
   Widget build(BuildContext context) {
@@ -899,6 +937,7 @@ class PinKeypad extends StatelessWidget {
                 keySize: keySize,
                 reveal: kAlwaysCompleteAnimation,
                 glass: false,
+                order: order,
                 enabled: enabled,
                 onDigit: onDigit,
                 leading: SizedBox.square(dimension: keySize),
@@ -925,6 +964,7 @@ class _PinPad extends StatelessWidget {
     required this.keySize,
     required this.reveal,
     required this.glass,
+    this.order = PinPadOrder.plain,
     required this.enabled,
     required this.onDigit,
     required this.leading,
@@ -937,6 +977,9 @@ class _PinPad extends StatelessWidget {
   /// Glass keys, as the lock screen's; plain ones where the backdrop is not
   /// the shell's own.
   final bool glass;
+
+  /// The digits' places. The letters go with their digit.
+  final PinPadOrder order;
   final bool enabled;
   final ValueChanged<int> onDigit;
   final Widget leading;
@@ -955,9 +998,12 @@ class _PinPad extends StatelessWidget {
     'WXYZ',
   ];
 
-  /// Digits by slot, row by row; the empty slots hold [leading] and
-  /// [trailing].
-  static const _slots = <int?>[1, 2, 3, 4, 5, 6, 7, 8, 9, null, 0, null];
+  /// The slots beside the lowest digit hold [leading] and [trailing].
+  static const int _leadingSlot = 9;
+  static const int _trailingSlot = 11;
+
+  static bool _isDigit(int slot) =>
+      slot != _leadingSlot && slot != _trailingSlot;
 
   Widget _grid(Widget Function(int slot) key) {
     final columnGap = keySize * 0.3;
@@ -991,8 +1037,8 @@ class _PinPad extends StatelessWidget {
     final theme = ShellTheme.of(context);
     final glass = this.glass && theme.effectivePanelOpacity < 1.0;
     final keys = _grid((slot) {
-      final digit = _slots[slot];
-      if (digit == null) return slot == 9 ? leading : trailing;
+      if (!_isDigit(slot)) return slot == _leadingSlot ? leading : trailing;
+      final digit = order.digits[math.min(slot, _leadingSlot)];
       return _PinDigitKey(
         size: keySize,
         digit: digit,
@@ -1002,8 +1048,15 @@ class _PinPad extends StatelessWidget {
         onPressed: () => onDigit(digit),
       );
     });
+    // A snapshot outlives one change of what is in it, and would then show
+    // other digits than the keys type: each order has a snapshot of its own.
+    final face = FadeSnapshot(
+      key: ValueKey<int>(order.serial),
+      opacity: reveal,
+      child: keys,
+    );
     if (!glass) {
-      return FadeSnapshot(opacity: reveal, child: keys);
+      return face;
     }
     // Live glass, as the panels have: a moving wallpaper shows through it.
     // Each key fades its own glass, beneath a snapshot of the labels; in
@@ -1021,20 +1074,20 @@ class _PinPad extends StatelessWidget {
           child: _grid(
             (slot) => SizedBox.square(
               dimension: keySize,
-              child: _slots[slot] == null
-                  ? null
-                  : ShellBackdropBlur(
+              child: _isDigit(slot)
+                  ? ShellBackdropBlur(
                       grouped: shared,
                       borderRadius: radius,
                       opacity: reveal,
                       separateChild: true,
                       clipUnfiltered: false,
                       child: const SizedBox.expand(),
-                    ),
+                    )
+                  : null,
             ),
           ),
         ),
-        FadeSnapshot(opacity: reveal, child: keys),
+        face,
       ],
     );
   }

@@ -64,6 +64,7 @@ class SimPinState {
     this.opening = false,
     this.result = SimPinResult.none,
     this.notices = false,
+    this.emptied = 0,
   });
 
   final SimPinPhase phase;
@@ -92,6 +93,10 @@ class SimPinState {
   final bool opening;
   final SimPinResult result;
   final bool notices;
+
+  /// Counts how often typed digits went away without the user deleting them
+  /// or sending them, for a pad that then shows its keys in a new order.
+  final int emptied;
 
   bool get waiting => held || checking || opening;
 
@@ -139,7 +144,8 @@ class SimPinState {
       other.checking == checking &&
       other.opening == opening &&
       other.result == result &&
-      other.notices == notices;
+      other.notices == notices &&
+      other.emptied == emptied;
 
   @override
   int get hashCode => Object.hash(
@@ -154,6 +160,7 @@ class SimPinState {
     opening,
     result,
     notices,
+    emptied,
   );
 }
 
@@ -222,6 +229,7 @@ class SimPinController extends Notifier<SimPinState> {
   bool _gaveUp = false;
   bool _serviceSeen = false;
   SimPinResult _result = SimPinResult.none;
+  int _emptied = 0;
 
   Timer? _patience;
   Timer? _hold;
@@ -368,6 +376,7 @@ class SimPinController extends Notifier<SimPinState> {
       opening: _opening,
       result: _result,
       notices: _notices,
+      emptied: _emptied,
     );
   }
 
@@ -387,7 +396,7 @@ class SimPinController extends Notifier<SimPinState> {
     if (next.lastTry && !before.lastTry && !_held && !_checking) {
       // Typed without knowing that it is the last attempt: typed again,
       // under the warning.
-      _digits.clear();
+      _empty();
     }
     _publish();
   }
@@ -600,8 +609,13 @@ class SimPinController extends Notifier<SimPinState> {
   void _forget() {
     if (_held || _checking) return;
     _idle?.cancel();
-    _digits.clear();
+    _empty();
     _publish();
+  }
+
+  void _empty() {
+    if (!_digits.isEmpty) _emptied++;
+    _digits.clear();
   }
 
   /// deniald hides Flutter while every output is off.

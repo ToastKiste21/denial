@@ -27,7 +27,7 @@ class _SimPinStage extends ConsumerStatefulWidget {
 }
 
 class _SimPinStageState extends ConsumerState<_SimPinStage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PinPadShuffle {
   final FocusNode _keys = FocusNode(debugLabel: 'sim-pin-keys');
   late final AnimationController _shake = MotionController(
     vsync: this,
@@ -53,8 +53,24 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
   @override
   void didUpdateWidget(covariant _SimPinStage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.interactive && !oldWidget.interactive) _focusKeys();
+    if (widget.interactive && !oldWidget.interactive) {
+      _focusKeys();
+      renewPinPad();
+    }
   }
+
+  @override
+  bool get pinPadHeld {
+    final sim = ref.read(simPinProvider);
+    return !widget.interactive ||
+        sim.filled > 0 ||
+        sim.checking ||
+        _shake.isAnimating;
+  }
+
+  /// [SimPinController] drops them itself, shuffled or not.
+  @override
+  void dropPinPadDigits() {}
 
   /// The lock pane holds focus when the stage mounts, so `autofocus` would
   /// leave a hardware keyboard typing into the pane instead of the pad.
@@ -96,6 +112,7 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
   }
 
   void _changed(SimPinState? previous, SimPinState next) {
+    if (previous != null && next.emptied != previous.emptied) renewPinPad();
     if (!(previous?.checking ?? false) ||
         next.checking ||
         next.result == SimPinResult.none) {
@@ -106,7 +123,9 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
       haptics: ref.read(hapticsServiceProvider),
       shake: _shake,
       settle: () {
-        if (mounted) setState(() => _sent = 0);
+        if (!mounted) return;
+        setState(() => _sent = 0);
+        renewPinPad();
       },
     );
   }
@@ -187,6 +206,7 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
       messageLines: 2,
       dim: widget.dim,
       enabled: sim.accepts,
+      order: pinPadOrder,
       onDigit: _press,
       leading: (keySize) => sim.canSubmit
           ? _PinConfirmKey(

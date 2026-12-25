@@ -333,6 +333,8 @@ class _EmergencyDiallerState extends ConsumerState<_EmergencyDialler> {
                     reveal: kAlwaysCompleteAnimation,
                     glass: false,
                     enabled: true,
+                    // No `order`: a number for help is dialled by habit, so
+                    // these digits never shuffle, whatever the setting says.
                     onDigit: (digit) => _tick(_page.press(digit)),
                     leading: SizedBox.square(dimension: keySize),
                     trailing: page.digits.isEmpty

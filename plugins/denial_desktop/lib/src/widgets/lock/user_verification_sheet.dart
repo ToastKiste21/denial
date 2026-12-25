@@ -37,7 +37,7 @@ class UserVerificationSheet extends ConsumerStatefulWidget {
 }
 
 class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, PinPadShuffle {
   late final AnimationController _reveal = MotionController(
     vsync: this,
     duration: Motion.scaled(const Duration(milliseconds: 240)),
@@ -100,6 +100,19 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
     _digits.clear();
   }
 
+  @override
+  bool get pinPadHeld =>
+      !_open || _busy || _digits.isNotEmpty || _shake.isAnimating;
+
+  @override
+  void dropPinPadDigits() {
+    if (_busy || _digits.isEmpty) return;
+    setState(() {
+      _scrub();
+      _filled = 0;
+    });
+  }
+
   void _event(DenialUserVerificationEvent event) {
     if (!mounted) return;
     switch (event) {
@@ -117,6 +130,7 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
           _filled = 0;
           _retryAt = null;
         });
+        renewPinPad();
         ref.read(userVerificationVisibleProvider.notifier).setVisible(true);
         _reveal.forward();
       case DenialUserVerificationRejected(:final id, :final retry)
@@ -155,7 +169,9 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
       haptics: ref.read(hapticsServiceProvider),
       shake: _shake,
       settle: () {
-        if (mounted) setState(() => _filled = 0);
+        if (!mounted) return;
+        setState(() => _filled = 0);
+        renewPinPad();
       },
     );
   }
@@ -254,6 +270,8 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _usePassword) _field.requestFocus();
       });
+    } else {
+      renewPinPad();
     }
   }
 
@@ -300,6 +318,13 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
   Widget build(BuildContext context) {
     final request = _request;
     final locked = ref.watch(referenceShellProvider.select((s) => s.locked));
+    // Behind the lock screen the sheet is out of sight.
+    ref.listen<bool>(referenceShellProvider.select((s) => s.locked), (
+      _,
+      locked,
+    ) {
+      if (locked) hidePinPad();
+    });
     if (request == null || locked) {
       return const SizedBox.shrink();
     }
@@ -393,6 +418,7 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
                 message: message,
                 messageColor: messageColor,
                 enabled: _acceptsInput,
+                order: pinPadOrder,
                 onDigit: _press,
                 trailing: (keySize) => _busy
                     ? SizedBox.square(dimension: keySize)
