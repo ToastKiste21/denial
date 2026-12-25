@@ -263,6 +263,13 @@ void main() {
         'doNotDisturb': true,
         'lockPreview': 'hidden',
         'wakeScreen': true,
+        'schedule': <String, dynamic>{
+          'enabled': true,
+          'from': '23:15',
+          'to': '06:30',
+          'days': <String, dynamic>{'sat': false, 'sun': false},
+          'applied': '2026-12-25T06:30',
+        },
       },
       'sound': <String, dynamic>{
         'keyboardVibration': false,
@@ -280,11 +287,27 @@ void main() {
     expect(settings.notifications.doNotDisturb, isTrue);
     expect(settings.notifications.lockPreview, NotificationPreviewMode.hidden);
     expect(settings.notifications.wakeScreen, isTrue);
+    expect(settings.notifications.schedule.enabled, isTrue);
+    expect(settings.notifications.schedule.from, '23:15');
+    expect(settings.notifications.schedule.to, '06:30');
+    expect(settings.notifications.schedule.days, {1, 2, 3, 4, 5});
+    expect(settings.notifications.schedule.applied, '2026-12-25T06:30');
     expect(settings.sound.keyboardVibration, isFalse);
     expect(settings.sound.swipeVibration, isTrue);
     expect(settings.sound.vibration, isFalse);
     expect(settings.sound.vibrationStrength, vibrationStrengthMaximum);
     expect(ShellSettings.fromJson(settings.toJson()), settings);
+  });
+
+  test('notification choices nobody made keep their defaults', () {
+    final notifications = ShellSettings.fromJson(<String, dynamic>{
+      'notifications': <String, dynamic>{
+        'lockPreview': 'later',
+      },
+    }).notifications;
+    expect(notifications.lockPreview, NotificationPreviewMode.full);
+    expect(notifications.schedule.enabled, isFalse);
+    expect(notifications.schedule.days, {1, 2, 3, 4, 5, 6, 7});
   });
 
   test('the phone screen stays on beside a monitor until set off', () {

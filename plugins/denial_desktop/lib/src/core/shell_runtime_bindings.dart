@@ -145,6 +145,7 @@ class _ShellRuntimeBindingsState extends ConsumerState<ShellRuntimeBindings> {
     // subscriptions here makes that runtime contract explicit.
     ref.watch(referenceShellProvider.select((_) => null));
     ref.watch(desktopNotificationsProvider.select((_) => null));
+    ref.watch(doNotDisturbScheduleProvider);
     ref.listen<bool>(
       referenceShellProvider.select((state) => state.lockLayerVisible),
       (_, lockLayerVisible) {

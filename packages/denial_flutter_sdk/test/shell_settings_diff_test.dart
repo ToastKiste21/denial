@@ -174,6 +174,27 @@ void main() {
     });
   });
 
+  test('a notification diff goes down to one day of the schedule', () {
+    const base = ShellSettings();
+    final schedule = base.notifications.schedule;
+    final next = base.copyWith(
+      notifications: base.notifications.copyWith(
+        doNotDisturb: true,
+        schedule: schedule.copyWith(
+          days: {...schedule.days}..remove(DateTime.sunday),
+        ),
+      ),
+    );
+    expect(next.differenceFrom(base), <String, Object?>{
+      'notifications': <String, Object?>{
+        'doNotDisturb': true,
+        'schedule': <String, Object?>{
+          'days': <String, Object?>{'sun': false},
+        },
+      },
+    });
+  });
+
   test('full-section replacements and plugins entry diff are preserved', () {
     const base = ShellSettings(
       plugins: ShellPluginSettings(
@@ -183,7 +204,6 @@ void main() {
 
     final next = base.copyWith(
       inputDeck: base.inputDeck.copyWith(enabled: true),
-      notifications: base.notifications.copyWith(doNotDisturb: true),
       sound: base.sound.copyWith(swipeVibration: true),
       applicationEnvironment: base.applicationEnvironment.withOverride(
         'FOO',
@@ -209,7 +229,6 @@ void main() {
 
     expect(next.differenceFrom(base), <String, Object?>{
       'inputDeck': next.inputDeck.toJson(),
-      'notifications': next.notifications.toJson(),
       'sound': next.sound.toJson(),
       'applicationEnvironment': next.applicationEnvironment.toJson(),
       'phoneTriggers': next.phoneTriggers.toJson(),
