@@ -2128,6 +2128,118 @@
   "@quickSettingsNightLightSun": {
     "description": "Night light tile subtitle while it is on and follows sunset and sunrise."
   },
+  "quickSettingsNfc": "NFC",
+  "@quickSettingsNfc": {
+    "description": "Title of the quick settings tile that turns NFC on and off for Android apps."
+  },
+  "quickSettingsAndroidOff": "Android is off",
+  "@quickSettingsAndroidOff": {
+    "description": "On a quick settings tile that needs Android, while Android does not run."
+  },
+  "quickSettingsRestartAndroid": "Restart Android",
+  "@quickSettingsRestartAndroid": {
+    "description": "On the NFC tile: Android started without the NFC controller and has it after its next start."
+  },
+  "quickSettingsNoAnswer": "No answer",
+  "@quickSettingsNoAnswer": {
+    "description": "On the NFC tile: Android's NFC service does not answer."
+  },
+  "quickSettingsNotSetUp": "Not set up",
+  "@quickSettingsNotSetUp": {
+    "description": "On a quick settings tile whose service has to be set up in Settings first; a tap opens that page."
+  },
+  "quickSettingsSwitching": "Switching…",
+  "@quickSettingsSwitching": {
+    "description": "On a quick settings tile while it is being turned on or off."
+  },
+  "quickSettingsHotspot": "Hotspot",
+  "@quickSettingsHotspot": {
+    "description": "Title of the quick settings tile that starts and stops the Wi-Fi hotspot."
+  },
+  "quickSettingsWifiOff": "Wi-Fi is off",
+  "@quickSettingsWifiOff": {
+    "description": "On the hotspot tile: it cannot start while Wi-Fi is off."
+  },
+  "quickSettingsDarkTheme": "Dark theme",
+  "@quickSettingsDarkTheme": {
+    "description": "Title of the quick settings tile that switches Denial and its apps between dark and light."
+  },
+  "quickSettingsScreenshot": "Screenshot",
+  "@quickSettingsScreenshot": {
+    "description": "Title of the quick settings tile that closes the shade and saves a picture of the screen."
+  },
+  "quickSettingsEditShown": "Shown",
+  "@quickSettingsEditShown": {
+    "description": "Heading over the tiles in the shade while they are being arranged."
+  },
+  "quickSettingsEditShownHint": "Tap a tile to remove it, hold and drag to move it. The check mark at the top saves.",
+  "@quickSettingsEditShownHint": {
+    "description": "Explains how to arrange the tiles in the shade, beneath the heading Shown."
+  },
+  "quickSettingsEditMore": "More tiles",
+  "@quickSettingsEditMore": {
+    "description": "Heading over the tiles that are not in the shade, while tiles are being arranged."
+  },
+  "quickSettingsEditMoreHint": "Tap a tile to add it above.",
+  "@quickSettingsEditMoreHint": {
+    "description": "Explains how to add a tile, beneath the heading More tiles."
+  },
+  "quickSettingsEditAllShown": "All tiles are shown.",
+  "@quickSettingsEditAllShown": {
+    "description": "In place of the hint beneath More tiles when there are none."
+  },
+  "quickSettingsSound": "Sound",
+  "@quickSettingsSound": {
+    "description": "Title of the dialog with the volume and the outputs sound can play on."
+  },
+  "quickSettingsSoundPlaysOn": "Plays on",
+  "@quickSettingsSoundPlaysOn": {
+    "description": "Over the list of outputs in the Sound dialog."
+  },
+  "quickSettingsSoundPlaysHere": "Plays here",
+  "@quickSettingsSoundPlaysHere": {
+    "description": "Beneath the output that is in use, in the Sound dialog."
+  },
+  "quickSettingsSoundSpeaker": "Built-in speaker",
+  "@quickSettingsSoundSpeaker": {
+    "description": "The device's own speaker in the list of sound outputs."
+  },
+  "quickSettingsSoundHeadphones": "Headphones",
+  "@quickSettingsSoundHeadphones": {
+    "description": "Headphones on the device's own socket, in the list of sound outputs."
+  },
+  "quickSettingsSoundConnectHint": "Headphones or a car show up here once they are connected.",
+  "@quickSettingsSoundConnectHint": {
+    "description": "In the Sound dialog while the only output is the device itself."
+  },
+  "quickSettingsSoundChoose": "Choose where sound plays",
+  "@quickSettingsSoundChoose": {
+    "description": "Screen reader label of the mark on the media tile that opens the Sound dialog."
+  },
+  "quickSettingsDesktopAsk": "Switch to a view like on a computer?",
+  "@quickSettingsDesktopAsk": {
+    "description": "Title of the question the Desktop view tile asks before it switches."
+  },
+  "quickSettingsDesktopWayBack": "The way back:",
+  "@quickSettingsDesktopWayBack": {
+    "description": "In that question, over the two steps that lead back to the phone view."
+  },
+  "quickSettingsDesktopWayBackClock": "Tap the clock in the bar",
+  "@quickSettingsDesktopWayBackClock": {
+    "description": "First step back from the desktop view: the clock in its system bar opens the dashboard."
+  },
+  "quickSettingsDesktopWayBackPhone": "Then tap the phone symbol",
+  "@quickSettingsDesktopWayBackPhone": {
+    "description": "Second step back from the desktop view: the phone symbol in the dashboard."
+  },
+  "quickSettingsDontAskAgain": "Don’t ask again",
+  "@quickSettingsDontAskAgain": {
+    "description": "Check box in a question of the shade."
+  },
+  "quickSettingsTurnOn": "Turn on",
+  "@quickSettingsTurnOn": {
+    "description": "Button that agrees to a question of the shade."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

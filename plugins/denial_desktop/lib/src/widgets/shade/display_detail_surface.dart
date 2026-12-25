@@ -111,7 +111,7 @@ class _DisplayControls extends ConsumerWidget {
     String percent(double value) => '${(value * 100).round()}%';
 
     final bars = <Widget>[
-      _LabeledBar(
+      LabeledRangeBar(
         label: l10n.brightnessTitle,
         bar: LiquidRangeBar(
           iconScale: iconScale,
@@ -128,7 +128,7 @@ class _DisplayControls extends ConsumerWidget {
           },
         ),
       ),
-      _LabeledBar(
+      LabeledRangeBar(
         label: l10n.quickSettingsColor,
         bar: LiquidRangeBar(
           iconScale: iconScale,
@@ -148,7 +148,7 @@ class _DisplayControls extends ConsumerWidget {
       ),
       // An output whose gamma ramp cannot dim has no extra dim.
       if (dimming.level != null || dimming.loading)
-        _LabeledBar(
+        LabeledRangeBar(
           label: l10n.quickSettingsExtraDim,
           bar: LiquidRangeBar(
             iconScale: iconScale,
@@ -226,8 +226,9 @@ class _DisplayControls extends ConsumerWidget {
   }
 }
 
-class _LabeledBar extends StatelessWidget {
-  const _LabeledBar({required this.label, required this.bar});
+/// A bar of a shade dialog with its name beneath it.
+class LabeledRangeBar extends StatelessWidget {
+  const LabeledRangeBar({required this.label, required this.bar, super.key});
 
   final String label;
   final Widget bar;

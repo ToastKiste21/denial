@@ -1465,6 +1465,90 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsNightLightSun => '日落到日出';
 
   @override
+  String get quickSettingsNfc => 'NFC';
+
+  @override
+  String get quickSettingsAndroidOff => 'Android 未运行';
+
+  @override
+  String get quickSettingsRestartAndroid => '请重启 Android';
+
+  @override
+  String get quickSettingsNoAnswer => '无响应';
+
+  @override
+  String get quickSettingsNotSetUp => '未设置';
+
+  @override
+  String get quickSettingsSwitching => '正在切换…';
+
+  @override
+  String get quickSettingsHotspot => '热点';
+
+  @override
+  String get quickSettingsWifiOff => 'Wi-Fi 已关闭';
+
+  @override
+  String get quickSettingsDarkTheme => '深色主题';
+
+  @override
+  String get quickSettingsScreenshot => '截图';
+
+  @override
+  String get quickSettingsEditShown => '已显示';
+
+  @override
+  String get quickSettingsEditShownHint => '点按可移除磁贴，按住并拖动可移动磁贴。点按上方的对勾保存。';
+
+  @override
+  String get quickSettingsEditMore => '更多磁贴';
+
+  @override
+  String get quickSettingsEditMoreHint => '点按磁贴可将其添加到上方。';
+
+  @override
+  String get quickSettingsEditAllShown => '所有磁贴均已显示。';
+
+  @override
+  String get quickSettingsSound => '声音';
+
+  @override
+  String get quickSettingsSoundPlaysOn => '播放设备';
+
+  @override
+  String get quickSettingsSoundPlaysHere => '正在此处播放';
+
+  @override
+  String get quickSettingsSoundSpeaker => '内置扬声器';
+
+  @override
+  String get quickSettingsSoundHeadphones => '耳机';
+
+  @override
+  String get quickSettingsSoundConnectHint => '耳机或车载设备连接后会显示在这里。';
+
+  @override
+  String get quickSettingsSoundChoose => '选择声音播放位置';
+
+  @override
+  String get quickSettingsDesktopAsk => '要切换到类似电脑的视图吗？';
+
+  @override
+  String get quickSettingsDesktopWayBack => '返回方法：';
+
+  @override
+  String get quickSettingsDesktopWayBackClock => '点按栏中的时钟';
+
+  @override
+  String get quickSettingsDesktopWayBackPhone => '然后点按手机图标';
+
+  @override
+  String get quickSettingsDontAskAgain => '不再询问';
+
+  @override
+  String get quickSettingsTurnOn => '开启';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override

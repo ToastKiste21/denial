@@ -31,7 +31,7 @@ import 'package:denial_flutter_sdk/rendering.dart'
         WindowBackdropMotion,
         WindowBackdropSlice;
 import 'package:denial_flutter_sdk/glass_configuration.dart'
-    show ShellTransparencyMode;
+    show ShellGlassAppearance, ShellTransparencyMode;
 import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:denial_flutter_sdk/tokens.dart';
 
@@ -47,6 +47,7 @@ import 'package:denial_flutter_sdk/effects.dart';
 
 import '../liquid/water_reveal.dart';
 import '../mobile_ui_metrics.dart';
+import 'desktop_view_question.dart';
 import 'display_detail_surface.dart';
 import 'flashlight_detail_surface.dart';
 import 'liquid_range_bar.dart';
@@ -59,6 +60,7 @@ import 'shade_dismiss_gesture.dart';
 import 'shade_expansion_motion.dart';
 import 'shade_live_scope.dart';
 import 'shade_reference_geometry.dart';
+import 'sound_detail_surface.dart';
 import 'status_bar.dart';
 import '../../state/phone_desk.dart';
 
@@ -1055,6 +1057,13 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
       sceneDisplayLayoutProvider(ShellPart.of(context))
           .select((layout) => (layout?.outputs.length ?? 0) <= 1),
     );
+    final lightSensor = ref.watch(lightSensorPresentProvider).value ?? false;
+    final hasNfc = ref.watch(
+      nfcProvider.select((state) => state.reading.phase != NfcPhase.absent),
+    );
+    final hotspotSupported = ref.watch(
+      hotspotProvider.select((state) => state.snapshot.supported),
+    );
     final triggersSupported = ref.watch(phoneTriggersAvailableProvider);
     // The shoulder triggers touch in the app in front: its spots are
     // placed over it.
@@ -1161,6 +1170,13 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         ),
       );
     }
+    addItem(
+      const QuickSettingsGridItem(
+        id: MobileQuickTileIds.screenshot,
+        span: QuickTileSpan.square,
+        child: _ScreenshotQuickTile(),
+      ),
+    );
     if (screenRecordingAvailable) {
       addItem(
         const QuickSettingsGridItem(
@@ -1186,6 +1202,22 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         child: _NightLightQuickTile(),
       ),
     );
+    if (lightSensor) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.autoBrightness,
+          span: QuickTileSpan.square,
+          child: _AutoBrightnessQuickTile(),
+        ),
+      );
+    }
+    addItem(
+      const QuickSettingsGridItem(
+        id: MobileQuickTileIds.darkMode,
+        span: QuickTileSpan.square,
+        child: _DarkModeQuickTile(),
+      ),
+    );
     addItem(
       const QuickSettingsGridItem(
         id: MobileQuickTileIds.airplaneMode,
@@ -1193,6 +1225,24 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         child: _AirplaneModeQuickTile(),
       ),
     );
+    if (hasNfc) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.nfc,
+          span: QuickTileSpan.square,
+          child: _NfcQuickTile(),
+        ),
+      );
+    }
+    if (hotspotSupported) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.hotspot,
+          span: QuickTileSpan.square,
+          child: _HotspotQuickTile(),
+        ),
+      );
+    }
     if (flashlightAvailable) {
       addItem(
         const QuickSettingsGridItem(
@@ -1254,26 +1304,29 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
     final hiddenItems = [for (final id in resolved.hidden) ?itemsById[id]];
 
     final view = MediaQuery.sizeOf(context);
-    return QuickSettingsTiles(
-      expansionProgress: progress,
-      // The wider landscape columns get tiles taller in proportion.
-      heightFactor: view.width > view.height
-          ? ShadeReferenceGeometry.landscapeGrowth
-          : 1,
-      visibleTiles: visibleItems,
-      hiddenTiles: hiddenItems,
+    return ShadeEditScope(
       editing: editing,
-      scrollController: scrollController,
-      onMoveTile: editing
-          ? (id, {required toVisible, required toIndex}) => ref
-                .read(mobileQuickTileEditProvider.notifier)
-                .move(
-                  id,
-                  toVisible: toVisible,
-                  toIndex: toIndex,
-                  availableIds: editDefaultOrder,
-                )
-          : null,
+      child: QuickSettingsTiles(
+        expansionProgress: progress,
+        // The wider landscape columns get tiles taller in proportion.
+        heightFactor: view.width > view.height
+            ? ShadeReferenceGeometry.landscapeGrowth
+            : 1,
+        visibleTiles: visibleItems,
+        hiddenTiles: hiddenItems,
+        editing: editing,
+        scrollController: scrollController,
+        onMoveTile: editing
+            ? (id, {required toVisible, required toIndex}) => ref
+                  .read(mobileQuickTileEditProvider.notifier)
+                  .move(
+                    id,
+                    toVisible: toVisible,
+                    toIndex: toIndex,
+                    availableIds: editDefaultOrder,
+                  )
+            : null,
+      ),
     );
   }
 }
@@ -1438,6 +1491,7 @@ class _DndQuickTile extends LiveGatedConsumerWidget {
       active: doNotDisturb,
       enabled: loaded,
       onTap: notificationController.toggleDoNotDisturb,
+      onLongPress: () => openDenialSettingsPage(ref, 'notifications'),
     );
   }
 }
@@ -1474,11 +1528,104 @@ class _NightLightQuickTile extends LiveGatedConsumerWidget {
           : Icons.nightlight_outlined,
       title: l10n.quickSettingsNightLight,
       subtitle: subtitle,
+      note:
+          nightLight.enabled &&
+              nightLight.schedule == ShellNightLightSchedule.times
+          ? subtitle
+          : null,
       active: nightLight.enabled,
       enabled: loaded,
       onTap: () => ref
           .read(shellSettingsProvider.notifier)
           .setNightLight(!nightLight.enabled),
+      onLongPress: () => openDenialSettingsPage(ref, 'display'),
+    );
+  }
+}
+
+/// The switch the display dialog has too: the screen follows the light
+/// around it.
+class _AutoBrightnessQuickTile extends LiveGatedConsumerWidget {
+  const _AutoBrightnessQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final automatic = ref.watch(
+      shellSettingsProvider.select(
+        (settings) => settings.display.automaticBrightness,
+      ),
+    );
+    final loaded = ref.watch(
+      shellSettingsSyncStatusProvider.select(
+        (status) => status.phase == ShellSettingsSyncPhase.ready,
+      ),
+    );
+    final l10n = context.l10n;
+    return QuickTile(
+      icon: Icons.brightness_auto_rounded,
+      title: l10n.quickSettingsAutomaticBrightness,
+      subtitle: !loaded
+          ? l10n.commonLoading
+          : automatic
+          ? l10n.commonOn
+          : l10n.commonOff,
+      active: automatic,
+      enabled: loaded,
+      onTap: () => ref
+          .read(shellSettingsProvider.notifier)
+          .setAutomaticBrightness(!automatic),
+      onLongPress: () => openDenialSettingsPage(ref, 'display'),
+    );
+  }
+}
+
+/// Dark or light, for Denial and every app that asks, Android's included.
+/// Without a preference the tile is off, and a tap prefers dark.
+class _DarkModeQuickTile extends LiveGatedConsumerWidget {
+  const _DarkModeQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final dark = ref.watch(
+      shellSettingsProvider.select(
+        (settings) =>
+            settings.appearance.colorSchemePreference ==
+            DesktopColorSchemePreference.preferDark,
+      ),
+    );
+    final loaded = ref.watch(
+      shellSettingsSyncStatusProvider.select(
+        (status) => status.phase == ShellSettingsSyncPhase.ready,
+      ),
+    );
+    final l10n = context.l10n;
+    return QuickTile(
+      icon: Icons.contrast_rounded,
+      title: l10n.quickSettingsDarkTheme,
+      subtitle: !loaded
+          ? l10n.commonLoading
+          : dark
+          ? l10n.commonOn
+          : l10n.commonOff,
+      active: dark,
+      enabled: loaded,
+      onTap: () {
+        final glass = ref.read(shellSettingsProvider).appearance.glass;
+        // The shell's own glass follows, as when Settings changes it.
+        ref.read(shellSettingsProvider.notifier)
+          ..setColorSchemePreference(
+            dark
+                ? DesktopColorSchemePreference.preferLight
+                : DesktopColorSchemePreference.preferDark,
+          )
+          ..setGlassConfiguration(
+            glass.copyWith(
+              appearance: dark
+                  ? ShellGlassAppearance.light
+                  : ShellGlassAppearance.dark,
+            ),
+          );
+      },
       onLongPress: () => openDenialSettingsPage(ref, 'display'),
     );
   }
@@ -1530,10 +1677,35 @@ class _AutoRotateQuickTile extends LiveGatedConsumerWidget {
       subtitle: rotationLock.hasError
           ? l10n.commonError
           : (rotationLock.locked ? l10n.commonOff : l10n.commonOn),
+      note: rotationLock.hasError ? l10n.commonError : null,
       active: !rotationLock.locked,
       enabled: !rotationLock.busy,
       busy: rotationLock.busy,
       onTap: () => ref.read(rotationLockProvider.notifier).toggle(),
+    );
+  }
+}
+
+/// Closes the shade and saves a picture of what is beneath it. deniald says
+/// where the picture is.
+class _ScreenshotQuickTile extends LiveGatedConsumerWidget {
+  const _ScreenshotQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(
+      quickSettingsProvider.select((state) => state.screenshotRunning),
+    );
+    return QuickTile(
+      icon: Icons.screenshot_rounded,
+      title: context.l10n.quickSettingsScreenshot,
+      active: false,
+      isAction: true,
+      enabled: !running,
+      onTap: () {
+        ref.read(referenceShellProvider.notifier).closeQuickSettings();
+        unawaited(ref.read(quickSettingsProvider.notifier).takeScreenshot());
+      },
     );
   }
 }
@@ -1582,8 +1754,12 @@ class _DesktopModeQuickTile extends LiveGatedConsumerWidget {
       active: isDesktop,
       wide: true,
       onTap: () {
-        ref.read(referenceShellProvider.notifier).closeQuickSettings();
-        ref.read(referenceShellPresentationProvider.notifier).toggle();
+        void change() {
+          ref.read(referenceShellProvider.notifier).closeQuickSettings();
+          ref.read(referenceShellPresentationProvider.notifier).toggle();
+        }
+
+        isDesktop ? change() : confirmDesktopView(ref, change);
       },
     );
   }
@@ -1615,6 +1791,93 @@ class _AirplaneModeQuickTile extends LiveGatedConsumerWidget {
   }
 }
 
+/// NFC for Android's apps. While it cannot be switched the tile says why,
+/// and a tap opens its Settings page.
+class _NfcQuickTile extends LiveGatedConsumerWidget {
+  const _NfcQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final nfc = ref.watch(nfcProvider);
+    final l10n = context.l10n;
+    final phase = nfc.reading.phase;
+    final note = nfc.switching
+        ? l10n.quickSettingsSwitching
+        : switch (phase) {
+            NfcPhase.on || NfcPhase.off => nfc.failed ? l10n.commonError : null,
+            NfcPhase.androidOff => l10n.quickSettingsAndroidOff,
+            NfcPhase.absent => l10n.commonUnavailable,
+            NfcPhase.error => switch (nfc.reading.fault) {
+              NfcFault.noController => l10n.commonUnavailable,
+              NfcFault.notSetUp => l10n.quickSettingsNotSetUp,
+              NfcFault.restartAndroid => l10n.quickSettingsRestartAndroid,
+              NfcFault.noAnswer || null => l10n.quickSettingsNoAnswer,
+            },
+          };
+    void openPage() => openDenialSettingsPage(ref, 'nfc');
+    return QuickTile(
+      icon: Icons.nfc_rounded,
+      title: l10n.quickSettingsNfc,
+      subtitle: note ?? (phase == NfcPhase.on ? l10n.commonOn : l10n.commonOff),
+      note: note,
+      active: phase == NfcPhase.on,
+      enabled: !nfc.switching,
+      busy: nfc.switching,
+      onTap: nfc.reading.switchable
+          ? () {
+              ref.read(hapticsServiceProvider).pulse();
+              unawaited(ref.read(nfcProvider.notifier).toggle());
+            }
+          : openPage,
+      onLongPress: openPage,
+    );
+  }
+}
+
+/// Starts and stops the hotspot Settings has set up. Without one, or with
+/// Wi-Fi off, a tap opens its Settings page: the tile makes no connection
+/// and changes nothing else.
+class _HotspotQuickTile extends LiveGatedConsumerWidget {
+  const _HotspotQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final hotspot = ref.watch(hotspotProvider);
+    final l10n = context.l10n;
+    final snapshot = hotspot.snapshot;
+    final on = snapshot.phase == HotspotPhase.on;
+    final startable = snapshot.configured && snapshot.radioOn;
+    final note = hotspot.switching
+        ? l10n.quickSettingsSwitching
+        : on
+        ? null
+        : !snapshot.configured
+        ? l10n.quickSettingsNotSetUp
+        : !snapshot.radioOn
+        ? l10n.quickSettingsWifiOff
+        : hotspot.failed
+        ? l10n.commonError
+        : null;
+    void openPage() => openDenialSettingsPage(ref, 'hotspot');
+    return QuickTile(
+      icon: Icons.wifi_tethering_rounded,
+      title: l10n.quickSettingsHotspot,
+      subtitle: note ?? (on ? l10n.commonOn : l10n.commonOff),
+      note: note,
+      active: on,
+      enabled: !hotspot.switching,
+      busy: hotspot.switching,
+      onTap: on || startable
+          ? () {
+              ref.read(hapticsServiceProvider).pulse();
+              unawaited(ref.read(hotspotProvider.notifier).toggle());
+            }
+          : openPage,
+      onLongPress: openPage,
+    );
+  }
+}
+
 class _FlashlightQuickTile extends LiveGatedConsumerWidget {
   const _FlashlightQuickTile();
 
@@ -1633,6 +1896,7 @@ class _FlashlightQuickTile extends LiveGatedConsumerWidget {
       icon: Icons.flashlight_on_rounded,
       title: l10n.quickSettingsFlashlight,
       subtitle: flashlight.on ? '${flashlight.percent}%' : l10n.commonOff,
+      note: flashlight.on ? '${flashlight.percent}%' : null,
       active: flashlight.on,
       onTap: () {
         ref.read(hapticsServiceProvider).pulse();
@@ -1759,8 +2023,18 @@ class _BrightnessRangeBar extends LiveGatedConsumerWidget {
         (state) => state.levels[output?.monitorId],
       ),
     );
+    final automatic =
+        ref.watch(
+          shellSettingsProvider.select(
+            (settings) => settings.display.automaticBrightness,
+          ),
+        ) &&
+        (ref.watch(lightSensorPresentProvider).value ?? false);
     final controller = ref.read(displayBrightnessProvider.notifier);
+    final l10n = context.l10n;
     return LiquidRangeBar(
+      title: l10n.brightnessTitle,
+      detailsLabel: l10n.quickSettingsOpenDetails(l10n.brightnessTitle),
       onLongPress: () {
         ref.read(hapticsServiceProvider).heavyClick();
         ref
@@ -1773,7 +2047,10 @@ class _BrightnessRangeBar extends LiveGatedConsumerWidget {
             );
       },
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
-      icon: Icons.brightness_6_rounded,
+      // An "A" while the screen follows the light around it.
+      icon: automatic
+          ? Icons.brightness_auto_rounded
+          : Icons.brightness_6_rounded,
       value: brightness,
       trackColor: context.shellColors.brightnessTrack,
       onChanged: (value) {
@@ -1800,7 +2077,14 @@ class _VolumeRangeBar extends LiveGatedConsumerWidget {
       quickSettingsProvider.select((state) => state.volume),
     );
     final controller = ref.read(quickSettingsProvider.notifier);
+    final l10n = context.l10n;
     return LiquidRangeBar(
+      title: l10n.commonVolume,
+      detailsLabel: l10n.quickSettingsOpenDetails(l10n.commonVolume),
+      onLongPress: () {
+        ref.read(hapticsServiceProvider).heavyClick();
+        showSoundDetails(ref);
+      },
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
       icon: Icons.volume_up_rounded,
       value: volume,
@@ -1828,6 +2112,7 @@ class _SaturationRangeBar extends LiveGatedConsumerWidget {
     final grade = ref.watch(desktopSaturationProvider);
     final controller = ref.read(desktopSaturationProvider.notifier);
     return LiquidRangeBar(
+      title: context.l10n.colorTuningSaturation,
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
       icon: Icons.invert_colors_rounded,
       value: grade == null ? null : saturationBarValue(grade),

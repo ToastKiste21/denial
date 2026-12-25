@@ -1511,6 +1511,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsNightLightSun => 'Sunset to sunrise';
 
   @override
+  String get quickSettingsNfc => 'NFC';
+
+  @override
+  String get quickSettingsAndroidOff => 'Android is off';
+
+  @override
+  String get quickSettingsRestartAndroid => 'Restart Android';
+
+  @override
+  String get quickSettingsNoAnswer => 'No answer';
+
+  @override
+  String get quickSettingsNotSetUp => 'Not set up';
+
+  @override
+  String get quickSettingsSwitching => 'Switching…';
+
+  @override
+  String get quickSettingsHotspot => 'Hotspot';
+
+  @override
+  String get quickSettingsWifiOff => 'Wi-Fi is off';
+
+  @override
+  String get quickSettingsDarkTheme => 'Dark theme';
+
+  @override
+  String get quickSettingsScreenshot => 'Screenshot';
+
+  @override
+  String get quickSettingsEditShown => 'Shown';
+
+  @override
+  String get quickSettingsEditShownHint =>
+      'Tap a tile to remove it, hold and drag to move it. The check mark at the top saves.';
+
+  @override
+  String get quickSettingsEditMore => 'More tiles';
+
+  @override
+  String get quickSettingsEditMoreHint => 'Tap a tile to add it above.';
+
+  @override
+  String get quickSettingsEditAllShown => 'All tiles are shown.';
+
+  @override
+  String get quickSettingsSound => 'Sound';
+
+  @override
+  String get quickSettingsSoundPlaysOn => 'Plays on';
+
+  @override
+  String get quickSettingsSoundPlaysHere => 'Plays here';
+
+  @override
+  String get quickSettingsSoundSpeaker => 'Built-in speaker';
+
+  @override
+  String get quickSettingsSoundHeadphones => 'Headphones';
+
+  @override
+  String get quickSettingsSoundConnectHint =>
+      'Headphones or a car show up here once they are connected.';
+
+  @override
+  String get quickSettingsSoundChoose => 'Choose where sound plays';
+
+  @override
+  String get quickSettingsDesktopAsk => 'Switch to a view like on a computer?';
+
+  @override
+  String get quickSettingsDesktopWayBack => 'The way back:';
+
+  @override
+  String get quickSettingsDesktopWayBackClock => 'Tap the clock in the bar';
+
+  @override
+  String get quickSettingsDesktopWayBackPhone => 'Then tap the phone symbol';
+
+  @override
+  String get quickSettingsDontAskAgain => 'Don’t ask again';
+
+  @override
+  String get quickSettingsTurnOn => 'Turn on';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

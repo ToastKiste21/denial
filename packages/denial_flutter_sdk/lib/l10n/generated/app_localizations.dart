@@ -2711,6 +2711,174 @@ abstract class AppLocalizations {
   /// **'Sunset to sunrise'**
   String get quickSettingsNightLightSun;
 
+  /// Title of the quick settings tile that turns NFC on and off for Android apps.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC'**
+  String get quickSettingsNfc;
+
+  /// On a quick settings tile that needs Android, while Android does not run.
+  ///
+  /// In en, this message translates to:
+  /// **'Android is off'**
+  String get quickSettingsAndroidOff;
+
+  /// On the NFC tile: Android started without the NFC controller and has it after its next start.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Android'**
+  String get quickSettingsRestartAndroid;
+
+  /// On the NFC tile: Android's NFC service does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get quickSettingsNoAnswer;
+
+  /// On a quick settings tile whose service has to be set up in Settings first; a tap opens that page.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get quickSettingsNotSetUp;
+
+  /// On a quick settings tile while it is being turned on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching…'**
+  String get quickSettingsSwitching;
+
+  /// Title of the quick settings tile that starts and stops the Wi-Fi hotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotspot'**
+  String get quickSettingsHotspot;
+
+  /// On the hotspot tile: it cannot start while Wi-Fi is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi is off'**
+  String get quickSettingsWifiOff;
+
+  /// Title of the quick settings tile that switches Denial and its apps between dark and light.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get quickSettingsDarkTheme;
+
+  /// Title of the quick settings tile that closes the shade and saves a picture of the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get quickSettingsScreenshot;
+
+  /// Heading over the tiles in the shade while they are being arranged.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown'**
+  String get quickSettingsEditShown;
+
+  /// Explains how to arrange the tiles in the shade, beneath the heading Shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile to remove it, hold and drag to move it. The check mark at the top saves.'**
+  String get quickSettingsEditShownHint;
+
+  /// Heading over the tiles that are not in the shade, while tiles are being arranged.
+  ///
+  /// In en, this message translates to:
+  /// **'More tiles'**
+  String get quickSettingsEditMore;
+
+  /// Explains how to add a tile, beneath the heading More tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile to add it above.'**
+  String get quickSettingsEditMoreHint;
+
+  /// In place of the hint beneath More tiles when there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'All tiles are shown.'**
+  String get quickSettingsEditAllShown;
+
+  /// Title of the dialog with the volume and the outputs sound can play on.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get quickSettingsSound;
+
+  /// Over the list of outputs in the Sound dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays on'**
+  String get quickSettingsSoundPlaysOn;
+
+  /// Beneath the output that is in use, in the Sound dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays here'**
+  String get quickSettingsSoundPlaysHere;
+
+  /// The device's own speaker in the list of sound outputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in speaker'**
+  String get quickSettingsSoundSpeaker;
+
+  /// Headphones on the device's own socket, in the list of sound outputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get quickSettingsSoundHeadphones;
+
+  /// In the Sound dialog while the only output is the device itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones or a car show up here once they are connected.'**
+  String get quickSettingsSoundConnectHint;
+
+  /// Screen reader label of the mark on the media tile that opens the Sound dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where sound plays'**
+  String get quickSettingsSoundChoose;
+
+  /// Title of the question the Desktop view tile asks before it switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to a view like on a computer?'**
+  String get quickSettingsDesktopAsk;
+
+  /// In that question, over the two steps that lead back to the phone view.
+  ///
+  /// In en, this message translates to:
+  /// **'The way back:'**
+  String get quickSettingsDesktopWayBack;
+
+  /// First step back from the desktop view: the clock in its system bar opens the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the clock in the bar'**
+  String get quickSettingsDesktopWayBackClock;
+
+  /// Second step back from the desktop view: the phone symbol in the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Then tap the phone symbol'**
+  String get quickSettingsDesktopWayBackPhone;
+
+  /// Check box in a question of the shade.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t ask again'**
+  String get quickSettingsDontAskAgain;
+
+  /// Button that agrees to a question of the shade.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get quickSettingsTurnOn;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:

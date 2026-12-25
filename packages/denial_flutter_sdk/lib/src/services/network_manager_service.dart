@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:dbus/dbus.dart';
 import 'package:meta/meta.dart';
@@ -43,6 +44,13 @@ class NetworkManagerService implements NetworkBackend {
   static const String _settingsConnectionInterface =
       'org.freedesktop.NetworkManager.Settings.Connection';
   static const String _propertiesInterface = 'org.freedesktop.DBus.Properties';
+
+  /// `NM_802_11_MODE_AP`: the device, or the access point it shows as its
+  /// own, is a hotspot for others.
+  static const int _accessPointMode = 3;
+
+  /// `NM_DEVICE_STATE_DISCONNECTED`.
+  static const int _disconnected = 30;
 
   static const Duration _readTimeout = Duration(seconds: 4);
   static const Duration _methodTimeout = Duration(seconds: 25);
@@ -458,7 +466,10 @@ class NetworkManagerService implements NetworkBackend {
     final permissions = objects.permissions;
     final wirelessEnabled = _boolean(rootProperties, 'WirelessEnabled');
     final hardwareEnabled = _boolean(rootProperties, 'WirelessHardwareEnabled');
-    final wifiDevices = _sortedWifiDevices(objects.devices);
+    final wifiDevices = _sortedWifiDevices(
+      objects.devices,
+      accessPoints: objects.accessPoints,
+    );
     if (wifiDevices.isEmpty) {
       return NetworkSnapshot(
         serviceAvailable: true,
@@ -482,6 +493,9 @@ class NetworkManagerService implements NetworkBackend {
       wifiDevices,
     ).entries) {
       final properties = objects.accessPoints[path];
+      if (_uint32(properties, 'Mode') == _accessPointMode) {
+        continue;
+      }
       final ssidBytes = _bytes(properties, 'Ssid');
       if (ssidBytes.isEmpty || ssidBytes.length > 32) {
         continue;
@@ -520,7 +534,10 @@ class NetworkManagerService implements NetworkBackend {
     final deviceState = wifiDevices
         .map((device) => device.state)
         .fold<int>(0, (current, value) => value > current ? value : current);
-    final managerState = _uint32(rootProperties, 'State');
+    // NetworkManager is also "connecting" while a hotspot starts.
+    final managerState = wifiDevices.every((device) => device.hotspot)
+        ? 0
+        : _uint32(rootProperties, 'State');
     final connectivity = _uint32(rootProperties, 'Connectivity');
     final lastScan = wifiDevices
         .map((device) => device.lastScan)
@@ -560,16 +577,25 @@ class NetworkManagerService implements NetworkBackend {
     );
   }
 
-  /// Wi-Fi devices with an active connection first.
+  /// Wi-Fi devices with an active connection first. One that is a hotspot
+  /// itself is connected to nothing: its own access point, once read, says
+  /// so before the device does.
   static List<_WifiDeviceSnapshot> _sortedWifiDevices(
-    Iterable<_WifiDeviceObjects> devices,
-  ) {
-    return devices.map((device) => device.snapshot).toList()
-      ..sort((left, right) {
-        final leftActive = left.activeNetworkPath != null ? 1 : 0;
-        final rightActive = right.activeNetworkPath != null ? 1 : 0;
-        return rightActive.compareTo(leftActive);
-      });
+    Iterable<_WifiDeviceObjects> devices, {
+    Map<String, Map<String, DBusValue>> accessPoints = const {},
+  }) {
+    return devices.map((device) {
+      final snapshot = device.snapshot;
+      final hotspot =
+          _uint32(device.wireless, 'Mode') == _accessPointMode ||
+          _uint32(accessPoints[snapshot.activeAccessPointPath], 'Mode') ==
+              _accessPointMode;
+      return hotspot ? snapshot.asHotspot : snapshot;
+    }).toList()..sort((left, right) {
+      final leftActive = left.activeNetworkPath != null ? 1 : 0;
+      final rightActive = right.activeNetworkPath != null ? 1 : 0;
+      return rightActive.compareTo(leftActive);
+    });
   }
 
   /// The shown access points, each with the first device that sees it.
@@ -670,6 +696,10 @@ class NetworkManagerService implements NetworkBackend {
           final wireless = settings['802-11-wireless'];
           if (_string(connection, 'type') != '802-11-wireless' ||
               wireless == null) {
+            return null;
+          }
+          // The hotspot is a network others join, not one to join.
+          if (_string(wireless, 'mode') == 'ap') {
             return null;
           }
           final ssid = _bytes(wireless, 'ssid');
@@ -1011,6 +1041,7 @@ class _WifiDeviceSnapshot {
     required this.activeAccessPointPath,
     required this.accessPoints,
     required this.lastScan,
+    this.hotspot = false,
   });
 
   final String path;
@@ -1019,6 +1050,19 @@ class _WifiDeviceSnapshot {
   final String? activeAccessPointPath;
   final List<String> accessPoints;
   final int lastScan;
+
+  /// Others join this device; it is connected to nothing itself.
+  final bool hotspot;
+
+  _WifiDeviceSnapshot get asHotspot => _WifiDeviceSnapshot(
+    path: path,
+    state: math.min(state, NetworkManagerService._disconnected),
+    activeNetworkPath: null,
+    activeAccessPointPath: null,
+    accessPoints: accessPoints,
+    lastScan: lastScan,
+    hotspot: true,
+  );
 }
 
 class _WifiDeviceObjects {

@@ -1516,6 +1516,94 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsNightLightSun => 'Sonnenuntergang bis -aufgang';
 
   @override
+  String get quickSettingsNfc => 'NFC';
+
+  @override
+  String get quickSettingsAndroidOff => 'Android ist aus';
+
+  @override
+  String get quickSettingsRestartAndroid => 'Android neu starten';
+
+  @override
+  String get quickSettingsNoAnswer => 'Keine Antwort';
+
+  @override
+  String get quickSettingsNotSetUp => 'Nicht eingerichtet';
+
+  @override
+  String get quickSettingsSwitching => 'Wird geschaltet …';
+
+  @override
+  String get quickSettingsHotspot => 'Hotspot';
+
+  @override
+  String get quickSettingsWifiOff => 'WLAN ist aus';
+
+  @override
+  String get quickSettingsDarkTheme => 'Dunkles Design';
+
+  @override
+  String get quickSettingsScreenshot => 'Bildschirmfoto';
+
+  @override
+  String get quickSettingsEditShown => 'Angezeigt';
+
+  @override
+  String get quickSettingsEditShownHint =>
+      'Tippen entfernt eine Kachel, Halten und Ziehen verschiebt sie. Der Haken oben speichert.';
+
+  @override
+  String get quickSettingsEditMore => 'Weitere Kacheln';
+
+  @override
+  String get quickSettingsEditMoreHint => 'Tippen fügt eine Kachel oben hinzu.';
+
+  @override
+  String get quickSettingsEditAllShown => 'Alle Kacheln sind angezeigt.';
+
+  @override
+  String get quickSettingsSound => 'Ton';
+
+  @override
+  String get quickSettingsSoundPlaysOn => 'Ton läuft über';
+
+  @override
+  String get quickSettingsSoundPlaysHere => 'Ton läuft hier';
+
+  @override
+  String get quickSettingsSoundSpeaker => 'Eingebauter Lautsprecher';
+
+  @override
+  String get quickSettingsSoundHeadphones => 'Kopfhörer';
+
+  @override
+  String get quickSettingsSoundConnectHint =>
+      'Kopfhörer oder Auto erscheinen hier, sobald sie verbunden sind.';
+
+  @override
+  String get quickSettingsSoundChoose => 'Auswählen, wo der Ton läuft';
+
+  @override
+  String get quickSettingsDesktopAsk => 'Ansicht wie am Computer einschalten?';
+
+  @override
+  String get quickSettingsDesktopWayBack => 'So kommst du zurück:';
+
+  @override
+  String get quickSettingsDesktopWayBackClock =>
+      'In der Leiste auf die Uhr tippen';
+
+  @override
+  String get quickSettingsDesktopWayBackPhone =>
+      'Dann auf das Handy-Symbol tippen';
+
+  @override
+  String get quickSettingsDontAskAgain => 'Nicht mehr fragen';
+
+  @override
+  String get quickSettingsTurnOn => 'Einschalten';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override
