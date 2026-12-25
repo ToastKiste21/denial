@@ -148,6 +148,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       return;
     }
     ref.read(hapticsServiceProvider).tick();
+    _pendingSubmit = false;
     setState(() {
       _digits.last = 0;
       _digits.removeLast();
@@ -160,6 +161,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       return;
     }
     ref.read(hapticsServiceProvider).tick();
+    _pendingSubmit = false;
     setState(() {
       _scrub();
       _filled = 0;

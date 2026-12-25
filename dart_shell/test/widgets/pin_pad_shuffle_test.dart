@@ -298,6 +298,27 @@ void main() {
       },
     );
 
+    testWidgets('a digit taken back is not sent as a short PIN', (
+      tester,
+    ) async {
+      for (final shuffled in [true, false]) {
+        final phone = await pad(
+          tester,
+          shuffled: shuffled,
+          promptAtOnce: false,
+        );
+        await phone.tapAll(usual);
+        await tester.tap(find.byIcon(Icons.backspace_outlined));
+        await tester.pump();
+        phone.authentication.prompt();
+        await phone.settle();
+        expect(phone.authentication.sent, isEmpty);
+        await phone.tap(0);
+        expect(phone.authentication.sent, ['1234567890']);
+        await phone.close();
+      }
+    });
+
     testWidgets('has a new order each time the pad comes up', (tester) async {
       final phone = await pad(tester);
       var order = phone.digits;
