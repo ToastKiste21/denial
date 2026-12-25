@@ -60,6 +60,24 @@ abstract final class MobileQuickTileIds {
     darkMode,
     screenshot,
   };
+
+  /// What a tile belongs to. An update puts it with these in an order the
+  /// user has saved, rather than at the end of it.
+  static const Map<String, Set<String>> companions = <String, Set<String>>{
+    nfc: <String>{wifi, bluetooth},
+  };
+
+  /// Tiles of more than one cell of the grid.
+  static const Set<String> large = <String>{
+    wifi,
+    bluetooth,
+    brightness,
+    volume,
+    mobileData,
+    desktopMode,
+    media,
+    saturation,
+  };
 }
 
 /// Grid footprint of a quick-settings tile in the 4-column mobile shade.
@@ -135,9 +153,9 @@ class MobileQuickTileLayout {
   /// Without a saved layout, available tiles outside [defaultHiddenIds] are
   /// shown in [availableIds] order and those in [defaultHiddenIds] start in
   /// [hidden]. With one, unknown tiles (such as newly installed plugin tiles)
-  /// are appended to [visible] unless listed in [defaultHiddenIds], and tiles
-  /// absent from [availableIds] (removed plugins or unsupported hardware) are
-  /// omitted.
+  /// are appended to [visible] unless listed in [defaultHiddenIds] or placed
+  /// by their [MobileQuickTileIds.companions], and tiles absent from
+  /// [availableIds] (removed plugins or unsupported hardware) are omitted.
   static MobileQuickTileLayout resolve({
     required MobileQuickTileLayout? saved,
     required List<String> availableIds,
@@ -180,7 +198,7 @@ class MobileQuickTileLayout {
         if (defaultHiddenIds.contains(id)) {
           hidden.add(id);
         } else {
-          visible.add(id);
+          visible.insert(_joinIndex(id, visible), id);
         }
       }
     }
@@ -188,6 +206,21 @@ class MobileQuickTileLayout {
       visible: List<String>.unmodifiable(visible),
       hidden: List<String>.unmodifiable(hidden),
     );
+  }
+
+  /// Where a new tile joins the saved order: first of the small tiles that
+  /// follow its companions, as one between large tiles leaves gaps in the
+  /// grid. At the end without them.
+  static int _joinIndex(String id, List<String> visible) {
+    final companions = MobileQuickTileIds.companions[id];
+    if (companions == null) return visible.length;
+    final last = visible.lastIndexWhere(companions.contains);
+    if (last < 0) return visible.length;
+    final small = visible.indexWhere(
+      (other) => !MobileQuickTileIds.large.contains(other),
+      last,
+    );
+    return small < 0 ? visible.length : small;
   }
 
   /// Builds the layout to persist when saving an edit session.

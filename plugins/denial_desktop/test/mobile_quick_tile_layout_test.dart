@@ -171,6 +171,83 @@ void main() {
       },
     );
 
+    test('NFC joins a saved order near Wi-Fi and Bluetooth, without a gap', () {
+      const spans = <String, QuickTileSpan>{
+        MobileQuickTileIds.media: QuickTileSpan.large,
+        MobileQuickTileIds.brightness: QuickTileSpan.tall,
+        MobileQuickTileIds.volume: QuickTileSpan.tall,
+        MobileQuickTileIds.saturation: QuickTileSpan.tall,
+      };
+      QuickTileSpan span(String id) =>
+          spans[id] ??
+          (MobileQuickTileIds.large.contains(id)
+              ? QuickTileSpan.wide
+              : QuickTileSpan.square);
+      const large = <String>[
+        MobileQuickTileIds.wifi,
+        MobileQuickTileIds.bluetooth,
+        MobileQuickTileIds.mobileData,
+        MobileQuickTileIds.desktopMode,
+        MobileQuickTileIds.media,
+        MobileQuickTileIds.brightness,
+        MobileQuickTileIds.volume,
+      ];
+      const small = <String>[
+        MobileQuickTileIds.dnd,
+        MobileQuickTileIds.autoRotate,
+        MobileQuickTileIds.screenRecording,
+        MobileQuickTileIds.airplaneMode,
+        MobileQuickTileIds.flashlight,
+        MobileQuickTileIds.nightLight,
+      ];
+      List<String> visible(List<String> saved, [List<String> off = const []]) =>
+          MobileQuickTileLayout.resolve(
+            saved: MobileQuickTileLayout(visible: saved, hidden: off),
+            availableIds: <String>[
+              ...large,
+              ...small,
+              MobileQuickTileIds.autoBrightness,
+              MobileQuickTileIds.nfc,
+            ],
+            defaultHiddenIds: MobileQuickTileIds.defaultHidden,
+          ).visible;
+
+      final joined = visible(<String>[...large, ...small]);
+      expect(joined, <String>[
+        ...large,
+        MobileQuickTileIds.nfc,
+        ...small,
+        MobileQuickTileIds.autoBrightness,
+      ]);
+      // Six full rows of four.
+      final packed = packQuickTileGrid([
+        for (final id in joined) QuickTileGridEntry(id: id, span: span(id)),
+      ], geometry);
+      expect(packed.totalHeight, geometry.row * 6 - geometry.gutter);
+      final last = packed.tiles.last;
+      expect((last.row, last.column), (5, 3));
+
+      // Its place in a saved order is its place, and hidden stays hidden.
+      expect(visible(<String>[...joined.reversed]), joined.reversed);
+      expect(
+        visible(large, <String>[...small, MobileQuickTileIds.nfc]),
+        <String>[...large, MobileQuickTileIds.autoBrightness],
+      );
+      // Without a small tile, or without both companions, it comes last.
+      expect(visible(large, small), <String>[
+        ...large,
+        MobileQuickTileIds.nfc,
+        MobileQuickTileIds.autoBrightness,
+      ]);
+      expect(
+        visible(
+          const <String>[MobileQuickTileIds.dnd, MobileQuickTileIds.nightLight],
+          <String>[...large, ...small.sublist(1, 5)],
+        ).last,
+        MobileQuickTileIds.nfc,
+      );
+    });
+
     test('resolve appends newly installed plugin tiles to visible and skips removed plugins', () {
       const saved = MobileQuickTileLayout(
         visible: <String>[
