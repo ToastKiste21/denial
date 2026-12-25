@@ -14,6 +14,9 @@
 //! the defaults again, and a default that changes reaches everyone who never
 //! changed it. A key the defaults set can be changed in the user's file but
 //! not removed.
+//!
+//! One default follows another setting: the word suggestion languages come
+//! from the language Denial speaks (`SuggestionLanguages`).
 
 use std::path::{Path, PathBuf};
 
@@ -92,12 +95,44 @@ impl SystemDefaults {
     }
 }
 
+/// What the keyboard's word suggestions start with: the language Denial
+/// speaks when its word list is installed, then English, which is built in.
+#[derive(Clone, Debug, Default)]
+pub(super) struct SuggestionLanguages {
+    /// The language of the session's locale (`de`).
+    pub(super) system: Option<String>,
+    /// The languages with an installed word list.
+    pub(super) word_lists: Vec<String>,
+}
+
+impl SuggestionLanguages {
+    /// For a `localization.locale` of the settings document.
+    fn for_locale(&self, locale: Option<&str>) -> Vec<String> {
+        const ENGLISH: &str = "en";
+        let spoken = match locale {
+            Some("english") => Some(ENGLISH),
+            Some("german") => Some("de"),
+            Some("simplifiedChinese") => Some("zh"),
+            _ => self.system.as_deref(),
+        };
+        spoken
+            .filter(|spoken| {
+                *spoken != ENGLISH && self.word_lists.iter().any(|known| known == spoken)
+            })
+            .into_iter()
+            .chain([ENGLISH])
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
 /// Every layer of defaults, and them layered into one `base`.
 #[derive(Clone, Debug)]
 pub(super) struct DefaultLayers {
     shell: Option<Map<String, Value>>,
     native: Map<String, Value>,
     system: Option<SystemDefaults>,
+    suggestions: SuggestionLanguages,
     base: Map<String, Value>,
 }
 
@@ -107,6 +142,7 @@ impl DefaultLayers {
         shell: Option<Map<String, Value>>,
         mut native: Map<String, Value>,
         system: Option<SystemDefaults>,
+        suggestions: SuggestionLanguages,
     ) -> Self {
         native.remove("version");
         native.remove("revision");
@@ -114,6 +150,7 @@ impl DefaultLayers {
             shell,
             native,
             system,
+            suggestions,
             base: Map::new(),
         };
         layers.base = layers.layered_base();
@@ -131,6 +168,56 @@ impl DefaultLayers {
         base
     }
 
+    /// The defaults under `document`: `base`, with the word suggestion
+    /// languages for the language `document` has Denial speak. System
+    /// defaults that name them stand.
+    fn base_under(&self, document: &Map<String, Value>) -> Map<String, Value> {
+        let mut base = self.base.clone();
+        if self
+            .system
+            .as_ref()
+            .is_some_and(|system| suggestion_languages(&system.complete).is_some())
+        {
+            return base;
+        }
+        let locale = |document: &Map<String, Value>| {
+            document
+                .get("localization")?
+                .get("locale")?
+                .as_str()
+                .map(str::to_owned)
+        };
+        let locale = locale(document).or_else(|| locale(&base));
+        let languages = self.suggestions.for_locale(locale.as_deref());
+        if let Value::Object(keyboard) = base
+            .entry("osk")
+            .or_insert_with(|| Value::Object(Map::new()))
+        {
+            keyboard.insert("predictionLanguages".to_owned(), Value::from(languages));
+        }
+        base
+    }
+
+    /// Takes the word suggestion languages out of `incoming` when they are
+    /// the default under `current`, the document it was made from: whoever
+    /// changes Denial's language sends them along, and they are no choice of
+    /// the user's to keep.
+    pub(super) fn follow_language(
+        &self,
+        current: &Map<String, Value>,
+        incoming: &mut Map<String, Value>,
+    ) {
+        let default = self.base_under(current);
+        if let (Some(default), Some(sent)) = (
+            suggestion_languages(&default),
+            suggestion_languages(incoming),
+        ) && same(default, sent)
+            && let Some(keyboard) = incoming.get_mut("osk").and_then(Value::as_object_mut)
+        {
+            keyboard.remove("predictionLanguages");
+        }
+    }
+
     pub(super) fn shell(&self) -> Option<&Map<String, Value>> {
         self.shell.as_ref()
     }
@@ -140,16 +227,26 @@ impl DefaultLayers {
     }
 
     pub(super) fn with_shell(&self, shell: Map<String, Value>) -> Self {
-        Self::new(Some(shell), self.native.clone(), self.system.clone())
+        Self::new(
+            Some(shell),
+            self.native.clone(),
+            self.system.clone(),
+            self.suggestions.clone(),
+        )
     }
 
     pub(super) fn with_system(&self, system: Option<SystemDefaults>) -> Self {
-        Self::new(self.shell.clone(), self.native.clone(), system)
+        Self::new(
+            self.shell.clone(),
+            self.native.clone(),
+            system,
+            self.suggestions.clone(),
+        )
     }
 
     /// The defaults with `user` over them.
     pub(super) fn under(&self, user: &Map<String, Value>) -> Map<String, Value> {
-        let mut document = layered(&self.base, user);
+        let mut document = layered(&self.base_under(user), user);
         document
             .entry("version")
             .or_insert_with(|| Value::from(SETTINGS_SCHEMA_VERSION));
@@ -159,7 +256,7 @@ impl DefaultLayers {
     /// What the user's file holds for the effective `document`: what differs
     /// from the defaults, and always `version` and `revision`.
     pub(super) fn user_part(&self, document: &Map<String, Value>) -> Map<String, Value> {
-        let mut user = difference(document, &self.base);
+        let mut user = difference(document, &self.base_under(document));
         for key in ["version", "revision"] {
             if let Some(value) = document.get(key) {
                 user.insert(key.to_owned(), value.clone());
@@ -167,6 +264,10 @@ impl DefaultLayers {
         }
         user
     }
+}
+
+fn suggestion_languages(document: &Map<String, Value>) -> Option<&Value> {
+    document.get("osk")?.get("predictionLanguages")
 }
 
 /// What the shell declares as its own defaults, without what the session

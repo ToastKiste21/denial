@@ -1057,6 +1057,12 @@ fn project_from_bundle(
     })
 }
 
+/// The language this session's environment names, as the shell starts in it.
+pub(super) fn session_language() -> Option<String> {
+    locale_from_environment(|name| std::env::var(name).ok())
+        .map(|locale| locale.language_code().to_string_lossy().into_owned())
+}
+
 fn locale_from_environment(read: impl FnMut(&str) -> Option<String>) -> Option<EngineLocale> {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .into_iter()

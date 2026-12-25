@@ -1574,6 +1574,137 @@ fn prediction_languages_default_normalize_and_validate() {
     }
 }
 
+/// A session with German word lists beside the built-in English, in
+/// `system`'s language.
+fn suggestion_paths(temporary: &TemporaryDirectory, system: Option<&str>) -> StorePaths {
+    StorePaths {
+        suggestions: SuggestionLanguages {
+            system: system.map(str::to_owned),
+            word_lists: ["de", "en", "fr"].map(str::to_owned).to_vec(),
+        },
+        ..store_paths(temporary)
+    }
+}
+
+/// Writes the whole document back with `change` made, as the shell and
+/// Settings do.
+fn rewrite(manager: &mut SettingsManager, change: impl FnOnce(&mut Value)) {
+    let mut whole = effective(manager);
+    whole
+        .as_object_mut()
+        .unwrap()
+        .remove("rotationLockSupported");
+    change(&mut whole);
+    let prepared = manager
+        .prepare_shell_update(manager.revision(), &whole.to_string())
+        .unwrap();
+    manager.commit(prepared).unwrap();
+}
+
+#[test]
+fn suggestions_start_in_the_language_denial_speaks_and_english() {
+    for (system, expected) in [
+        (Some("de"), vec!["de", "en"]),
+        (Some("fr"), vec!["fr", "en"]),
+        (Some("en"), vec!["en"]),
+        // No word list for it, or no language named.
+        (Some("sv"), vec!["en"]),
+        (None, vec!["en"]),
+    ] {
+        let temporary = TemporaryDirectory::new("settings-suggestions-system");
+        let mut manager =
+            SettingsManager::load_paths(suggestion_paths(&temporary, system)).unwrap();
+        assert_eq!(manager.prediction_languages(), expected, "{system:?}");
+        // The shell reads them from the document, and its own default for
+        // them gives way.
+        assert_eq!(
+            effective(&manager)["osk"]["predictionLanguages"],
+            serde_json::json!(expected)
+        );
+        rewrite(&mut manager, |document| {
+            document["osk"]["keyPopup"] = serde_json::json!(false);
+            document["shellDefaults"] =
+                serde_json::json!({"osk": {"predictionLanguages": ["en"], "keyPopup": true}});
+        });
+        assert_eq!(manager.prediction_languages(), expected, "{system:?}");
+        assert_eq!(
+            on_disk(&manager)["osk"],
+            serde_json::json!({"keyPopup": false})
+        );
+    }
+}
+
+#[test]
+fn suggestions_follow_the_language_until_the_user_picks_some() {
+    let temporary = TemporaryDirectory::new("settings-suggestions-follow");
+    let mut manager =
+        SettingsManager::load_paths(suggestion_paths(&temporary, Some("en"))).unwrap();
+    assert_eq!(manager.prediction_languages(), ["en"]);
+
+    // The language changes with the old suggestion languages sent along.
+    let speak = |manager: &mut SettingsManager, locale: &str| {
+        rewrite(manager, |document| {
+            document["localization"]["locale"] = serde_json::json!(locale);
+        });
+    };
+    speak(&mut manager, "german");
+    assert_eq!(manager.prediction_languages(), ["de", "en"]);
+    assert!(on_disk(&manager).get("osk").is_none());
+    let paths = suggestion_paths(&temporary, Some("en"));
+    assert_eq!(
+        SettingsManager::load_paths(paths)
+            .unwrap()
+            .prediction_languages(),
+        ["de", "en"]
+    );
+    speak(&mut manager, "system");
+    assert_eq!(manager.prediction_languages(), ["en"]);
+
+    // A choice stays, English alone and none at all included.
+    speak(&mut manager, "german");
+    for choice in [vec!["en"], vec!["fr", "de"], vec![]] {
+        rewrite(&mut manager, |document| {
+            document["osk"]["predictionLanguages"] = serde_json::json!(choice);
+        });
+        assert_eq!(manager.prediction_languages(), choice);
+        assert_eq!(
+            on_disk(&manager)["osk"],
+            serde_json::json!({"predictionLanguages": choice})
+        );
+    }
+    speak(&mut manager, "english");
+    assert!(manager.prediction_languages().is_empty());
+
+    // Left out, they follow again: what "Reset language preferences" does.
+    speak(&mut manager, "german");
+    rewrite(&mut manager, |document| {
+        document["osk"]
+            .as_object_mut()
+            .unwrap()
+            .remove("predictionLanguages");
+    });
+    assert_eq!(manager.prediction_languages(), ["de", "en"]);
+    assert!(on_disk(&manager).get("osk").is_none());
+}
+
+#[test]
+fn system_defaults_that_name_suggestion_languages_stand() {
+    let temporary = TemporaryDirectory::new("settings-suggestions-defaults");
+    let defaults = temporary.0.join("xdg/denial/settings.json");
+    fs::create_dir_all(defaults.parent().unwrap()).unwrap();
+    fs::write(
+        &defaults,
+        serde_json::json!({"osk": {"predictionLanguages": ["fr"]}}).to_string(),
+    )
+    .unwrap();
+    let manager = SettingsManager::load_paths(StorePaths {
+        defaults_candidates: vec![defaults],
+        ..suggestion_paths(&temporary, Some("de"))
+    })
+    .unwrap();
+    assert_eq!(manager.prediction_languages(), ["fr"]);
+}
+
 fn defaults_manager(
     temporary: &TemporaryDirectory,
     defaults: Value,
@@ -1597,6 +1728,7 @@ fn defaults_manager(
                 .0
                 .join("state/denial/shell-settings-defaults.json"),
         ),
+        suggestions: SuggestionLanguages::default(),
     })
     .unwrap();
     (manager, defaults_path)
@@ -1801,6 +1933,7 @@ fn store_paths(temporary: &TemporaryDirectory) -> StorePaths {
                 .0
                 .join("state/denial/shell-settings-defaults.json"),
         ),
+        suggestions: SuggestionLanguages::default(),
     }
 }
 
