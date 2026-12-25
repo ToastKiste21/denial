@@ -263,6 +263,10 @@ final class BridgeDisplaysClient {
     return result['ready'] == true;
   }
 
+  /// Where each output does color, and night light.
+  Future<Map<String, Object?>> readColorOutputs() =>
+      _context.control.request('color.outputs.get');
+
   Stream<DisplayLayout> get displayLayouts => _displayLayouts.stream;
 
   void completeLayout(int requestId, wire.DisplayLayout payload) {

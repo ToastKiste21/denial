@@ -82,6 +82,7 @@ export 'src/state/hotspot.dart'
 export 'src/state/nfc.dart' show NfcController, NfcState, nfcProvider;
 export 'src/state/lock_frame.dart'
     show LockFrameRequest, lockFrameRequestProvider;
+export 'src/state/night_light.dart' show nightLightAvailableProvider;
 export 'src/state/network_connectivity.dart'
     show
         NetworkConnectivityController,

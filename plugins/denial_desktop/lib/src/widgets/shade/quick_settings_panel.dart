@@ -1064,6 +1064,8 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
     final hotspotSupported = ref.watch(
       hotspotProvider.select((state) => state.snapshot.supported),
     );
+    final nightLightAvailable =
+        ref.watch(nightLightAvailableProvider).value ?? true;
     final triggersSupported = ref.watch(phoneTriggersAvailableProvider);
     // The shoulder triggers touch in the app in front: its spots are
     // placed over it.
@@ -1195,13 +1197,15 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         ),
       );
     }
-    addItem(
-      const QuickSettingsGridItem(
-        id: MobileQuickTileIds.nightLight,
-        span: QuickTileSpan.square,
-        child: _NightLightQuickTile(),
-      ),
-    );
+    if (nightLightAvailable) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.nightLight,
+          span: QuickTileSpan.square,
+          child: _NightLightQuickTile(),
+        ),
+      );
+    }
     if (lightSensor) {
       addItem(
         const QuickSettingsGridItem(

@@ -366,6 +366,8 @@ class DenialBridge {
       _displays.setColorBase(appId: appId, path: path);
 
   Future<bool> prepareColorTuning() => _displays.prepareColorTuning();
+  Future<Map<String, Object?>> readColorOutputs() =>
+      _displays.readColorOutputs();
 
   Future<DisplayLayout?> configureSystemBar({
     required SystemBarSide side,
