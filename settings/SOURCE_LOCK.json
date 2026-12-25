@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "denial_apps": {
-    "repository": "https://github.com/denialwm/denial-apps.git",
-    "branch": "main",
-    "revision": "8ddbc4a2837b63fd9d6f862a7705cdcc6db5cc54"
+    "repository": "https://github.com/ToastKiste21/denial-apps.git",
+    "branch": "opal/settings-combined-r278",
+    "revision": "304671ae14633b4b71a101c2b530d06163f3af50"
   },
   "gpui": {
     "repository": "https://github.com/denialwm/gpui.git",
