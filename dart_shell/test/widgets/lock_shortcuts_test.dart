@@ -25,7 +25,37 @@ class _Torch extends FlashlightController {
   void toggle() => state = state.copyWith(on: !state.on);
 }
 
+class _Launcher implements AppLauncher {
+  final started = <String>[];
+
+  @override
+  Future<bool> launch(DesktopApp app, {int? launchRequestId}) async {
+    started.add(app.id);
+    return true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Apps implements DesktopAppsRepository {
+  _Apps({required this.lockedCamera});
+
+  /// The camera has a mode for the lock screen.
+  final bool lockedCamera;
+
+  @override
+  Future<DesktopApp?> loadUnlistedApplication(String desktopEntry) async =>
+      lockedCamera && desktopEntry == 'org.denialwm.Camera.Locked'
+      ? const DesktopApp(
+          id: 'org.denialwm.Camera.Locked.desktop',
+          name: 'Camera',
+          exec: 'camera --locked',
+          desktopPath: '/apps/org.denialwm.Camera.Locked.desktop',
+          categories: <String>[],
+        )
+      : null;
+
   @override
   Future<DesktopApp?> loadApplication(String desktopEntry) async =>
       desktopEntry == 'org.denialwm.Camera.desktop'
@@ -52,6 +82,7 @@ void main() {
     ShellLockScreenSettings lockScreen = const ShellLockScreenSettings(),
     bool torch = true,
     bool finger = false,
+    _Launcher? lockedCamera,
   }) async {
     final phone = PinPadPhone(
       tester,
@@ -60,7 +91,11 @@ void main() {
       finger: finger,
       more: [
         flashlightProvider.overrideWith(() => _Torch(torch)),
-        desktopAppsRepositoryProvider.overrideWithValue(_Apps()),
+        desktopAppsRepositoryProvider.overrideWithValue(
+          _Apps(lockedCamera: lockedCamera != null),
+        ),
+        if (lockedCamera != null)
+          appLauncherProvider.overrideWithValue(lockedCamera),
       ],
     );
     await phone.start();
@@ -147,6 +182,25 @@ void main() {
     await tester.pump(const Duration(seconds: 11));
     expect(find.text(words.lockEnterPin), findsOneWidget);
     expect(wanted(it), camera);
+    await it.close();
+  });
+
+  testWidgets('a camera made for it opens over the lock screen', (
+    tester,
+  ) async {
+    final launcher = _Launcher();
+    final it = await phone(tester, lockedCamera: launcher);
+    await tester.tap(right);
+    await it.settle();
+    expect(launcher.started, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.longPress(right);
+    await it.settle();
+    expect(launcher.started, ['org.denialwm.Camera.Locked.desktop']);
+    // Nothing waits for the phone to unlock, and it stays locked.
+    expect(wanted(it), isNull);
+    expect(find.text(words.lockEnterPin), findsNothing);
+    expect(it.authentication.state.locked, isTrue);
     await it.close();
   });
 

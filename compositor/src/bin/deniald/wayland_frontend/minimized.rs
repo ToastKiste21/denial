@@ -136,7 +136,8 @@ pub(super) struct MinimizedWindows {
     kept_textures: Vec<u64>,
     /// The lock screen covers every window.
     covered: bool,
-    /// The calls app's window shown over the lock screen, by root surface.
+    /// The calls app's, the clock's or the lock screen camera's window shown
+    /// over the lock screen, by root surface.
     over_lock: Option<ObjectId>,
 }
 
@@ -369,21 +370,24 @@ impl WaylandFrontend {
             })
     }
 
+    /// A window of `app_id`.
+    pub(super) fn window_of_app(&self, app_id: &str) -> Option<Window> {
+        self.space
+            .elements()
+            .find(|window| {
+                ManagedWindow::new(window)
+                    .and_then(|managed| managed.identity())
+                    .is_some_and(|identity| identity.app_id() == app_id)
+            })
+            .cloned()
+    }
+
     /// Shows the window of `app_id` over the lock screen and lets it run, or
     /// none with `None`. Returns the window when it newly shows there.
     pub(crate) fn set_over_lock_app(&mut self, app_id: Option<&str>) -> Option<Window> {
         let window = app_id
             .filter(|_| self.mobile_shell && self.minimized_windows.covered)
-            .and_then(|app_id| {
-                self.space
-                    .elements()
-                    .find(|window| {
-                        ManagedWindow::new(window)
-                            .and_then(|managed| managed.identity())
-                            .is_some_and(|identity| identity.app_id() == app_id)
-                    })
-                    .cloned()
-            });
+            .and_then(|app_id| self.window_of_app(app_id));
         let root = window
             .as_ref()
             .and_then(|window| self.window_root_surface(window))

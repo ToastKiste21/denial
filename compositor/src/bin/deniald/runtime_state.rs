@@ -150,6 +150,8 @@ pub(super) struct RuntimeState {
     /// The PIN unlocked the encrypted home that was locked when Denial
     /// started: its files are read at the next Flutter event batch.
     pub(super) home_unlock_pending: bool,
+    /// The camera started from the lock screen.
+    pub(super) locked_camera: LockedCamera,
     pub(super) window_events: WindowEventState,
     pub(super) pending_shell_actions: VecDeque<PendingShellAction>,
     pub(super) plugin_actions: plugin_actions::ActionCatalog,
@@ -338,7 +340,7 @@ impl RuntimeState {
 
     /// The app whose window shows over the lock screen: the calls app while one
     /// of its calls stands, otherwise the clock app while one of its ringing
-    /// alarms stands.
+    /// alarms stands, then the camera started from the lock screen.
     pub(super) fn over_lock_app(&self) -> Option<String> {
         if !self.secure_session_locked() {
             return None;
@@ -353,10 +355,15 @@ impl RuntimeState {
             return Some(calls_app.to_owned());
         }
         let clock_app = frontend.settings.clock_app();
-        self.alarm_notifications
+        if self
+            .alarm_notifications
             .values()
             .any(|app| app == clock_app)
-            .then(|| clock_app.to_owned())
+        {
+            return Some(clock_app.to_owned());
+        }
+        (self.locked_camera == LockedCamera::Open)
+            .then(|| flutter_runtime::system_command::LOCKED_CAMERA_APP.to_owned())
     }
 
     /// Whether a call of the calls app goes on, past its ringing, on a phone.
@@ -657,6 +664,29 @@ impl RuntimeState {
     }
 }
 
+/// The camera started from the phone's lock screen, whose window shows over
+/// it.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(super) enum LockedCamera {
+    #[default]
+    None,
+    /// Its window shows once it is there.
+    Open,
+    /// The phone unlocked or went dark: its window closes, also one that is
+    /// only just coming.
+    Closing,
+}
+
+impl LockedCamera {
+    /// Where it stands with the session `locked` and the panel `dark`.
+    pub(super) fn follow(self, locked: bool, dark: bool) -> Self {
+        match self {
+            Self::Open if !locked || dark => Self::Closing,
+            other => other,
+        }
+    }
+}
+
 /// A call's notification, and the desktop entry it names.
 pub(super) struct CallNotification {
     pub(super) app: String,
@@ -690,6 +720,17 @@ impl RuntimeState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_locked_camera_closes_when_the_phone_unlocks_or_goes_dark() {
+        use LockedCamera::{Closing, None, Open};
+        assert_eq!(Open.follow(true, false), Open);
+        assert_eq!(Open.follow(false, false), Closing);
+        assert_eq!(Open.follow(true, true), Closing);
+        // It stays closing until its window has come and gone.
+        assert_eq!(Closing.follow(true, false), Closing);
+        assert_eq!(None.follow(false, true), None);
+    }
 
     #[test]
     fn replacement_rehydration_waits_for_the_first_input_layout() {

@@ -188,9 +188,12 @@ impl FlutterRuntime {
                 Err(error) => warn!(%error, "rejected Denial wire message from Flutter"),
             }
         } else if message.channel.as_bytes() == system_command::CHANNEL.to_bytes() {
-            if self.authentication.security_gate_locked() {
-                warn!("rejected Denial system command while the session is locked");
-            } else if let Err(error) = self.system_commands.handle(&message.data) {
+            let result = if self.authentication.security_gate_locked() {
+                self.system_commands.handle_locked(&message.data)
+            } else {
+                self.system_commands.handle(&message.data)
+            };
+            if let Err(error) = result {
                 warn!(%error, "rejected Denial system command from Flutter");
             }
         } else if message.channel.as_bytes() == AUDIO_CHANNEL.to_bytes() {

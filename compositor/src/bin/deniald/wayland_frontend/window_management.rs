@@ -1434,10 +1434,31 @@ fn restore_minimized_window_for_move(state: &mut RuntimeState, window_id: u64) {
         .push(PendingWindowEvent::Action(window_id, WindowAction::Restore));
 }
 
+/// Closes the lock screen's camera once the phone unlocks or goes dark.
+fn close_locked_camera(state: &mut RuntimeState) {
+    use crate::runtime_state::LockedCamera;
+    if state.locked_camera == LockedCamera::None {
+        return;
+    }
+    state.locked_camera = state.locked_camera.follow(
+        state.secure_session_locked(),
+        super::input::phone_panel_dark(state),
+    );
+    if state.locked_camera == LockedCamera::Closing
+        && let Some(window) = state.wayland.as_ref().and_then(|frontend| {
+            frontend.window_of_app(crate::flutter_runtime::system_command::LOCKED_CAMERA_APP)
+        })
+        && close_window(&window)
+    {
+        state.locked_camera = LockedCamera::None;
+    }
+}
+
 /// Shows the calls app's window over the phone's lock screen while one of
 /// its calls stands: restored, running, and the screen woken when it first
 /// shows there.
 pub(crate) fn synchronize_over_lock_window(state: &mut RuntimeState) {
+    close_locked_camera(state);
     let app_id = state.over_lock_app();
     let Some(frontend) = state.wayland.as_mut() else {
         return;

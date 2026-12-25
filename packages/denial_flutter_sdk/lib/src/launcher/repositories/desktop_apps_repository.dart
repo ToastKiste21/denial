@@ -155,7 +155,18 @@ class DesktopAppsRepository {
 
   /// The application a desktop file ID names, such as a notification's
   /// `desktop-entry` hint; the `.desktop` suffix is optional.
-  Future<DesktopApp?> loadApplication(String desktopEntry) async {
+  Future<DesktopApp?> loadApplication(String desktopEntry) =>
+      _loadEntry(desktopEntry, unlisted: false);
+
+  /// As [loadApplication], also for an entry that asks launchers to leave it
+  /// out (`NoDisplay`), such as another mode of an app.
+  Future<DesktopApp?> loadUnlistedApplication(String desktopEntry) =>
+      _loadEntry(desktopEntry, unlisted: true);
+
+  Future<DesktopApp?> _loadEntry(
+    String desktopEntry, {
+    required bool unlisted,
+  }) async {
     final entry = desktopEntry.trim();
     if (entry.isEmpty ||
         entry.contains('/') ||
@@ -174,6 +185,7 @@ class DesktopAppsRepository {
             file,
             <String, String?>{},
             _IconSearchPlan(_paths),
+            unlisted: unlisted,
           );
         }
       } on FileSystemException {
@@ -189,15 +201,17 @@ class DesktopAppsRepository {
     String id,
     File file,
     Map<String, String?> iconCache,
-    _IconSearchPlan iconSearchPlan,
-  ) async {
+    _IconSearchPlan iconSearchPlan, {
+    bool unlisted = false,
+  }) async {
     final lines = await file.readAsLines();
     final fields = _parseDesktopEntryLines(lines);
 
     if ((fields['Type'] ?? 'Application') != 'Application') {
       return null;
     }
-    if (_desktopBool(fields['Hidden']) || _desktopBool(fields['NoDisplay'])) {
+    if (_desktopBool(fields['Hidden']) ||
+        (!unlisted && _desktopBool(fields['NoDisplay']))) {
       return null;
     }
     if (_desktopBool(fields['Terminal'])) {

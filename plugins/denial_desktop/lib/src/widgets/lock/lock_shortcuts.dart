@@ -7,6 +7,14 @@ final _lockShortcutAppProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(desktopAppsRepositoryProvider).loadApplication(id),
     );
 
+/// The camera made to run over the lock screen, or null without one: an older
+/// camera opens after unlocking, as other apps do.
+final _lockedCameraProvider = FutureProvider.autoDispose<DesktopApp?>(
+  (ref) => ref
+      .watch(desktopAppsRepositoryProvider)
+      .loadUnlistedApplication(lockedCameraApp),
+);
+
 /// How far a corner's shortcut sits from the sides and the bottom.
 const double _lockShortcutInset = 24.0;
 const double _lockShortcutSize = 56.0;
@@ -18,7 +26,8 @@ double _lockShortcutBottom(BuildContext context) =>
     math.max(_lockShortcutInset, MediaQuery.paddingOf(context).bottom + 18.0);
 
 /// One lower corner of the phone's lock screen: the flashlight, which works
-/// while locked, or an app, which opens once the phone is unlocked. It takes
+/// while locked, as the camera does, or an app, which opens once the phone is
+/// unlocked. It takes
 /// a hold, so nothing in a pocket sets it off; a tap says so.
 class _LockShortcut extends ConsumerWidget {
   const _LockShortcut({
@@ -56,9 +65,14 @@ class _LockShortcut extends ConsumerWidget {
     }
     final app = ref.watch(_lockShortcutAppProvider(shortcut)).value;
     if (app == null) return const SizedBox.shrink();
+    final overLock = app.id == cameraDesktopEntry
+        ? ref.watch(_lockedCameraProvider).value
+        : null;
     return _LockShortcutButton(
       label: app.name,
-      onHold: () => onOpen(app),
+      onHold: overLock == null
+          ? () => onOpen(app)
+          : () => unawaited(ref.read(appLauncherProvider).launch(overLock)),
       onTap: hint,
       child: SizedBox.square(
         dimension: 34,

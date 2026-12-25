@@ -112,6 +112,12 @@ enum Request {
     Restart,
 }
 
+/// The desktop file of the one app the shell may start while the session is
+/// locked, and the app id of its window: the camera, in a mode that shows no
+/// photo taken before.
+pub(crate) const LOCKED_CAMERA_DESKTOP_FILE: &str = "org.denialwm.Camera.Locked.desktop";
+pub(crate) const LOCKED_CAMERA_APP: &str = "org.denialwm.Camera.Locked";
+
 #[derive(Debug, Eq, PartialEq)]
 pub(crate) struct PendingApplicationLaunch {
     arguments: Vec<String>,
@@ -280,6 +286,7 @@ pub struct SystemCommandHandler {
     x11_display: Option<OsString>,
     output_control_socket: Option<OsString>,
     pending_application_launches: VecDeque<PendingApplicationLaunch>,
+    locked_camera_launch: Option<PendingApplicationLaunch>,
     logout_requested: bool,
     restart_requested: bool,
     screenshot_requested: Option<ScreenshotRequest>,
@@ -297,6 +304,7 @@ impl SystemCommandHandler {
             x11_display,
             output_control_socket,
             pending_application_launches: VecDeque::new(),
+            locked_camera_launch: None,
             logout_requested: false,
             restart_requested: false,
             screenshot_requested: None,
@@ -350,6 +358,31 @@ impl SystemCommandHandler {
             }
         }
         Ok(())
+    }
+
+    /// Takes a command while the session is locked: only the start of the
+    /// camera made for it.
+    pub fn handle_locked(&mut self, packet: &[u8]) -> Result<(), DispatchError> {
+        match decode(packet)? {
+            Request::LaunchApplication {
+                arguments,
+                desktop_file_id: Some(id),
+                ..
+            } if id == LOCKED_CAMERA_DESKTOP_FILE => {
+                self.locked_camera_launch = Some(PendingApplicationLaunch {
+                    arguments,
+                    desktop_file_id: Some(id),
+                    launch_request_id: None,
+                });
+            }
+            _ => warn!("rejected Denial system command while the session is locked"),
+        }
+        Ok(())
+    }
+
+    /// The camera asked for while the session was locked.
+    pub(super) fn take_locked_camera_launch(&mut self) -> Option<PendingApplicationLaunch> {
+        self.locked_camera_launch.take()
     }
 
     pub fn take_logout_requested(&mut self) -> bool {
@@ -822,6 +855,48 @@ fn launch_application(
         io::ErrorKind::BrokenPipe,
         "child reaper stopped unexpectedly after restart",
     )))
+}
+
+#[cfg(test)]
+mod locked_tests {
+    use super::*;
+
+    fn packet(command: u8, arguments: &[&str]) -> Vec<u8> {
+        let mut packet = vec![command];
+        packet.extend(0u64.to_le_bytes());
+        packet.extend((arguments.len() as u32).to_le_bytes());
+        for argument in arguments {
+            packet.extend((argument.len() as u32).to_le_bytes());
+            packet.extend(argument.as_bytes());
+        }
+        packet
+    }
+
+    #[test]
+    fn a_locked_session_starts_only_the_camera_made_for_it() {
+        let mut commands = SystemCommandHandler::new(None, None, None);
+        for refused in [
+            packet(LAUNCH_APPLICATION, &["camera", "--locked"]),
+            packet(
+                LAUNCH_DESKTOP_APPLICATION,
+                &["org.denialwm.Camera.desktop", "camera"],
+            ),
+            packet(TAKE_SCREENSHOT, &[]),
+        ] {
+            commands.handle_locked(&refused).unwrap();
+            assert_eq!(commands.take_locked_camera_launch(), None);
+            assert_eq!(commands.take_application_launch(), None);
+            assert_eq!(commands.screenshot_requested, None);
+        }
+        let camera = [LOCKED_CAMERA_DESKTOP_FILE, "camera", "--locked"];
+        commands
+            .handle_locked(&packet(LAUNCH_DESKTOP_APPLICATION, &camera))
+            .unwrap();
+        // It never comes out where an unlocked session starts apps.
+        assert_eq!(commands.take_application_launch(), None);
+        let launch = commands.take_locked_camera_launch().unwrap();
+        assert_eq!(launch.arguments, ["camera", "--locked"]);
+    }
 }
 
 #[cfg(test)]

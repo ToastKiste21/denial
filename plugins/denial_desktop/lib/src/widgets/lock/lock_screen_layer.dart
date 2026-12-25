@@ -71,6 +71,7 @@ import '../shade/status_glyphs.dart';
 import '../../features/mobile/mobile_wallpaper_client.dart';
 import '../../state/emergency_call.dart';
 import '../../state/mobile_power_menu_state.dart';
+import '../../state/over_lock_window.dart' show cameraDesktopEntry, lockedCameraApp;
 import '../../state/phone_desk.dart';
 import '../../state/pin_pad_order.dart';
 import '../../state/reference_shell_controller.dart';

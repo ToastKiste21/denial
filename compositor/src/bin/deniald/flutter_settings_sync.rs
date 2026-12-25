@@ -1,6 +1,7 @@
 //! Shell window state, persistent settings, shortcuts, bars, and output geometry.
 
 use super::*;
+use crate::runtime_state::LockedCamera;
 use serde_json::json;
 
 pub(super) fn synchronize_flutter_window_commands(
@@ -56,7 +57,17 @@ pub(super) fn synchronize_flutter_window_management(
         events.pending_shell_actions.clear();
         events.pending_shortcut_launches.clear();
         while runtime.take_application_launch().is_some() {}
+        if let Some(launch) = runtime.take_locked_camera_launch() {
+            // Only a phone has room for it over its lock screen.
+            if events.frontend().mobile_shell() {
+                match runtime.start_application(launch, None) {
+                    Ok(()) => events.locked_camera = LockedCamera::Open,
+                    Err(error) => warn!(%error, "could not launch the lock screen's camera"),
+                }
+            }
+        }
     } else {
+        runtime.take_locked_camera_launch();
         while let Some((generation, id, monitor)) = events.plugin_actions.pending.pop_front() {
             if generation == events.plugin_actions.generation && events.plugin_actions.contains(&id)
             {

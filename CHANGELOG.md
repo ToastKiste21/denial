@@ -118,7 +118,9 @@ boundaries may change before 1.0.
   which opens once the phone is unlocked (`lockScreen.leftShortcut` and
   `rightShortcut`: `flashlight`, a desktop entry, or empty for none). The
   flashlight and Camera are there from the start, and "Emergency call" moves
-  between them.
+  between them. A Camera that installs `org.denialwm.Camera.Locked.desktop`
+  opens over the lock screen without unlocking, in a mode that shows only the
+  photos it took itself; it closes when the phone unlocks or goes dark.
 
 ### Changed
 

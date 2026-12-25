@@ -9,12 +9,21 @@ import 'mobile_power_menu_state.dart';
 import 'reference_shell_controller.dart';
 import 'reference_shell_profile.dart';
 
-/// The calls or clock app's window, shown over the phone's lock screen.
+/// The window of the camera the lock screen starts, an app of its own that
+/// shows no photo taken before. Its desktop entry has the same name.
+const String lockedCameraApp = 'org.denialwm.Camera.Locked';
+
+/// The camera whose corner opens [lockedCameraApp] while the phone is locked.
+const String cameraDesktopEntry = 'org.denialwm.Camera.desktop';
+
+/// The calls or clock app's window, or the lock screen's camera, shown over
+/// the phone's lock screen.
 ///
 /// While the phone is locked and a call notification of the calls app stands,
 /// or a ringing alarm notification of the clock app stands (calls take
 /// priority), that app's window shows above the lock screen and takes its
-/// touches; the keyboard stays with the lock screen. Denial applies the same
+/// touches. Without either, the camera started from the lock screen shows
+/// there. The keyboard stays with the lock screen. Denial applies the same
 /// rule natively: it keeps the window running and routes touch to it only then.
 final overLockWindowProvider = Provider<DenialWindow?>((ref) {
   if (ref.watch(referenceShellProfileProvider) !=
@@ -49,10 +58,9 @@ final overLockWindowProvider = Provider<DenialWindow?>((ref) {
             notification.ringingAlarm && notification.desktopEntry == clockApp,
       );
       if (hasAlarm) return clockApp;
-      return null;
+      return lockedCameraApp;
     }),
   );
-  if (overAppId == null) return null;
   return ref.watch(
     referenceShellProvider.select((state) {
       for (final window in state.windows) {

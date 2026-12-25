@@ -206,6 +206,13 @@ impl FlutterRuntime {
         self.system_commands.take_application_launch()
     }
 
+    /// The camera the lock screen asked for.
+    pub fn take_locked_camera_launch(
+        &mut self,
+    ) -> Option<system_command::PendingApplicationLaunch> {
+        self.system_commands.take_locked_camera_launch()
+    }
+
     pub fn start_application(
         &mut self,
         launch: system_command::PendingApplicationLaunch,

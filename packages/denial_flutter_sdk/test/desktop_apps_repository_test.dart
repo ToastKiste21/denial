@@ -1209,6 +1209,28 @@ Icon=bad
       expect(single.iconPath, icon.path);
     });
 
+    test('an unlisted entry loads only when asked for', () async {
+      final env = _TestEnv.create();
+      env.writeDesktop(env.dataHome, 'mode.desktop', '''
+[Desktop Entry]
+Type=Application
+Name=Mode
+Exec=mode-bin
+NoDisplay=true
+''');
+      env.writeDesktop(env.dataHome, 'gone.desktop', '''
+[Desktop Entry]
+Type=Application
+Name=Gone
+Exec=gone-bin
+Hidden=true
+''');
+      expect(await env.repository.loadApplication('mode'), isNull);
+      final mode = await env.repository.loadUnlistedApplication('mode');
+      expect(mode?.name, 'Mode');
+      expect(await env.repository.loadUnlistedApplication('gone'), isNull);
+    });
+
     test(
       'actions are the [Desktop Action] groups Actions lists, in its order',
       () async {
