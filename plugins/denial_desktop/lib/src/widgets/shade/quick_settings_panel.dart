@@ -1055,6 +1055,7 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
       sceneDisplayLayoutProvider(ShellPart.of(context))
           .select((layout) => (layout?.outputs.length ?? 0) <= 1),
     );
+    final lightSensor = ref.watch(lightSensorPresentProvider).value ?? false;
     final triggersSupported = ref.watch(phoneTriggersAvailableProvider);
     // The shoulder triggers touch in the app in front: its spots are
     // placed over it.
@@ -1186,6 +1187,15 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         child: _NightLightQuickTile(),
       ),
     );
+    if (lightSensor) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.autoBrightness,
+          span: QuickTileSpan.square,
+          child: _AutoBrightnessQuickTile(),
+        ),
+      );
+    }
     addItem(
       const QuickSettingsGridItem(
         id: MobileQuickTileIds.airplaneMode,
@@ -1493,6 +1503,42 @@ class _NightLightQuickTile extends LiveGatedConsumerWidget {
   }
 }
 
+/// The switch the display dialog has too: the screen follows the light
+/// around it.
+class _AutoBrightnessQuickTile extends LiveGatedConsumerWidget {
+  const _AutoBrightnessQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final automatic = ref.watch(
+      shellSettingsProvider.select(
+        (settings) => settings.display.automaticBrightness,
+      ),
+    );
+    final loaded = ref.watch(
+      shellSettingsSyncStatusProvider.select(
+        (status) => status.phase == ShellSettingsSyncPhase.ready,
+      ),
+    );
+    final l10n = context.l10n;
+    return QuickTile(
+      icon: Icons.brightness_auto_rounded,
+      title: l10n.quickSettingsAutomaticBrightness,
+      subtitle: !loaded
+          ? l10n.commonLoading
+          : automatic
+          ? l10n.commonOn
+          : l10n.commonOff,
+      active: automatic,
+      enabled: loaded,
+      onTap: () => ref
+          .read(shellSettingsProvider.notifier)
+          .setAutomaticBrightness(!automatic),
+      onLongPress: () => openDenialSettingsPage(ref, 'display'),
+    );
+  }
+}
+
 class _TriggerPointsQuickTile extends LiveGatedConsumerWidget {
   const _TriggerPointsQuickTile();
 
@@ -1770,8 +1816,17 @@ class _BrightnessRangeBar extends LiveGatedConsumerWidget {
         (state) => state.levels[output?.monitorId],
       ),
     );
+    final automatic =
+        ref.watch(
+          shellSettingsProvider.select(
+            (settings) => settings.display.automaticBrightness,
+          ),
+        ) &&
+        (ref.watch(lightSensorPresentProvider).value ?? false);
     final controller = ref.read(displayBrightnessProvider.notifier);
+    final l10n = context.l10n;
     return LiquidRangeBar(
+      detailsLabel: l10n.quickSettingsOpenDetails(l10n.brightnessTitle),
       onLongPress: () {
         ref.read(hapticsServiceProvider).heavyClick();
         ref
@@ -1784,7 +1839,10 @@ class _BrightnessRangeBar extends LiveGatedConsumerWidget {
             );
       },
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
-      icon: Icons.brightness_6_rounded,
+      // An "A" while the screen follows the light around it.
+      icon: automatic
+          ? Icons.brightness_auto_rounded
+          : Icons.brightness_6_rounded,
       value: brightness,
       trackColor: context.shellColors.brightnessTrack,
       onChanged: (value) {

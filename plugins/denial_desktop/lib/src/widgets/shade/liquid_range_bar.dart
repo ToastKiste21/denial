@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 
 import 'package:denial_flutter_sdk/effects.dart';
 import 'package:denial_flutter_sdk/localization.dart';
@@ -11,6 +12,7 @@ import 'package:denial_flutter_sdk/shell_theme.dart';
 
 import '../liquid/liquid.dart';
 import '../liquid/water_reveal.dart' show LiquidRevealScope;
+import 'shade_live_scope.dart' show ShadeEditScope;
 import 'shade_reference_geometry.dart';
 
 /// The shade's vertical brightness and volume slider, filled with liquid
@@ -25,7 +27,9 @@ import 'shade_reference_geometry.dart';
 /// dimmed, reads as unavailable and takes no input but a long press.
 ///
 /// A finger held still on the bar is a long press: [onLongPress] runs and
-/// the level stays where it was.
+/// the level stays where it was. With a [detailsLabel] the icon at the
+/// bar's foot shows an arrow, and a tap on it does the same: nobody finds
+/// a long press alone.
 class LiquidRangeBar extends StatefulWidget {
   const LiquidRangeBar({
     super.key,
@@ -36,6 +40,7 @@ class LiquidRangeBar extends StatefulWidget {
     required this.onChangeEnd,
     this.onChangeStart,
     this.onLongPress,
+    this.detailsLabel,
     this.iconScale = 1,
     this.valueText,
   });
@@ -47,6 +52,9 @@ class LiquidRangeBar extends StatefulWidget {
   final ValueChanged<double> onChangeEnd;
   final VoidCallback? onChangeStart;
   final VoidCallback? onLongPress;
+
+  /// What a screen reader calls the icon that opens what [onLongPress] does.
+  final String? detailsLabel;
   final double iconScale;
 
   /// What a level reads as to a screen reader; a percentage without it.
@@ -65,6 +73,9 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
 
   /// Rubber reach inside the grid, where the gutter is narrow.
   static const double _reach = 12;
+
+  /// The bar's foot around its icon, where a tap opens the details.
+  static const double _footHeight = 38;
 
   late final _LiquidBarMotion _motion = _LiquidBarMotion(
     this,
@@ -178,6 +189,9 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
     String read(double value) =>
         widget.valueText?.call(value) ?? '${(value * 100).round()}%';
     final level = _motion.target;
+    final details = widget.detailsLabel != null && !ShadeEditScope.of(context)
+        ? widget.onLongPress
+        : null;
     final media = MediaQuery.of(context);
     final bar = LayoutBuilder(
       builder: (context, constraints) {
@@ -220,11 +234,28 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
                           radius: radius,
                           icon: widget.icon,
                           iconSize: 24 * widget.iconScale,
+                          opens: details != null,
                           textDirection: Directionality.of(context),
                         ),
                       ),
                     ),
                   ),
+                  if (details != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: _footHeight,
+                      child: Semantics(
+                        container: true,
+                        button: true,
+                        label: widget.detailsLabel,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: details,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -242,6 +273,7 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
             ? dimmed
             : GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                onTap: details,
                 onLongPress: widget.onLongPress,
                 child: dimmed,
               ),
@@ -518,6 +550,7 @@ class _LiquidBarPainter extends CustomPainter {
     required this.radius,
     required this.icon,
     required this.iconSize,
+    required this.opens,
     required this.textDirection,
   }) : super(repaint: motion);
 
@@ -526,6 +559,9 @@ class _LiquidBarPainter extends CustomPainter {
   final double radius;
   final IconData icon;
   final double iconSize;
+
+  /// Whether an arrow beside the icon says that it opens something.
+  final bool opens;
   final TextDirection textDirection;
 
   /// Laid-out glyphs by text, size and base ink; fades modulate opacity at
@@ -566,8 +602,9 @@ class _LiquidBarPainter extends CustomPainter {
     // and in the fill's ink where the liquid covers them.
     final grabbed = motion.grabbed.clamp(0.0, 1.0);
     final glyph = String.fromCharCode(icon.codePoint);
+    // The icon and its arrow stand in the middle as a pair.
     final iconCentre = Offset(
-      size.width / 2,
+      size.width / 2 - (opens ? iconSize * 0.2 : 0),
       size.height - math.max(22.0, 5 + iconSize / 2),
     );
     final number = '${(level * 100).round()}';
@@ -590,6 +627,19 @@ class _LiquidBarPainter extends CustomPainter {
         canvas,
         iconCentre - Offset(iconPainter.width, iconPainter.height) / 2,
       );
+      if (opens) {
+        const arrow = Icons.chevron_right_rounded;
+        final painter = _text(
+          String.fromCharCode(arrow.codePoint),
+          iconSize * 0.58,
+          ink,
+          icon: arrow,
+        );
+        painter.paint(
+          canvas,
+          iconCentre + Offset(iconSize / 2, -painter.height / 2),
+        );
+      }
       if (grabbed > 0.02) {
         // Quantize fade alpha to keep the glyph cache bounded while avoiding
         // saveLayer-overlap direct-draw fallbacks.
@@ -644,5 +694,6 @@ class _LiquidBarPainter extends CustomPainter {
       oldDelegate.radius != radius ||
       oldDelegate.icon != icon ||
       oldDelegate.iconSize != iconSize ||
+      oldDelegate.opens != opens ||
       oldDelegate.textDirection != textDirection;
 }
