@@ -561,6 +561,7 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
                         },
                         child: Stack(
                           fit: StackFit.expand,
+                          clipBehavior: Clip.none,
                           children: [
                             AnimatedOpacity(
                               opacity: placed.id == _dragId
@@ -576,9 +577,10 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
                                 child: itemById[placed.id]!.child,
                               ),
                             ),
+                            // On the corner, clear of a long name.
                             PositionedDirectional(
-                              top: 5,
-                              end: 5,
+                              top: -6,
+                              end: -6,
                               child: _EditBadge(shown: placed.visible),
                             ),
                           ],
