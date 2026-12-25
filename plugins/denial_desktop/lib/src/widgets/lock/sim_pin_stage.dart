@@ -62,10 +62,7 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
   @override
   bool get pinPadHeld {
     final sim = ref.read(simPinProvider);
-    return !widget.interactive ||
-        sim.filled > 0 ||
-        sim.checking ||
-        _shake.isAnimating;
+    return !widget.interactive || sim.filled > 0 || sim.checking;
   }
 
   /// [SimPinController] drops them itself, shuffled or not.
@@ -118,14 +115,14 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
         next.result == SimPinResult.none) {
       return;
     }
+    // No key works during the shake: time to see where the digits went.
+    renewPinPad();
     _rejectPin(
       context: context,
       haptics: ref.read(hapticsServiceProvider),
       shake: _shake,
       settle: () {
-        if (!mounted) return;
-        setState(() => _sent = 0);
-        renewPinPad();
+        if (mounted) setState(() => _sent = 0);
       },
     );
   }

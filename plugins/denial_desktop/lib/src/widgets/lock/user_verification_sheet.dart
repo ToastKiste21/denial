@@ -101,8 +101,7 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
   }
 
   @override
-  bool get pinPadHeld =>
-      !_open || _busy || _digits.isNotEmpty || _shake.isAnimating;
+  bool get pinPadHeld => !_open || _busy || _digits.isNotEmpty;
 
   @override
   void dropPinPadDigits() {
@@ -164,14 +163,14 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
       ref.read(hapticsServiceProvider).heavyClick();
       return;
     }
+    // No key works during the shake: time to see where the digits went.
+    renewPinPad();
     _rejectPin(
       context: context,
       haptics: ref.read(hapticsServiceProvider),
       shake: _shake,
       settle: () {
-        if (!mounted) return;
-        setState(() => _filled = 0);
-        renewPinPad();
+        if (mounted) setState(() => _filled = 0);
       },
     );
   }

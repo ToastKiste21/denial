@@ -77,10 +77,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
 
   @override
   bool get pinPadHeld =>
-      !widget.interactive ||
-      _submitted ||
-      _digits.isNotEmpty ||
-      _shake.isAnimating;
+      !widget.interactive || _submitted || _digits.isNotEmpty;
 
   @override
   void dropPinPadDigits() {
@@ -196,14 +193,14 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       return;
     }
     setState(() => _wrong = true);
+    // No key works during the shake: time to see where the digits went.
+    renewPinPad();
     _rejectPin(
       context: context,
       haptics: ref.read(hapticsServiceProvider),
       shake: _shake,
       settle: () {
-        if (!mounted) return;
-        setState(() => _filled = 0);
-        renewPinPad();
+        if (mounted) setState(() => _filled = 0);
       },
     );
   }

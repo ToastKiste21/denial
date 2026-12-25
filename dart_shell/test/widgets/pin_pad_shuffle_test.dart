@@ -187,7 +187,7 @@ void main() {
       await phone.close();
     });
 
-    testWidgets('has a new order after a wrong PIN, once the dots empty', (
+    testWidgets('has a new order after a wrong PIN, before a key works', (
       tester,
     ) async {
       final phone = await pad(tester);
@@ -198,11 +198,32 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.text(words.lockWrongPin), findsOneWidget);
-        expect(phone.digits, order);
+        order = renewed(phone, order);
+        // Still shaking: there is time to look, and a key does nothing.
+        expect(PinPadPhone.dots(10), findsOne);
+        await phone.tap(1);
+        expect(PinPadPhone.dots(10), findsOne);
         await phone.settle();
         expect(find.text(words.lockWrongPin), findsOneWidget);
-        order = renewed(phone, order);
+        expect(PinPadPhone.dots(0), findsOne);
+        expect(phone.digits, order);
       }
+      await phone.close();
+    });
+
+    testWidgets('has a new order when the screen goes dark in the shake', (
+      tester,
+    ) async {
+      final phone = await pad(tester);
+      await phone.tapAll(usual);
+      phone.authentication.refuse();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final order = phone.digits;
+      await phone.darken();
+      renewed(phone, order);
+      await phone.settle();
+      expect(PinPadPhone.dots(0), findsOne);
       await phone.close();
     });
 
@@ -553,9 +574,9 @@ void main() {
     phone.bridge.refuse(1);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(phone.digits, order);
-    await phone.settle();
     order = renewed(phone, order);
+    await phone.settle();
+    expect(phone.digits, order);
 
     await phone.tapAll([1, 2]);
     expect(phone.digits, order);
