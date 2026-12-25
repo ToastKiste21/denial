@@ -1523,6 +1523,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsWifiOff => 'WLAN ist aus';
 
   @override
+  String get quickSettingsDarkTheme => 'Dunkles Design';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override

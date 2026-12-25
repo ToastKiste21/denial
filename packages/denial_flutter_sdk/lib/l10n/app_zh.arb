@@ -440,6 +440,7 @@
   "quickSettingsSwitching": "正在切换…",
   "quickSettingsHotspot": "热点",
   "quickSettingsWifiOff": "Wi-Fi 已关闭",
+  "quickSettingsDarkTheme": "深色主题",
   "quickSettingsSilent": "静音",
   "settingsAboutArchitecture": "Flutter 不是覆盖在另一个合成器之上的界面，而是合成器基础的一部分。",
   "settingsAboutCollaboration": "与 AI 模型（主要是 Sol 6.1 和 Opus 5.5）持续协作构建。",

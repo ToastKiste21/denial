@@ -2741,6 +2741,12 @@ abstract class AppLocalizations {
   /// **'Wi-Fi is off'**
   String get quickSettingsWifiOff;
 
+  /// Title of the quick settings tile that switches Denial and its apps between dark and light.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get quickSettingsDarkTheme;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:

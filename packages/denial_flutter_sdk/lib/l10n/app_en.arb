@@ -2143,6 +2143,10 @@
   "@quickSettingsWifiOff": {
     "description": "On the hotspot tile: it cannot start while Wi-Fi is off."
   },
+  "quickSettingsDarkTheme": "Dark theme",
+  "@quickSettingsDarkTheme": {
+    "description": "Title of the quick settings tile that switches Denial and its apps between dark and light."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

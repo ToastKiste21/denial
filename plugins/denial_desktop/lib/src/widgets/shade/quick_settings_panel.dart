@@ -31,7 +31,7 @@ import 'package:denial_flutter_sdk/rendering.dart'
         WindowBackdropMotion,
         WindowBackdropSlice;
 import 'package:denial_flutter_sdk/glass_configuration.dart'
-    show ShellTransparencyMode;
+    show ShellGlassAppearance, ShellTransparencyMode;
 import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:denial_flutter_sdk/tokens.dart';
 
@@ -1204,6 +1204,13 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
     }
     addItem(
       const QuickSettingsGridItem(
+        id: MobileQuickTileIds.darkMode,
+        span: QuickTileSpan.square,
+        child: _DarkModeQuickTile(),
+      ),
+    );
+    addItem(
+      const QuickSettingsGridItem(
         id: MobileQuickTileIds.airplaneMode,
         span: QuickTileSpan.square,
         child: _AirplaneModeQuickTile(),
@@ -1558,6 +1565,58 @@ class _AutoBrightnessQuickTile extends LiveGatedConsumerWidget {
       onTap: () => ref
           .read(shellSettingsProvider.notifier)
           .setAutomaticBrightness(!automatic),
+      onLongPress: () => openDenialSettingsPage(ref, 'display'),
+    );
+  }
+}
+
+/// Dark or light, for Denial and every app that asks, Android's included.
+/// Without a preference the tile is off, and a tap prefers dark.
+class _DarkModeQuickTile extends LiveGatedConsumerWidget {
+  const _DarkModeQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final dark = ref.watch(
+      shellSettingsProvider.select(
+        (settings) =>
+            settings.appearance.colorSchemePreference ==
+            DesktopColorSchemePreference.preferDark,
+      ),
+    );
+    final loaded = ref.watch(
+      shellSettingsSyncStatusProvider.select(
+        (status) => status.phase == ShellSettingsSyncPhase.ready,
+      ),
+    );
+    final l10n = context.l10n;
+    return QuickTile(
+      icon: Icons.contrast_rounded,
+      title: l10n.quickSettingsDarkTheme,
+      subtitle: !loaded
+          ? l10n.commonLoading
+          : dark
+          ? l10n.commonOn
+          : l10n.commonOff,
+      active: dark,
+      enabled: loaded,
+      onTap: () {
+        final glass = ref.read(shellSettingsProvider).appearance.glass;
+        // The shell's own glass follows, as when Settings changes it.
+        ref.read(shellSettingsProvider.notifier)
+          ..setColorSchemePreference(
+            dark
+                ? DesktopColorSchemePreference.preferLight
+                : DesktopColorSchemePreference.preferDark,
+          )
+          ..setGlassConfiguration(
+            glass.copyWith(
+              appearance: dark
+                  ? ShellGlassAppearance.light
+                  : ShellGlassAppearance.dark,
+            ),
+          );
+      },
       onLongPress: () => openDenialSettingsPage(ref, 'display'),
     );
   }

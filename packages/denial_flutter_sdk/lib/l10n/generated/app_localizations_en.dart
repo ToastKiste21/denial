@@ -1518,6 +1518,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsWifiOff => 'Wi-Fi is off';
 
   @override
+  String get quickSettingsDarkTheme => 'Dark theme';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

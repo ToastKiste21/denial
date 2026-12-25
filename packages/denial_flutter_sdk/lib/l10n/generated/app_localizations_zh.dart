@@ -1473,6 +1473,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsWifiOff => 'Wi-Fi 已关闭';
 
   @override
+  String get quickSettingsDarkTheme => '深色主题';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override
