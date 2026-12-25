@@ -32,6 +32,8 @@ BINARY="$RELEASE_DIR/settings"
 POLKIT_BINARY="$RELEASE_DIR/polkit"
 # The plugin manager command; Settings links its library.
 PLUGINS_BINARY="$RELEASE_DIR/denial-plugins"
+# The session service that counts mobile data for Settings.
+DATA_USE_BINARY="$RELEASE_DIR/denial-data-use"
 
 usage() {
   cat <<'EOF'
@@ -40,7 +42,8 @@ Usage: tools/denial-settings COMMAND
 Commands:
   source      Fetch the locked denial-apps and gpui commits; print the
               folder that holds both
-  build       Build Settings, the Polkit agent and the plugin manager
+  build       Build Settings, the Polkit agent, the plugin manager and the
+              service that counts mobile data
   path        Print where build leaves the Settings executable
   polkit-path Print where build leaves the Polkit agent
   plugins-path
@@ -149,10 +152,11 @@ build() (
   cd -- "$sources/denial-apps/apps/settings"
   RUSTUP_TOOLCHAIN="$toolchain" CARGO_TARGET_DIR="$TARGET_DIR" cargo build \
     --release --locked --jobs "$(build_jobs)" "${target_args[@]}" \
-    -p settings -p polkit -p denial-plugins
+    -p settings -p polkit -p denial-plugins -p denial-data-use
   [[ -x "$BINARY" ]] || die "the build left no $BINARY"
   [[ -x "$POLKIT_BINARY" ]] || die "the build left no $POLKIT_BINARY"
   [[ -x "$PLUGINS_BINARY" ]] || die "the build left no $PLUGINS_BINARY"
+  [[ -x "$DATA_USE_BINARY" ]] || die "the build left no $DATA_USE_BINARY"
   # Staging reads the icon, the polkit action and the license texts from the
   # sources this build used.
   printf '%s\n' "$sources" >"$RELEASE_DIR/settings.source-root"
@@ -163,9 +167,9 @@ stage() {
   local root="$1"
   local sources apps
   [[ -d "$root" ]] || die "package root does not exist: $root"
-  [[ -x "$BINARY" && -x "$POLKIT_BINARY" \
+  [[ -x "$BINARY" && -x "$POLKIT_BINARY" && -x "$DATA_USE_BINARY" \
     && -f "$RELEASE_DIR/settings.source-root" ]] \
-    || die "missing $BINARY or $POLKIT_BINARY; run '$0 build' first"
+    || die "missing $BINARY, $POLKIT_BINARY or $DATA_USE_BINARY; run '$0 build' first"
   sources="$(< "$RELEASE_DIR/settings.source-root")"
   apps="$sources/denial-apps"
   install -Dm755 "$BINARY" "$root/usr/lib/denial-apps/settings"
@@ -194,6 +198,14 @@ stage() {
   ln -s ../lib/denial-apps/polkit "$root/usr/bin/denial-polkit-agent"
   install -Dm644 "$ROOT/packaging/denial-polkit-agent.service" \
     "$root/usr/lib/systemd/user/denial-polkit-agent.service"
+  # Counts mobile data; idle on a machine without dmail. The link starts it
+  # with the session, so it comes and goes with the package.
+  install -Dm755 "$DATA_USE_BINARY" "$root/usr/lib/denial-apps/denial-data-use"
+  install -Dm644 "$apps/libraries/denial-data-use/packaging/denial-data-use.service" \
+    "$root/usr/lib/systemd/user/denial-data-use.service"
+  install -d -m 0755 "$root/usr/lib/systemd/user/graphical-session.target.wants"
+  ln -s ../denial-data-use.service \
+    "$root/usr/lib/systemd/user/graphical-session.target.wants/denial-data-use.service"
 }
 
 case "${1:-}" in
