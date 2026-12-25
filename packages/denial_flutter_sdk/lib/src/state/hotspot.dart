@@ -64,13 +64,13 @@ class HotspotController extends Notifier<HotspotState> {
     return HotspotState(snapshot: service.current);
   }
 
-  /// Starts or stops the hotspot. Without one set up, or with Wi-Fi off,
+  /// Starts or stops the hotspot. Without one set up, or with Wi-Fi blocked,
   /// there is nothing to start.
   Future<void> toggle() async {
     final snapshot = state.snapshot;
     if (state.switching) return;
     final wanted = snapshot.phase != HotspotPhase.on;
-    if (wanted && !(snapshot.configured && snapshot.radioOn)) return;
+    if (wanted && !(snapshot.configured && !snapshot.blocked)) return;
     state = HotspotState(snapshot: snapshot, pending: wanted);
     _waiting?.cancel();
     _waiting = Timer(_patience, () => _settle(failed: true));

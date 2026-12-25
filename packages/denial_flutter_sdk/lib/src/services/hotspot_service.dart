@@ -21,7 +21,7 @@ class HotspotSnapshot {
   const HotspotSnapshot({
     this.supported = false,
     this.configured = false,
-    this.radioOn = false,
+    this.blocked = false,
     this.phase = HotspotPhase.off,
   });
 
@@ -31,8 +31,8 @@ class HotspotSnapshot {
   /// Settings has made the connection.
   final bool configured;
 
-  /// Wi-Fi is on; without it no hotspot starts.
-  final bool radioOn;
+  /// A hardware switch holds Wi-Fi off, and no hotspot starts.
+  final bool blocked;
   final HotspotPhase phase;
 
   @override
@@ -40,11 +40,11 @@ class HotspotSnapshot {
       other is HotspotSnapshot &&
       other.supported == supported &&
       other.configured == configured &&
-      other.radioOn == radioOn &&
+      other.blocked == blocked &&
       other.phase == phase;
 
   @override
-  int get hashCode => Object.hash(supported, configured, radioOn, phase);
+  int get hashCode => Object.hash(supported, configured, blocked, phase);
 }
 
 class HotspotService {
@@ -61,6 +61,13 @@ class HotspotService {
 
   /// `NM_WIFI_DEVICE_CAP_AP`.
   static const int _accessPointCapability = 0x40;
+
+  /// `NM_DEVICE_STATE_DISCONNECTED`: from here on the adapter takes a
+  /// connection.
+  static const int _ready = 30;
+
+  /// How long the adapter may take to get there after Wi-Fi was off.
+  static const Duration _radioPatience = Duration(seconds: 15);
 
   final DBusClient _client;
   final _snapshots = StreamController<HotspotSnapshot>.broadcast(sync: true);
@@ -155,14 +162,10 @@ class HotspotService {
     _connection = await _savedConnection();
     final active = await _activeConnection(manager['ActiveConnections']);
     _active = active?.path;
-    bool on(String key) => switch (manager[key]) {
-      DBusBoolean(:final value) => value,
-      _ => false,
-    };
     return HotspotSnapshot(
       supported: true,
       configured: _connection != null,
-      radioOn: on('WirelessEnabled') && on('WirelessHardwareEnabled'),
+      blocked: manager['WirelessHardwareEnabled'] == const DBusBoolean(false),
       phase: active?.phase ?? HotspotPhase.off,
     );
   }
@@ -218,13 +221,15 @@ class HotspotService {
     return null;
   }
 
-  /// Starts the saved connection. It is on once [snapshots] says so.
+  /// Starts the saved connection, and turns Wi-Fi on for it, as Settings
+  /// does. It is on once [snapshots] says so.
   Future<void> turnOn() async {
     final connection = _connection;
     final device = _device;
     if (connection == null || device == null) {
       throw StateError('No hotspot is set up');
     }
+    await _turnRadioOn(device);
     await _object(_root)
         .callMethod(_name, 'ActivateConnection', [
           DBusObjectPath(connection),
@@ -232,6 +237,35 @@ class HotspotService {
           DBusObjectPath('/'),
         ], replySignature: DBusSignature('o'))
         .timeout(_callTimeout);
+  }
+
+  /// Returns once the adapter takes a connection.
+  Future<void> _turnRadioOn(String device) async {
+    final ready = Completer<void>();
+    final changes =
+        DBusSignalStream(
+          _client,
+          sender: _name,
+          interface: '$_name.Device',
+          name: 'StateChanged',
+          path: DBusObjectPath(device),
+        ).listen((signal) {
+          final state = signal.values.firstOrNull;
+          if (state is DBusUint32 &&
+              state.value >= _ready &&
+              !ready.isCompleted) {
+            ready.complete();
+          }
+        }, onError: (Object _) {});
+    try {
+      if (await _uint(device, '$_name.Device', 'State') >= _ready) return;
+      await _object(_root)
+          .setProperty(_name, 'WirelessEnabled', const DBusBoolean(true))
+          .timeout(_callTimeout);
+      await ready.future.timeout(_radioPatience);
+    } finally {
+      changes.cancel().ignore();
+    }
   }
 
   Future<void> turnOff() async {

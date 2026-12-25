@@ -1838,9 +1838,9 @@ class _NfcQuickTile extends LiveGatedConsumerWidget {
   }
 }
 
-/// Starts and stops the hotspot Settings has set up. Without one, or with
-/// Wi-Fi off, a tap opens its Settings page: the tile makes no connection
-/// and changes nothing else.
+/// Starts and stops the hotspot Settings has set up, turning Wi-Fi on for it
+/// as its page does. Without one, or with Wi-Fi blocked, a tap opens that
+/// page: the tile makes no connection.
 class _HotspotQuickTile extends LiveGatedConsumerWidget {
   const _HotspotQuickTile();
 
@@ -1850,14 +1850,14 @@ class _HotspotQuickTile extends LiveGatedConsumerWidget {
     final l10n = context.l10n;
     final snapshot = hotspot.snapshot;
     final on = snapshot.phase == HotspotPhase.on;
-    final startable = snapshot.configured && snapshot.radioOn;
+    final startable = snapshot.configured && !snapshot.blocked;
     final note = hotspot.switching
         ? l10n.quickSettingsSwitching
         : on
         ? null
         : !snapshot.configured
         ? l10n.quickSettingsNotSetUp
-        : !snapshot.radioOn
+        : snapshot.blocked
         ? l10n.quickSettingsWifiOff
         : hotspot.failed
         ? l10n.commonError

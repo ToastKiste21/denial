@@ -77,6 +77,35 @@ class _Manager extends _Fake {
     },
   });
 
+  /// The states the adapter goes through once Wi-Fi is turned on.
+  List<int> radio = const [20, 30];
+
+  Future<void> adapter(int state) async {
+    device.interfaces['$_nm.Device']!['State'] = DBusUint32(state);
+    await device.emitSignal('$_nm.Device', 'StateChanged', [
+      DBusUint32(state),
+      const DBusUint32(20),
+      const DBusUint32(0),
+    ]);
+  }
+
+  @override
+  Future<DBusMethodResponse> setProperty(
+    String interface,
+    String name,
+    DBusValue value,
+  ) async {
+    calls.add('$name ${value.asBoolean()}');
+    interfaces[interface]![name] = value;
+    unawaited(() async {
+      for (final next in radio) {
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await adapter(next);
+      }
+    }());
+    return DBusMethodSuccessResponse();
+  }
+
   Future<void> state(int state) async {
     active.interfaces['$_nm.Connection.Active']!['State'] = DBusUint32(state);
     interfaces[_nm]!['ActiveConnections'] = _paths([
@@ -227,19 +256,20 @@ void main() {
     });
 
     test('nothing is set up until Settings has made the connection', () async {
-      expect(
-        await service.read(),
-        const HotspotSnapshot(supported: true, radioOn: true),
-      );
+      expect(await service.read(), const HotspotSnapshot(supported: true));
       await expectLater(service.turnOn(), throwsStateError);
       expect(manager.calls, isEmpty);
       settings.saved = true;
       expect((await service.read()).configured, isTrue);
     });
 
-    test('Wi-Fi off leaves the hotspot without a radio', () async {
+    test('only a hardware switch keeps the hotspot from Wi-Fi', () async {
       manager.interfaces[_nm]!['WirelessEnabled'] = const DBusBoolean(false);
-      expect((await service.read()).radioOn, isFalse);
+      expect((await service.read()).blocked, isFalse);
+      manager.interfaces[_nm]!['WirelessHardwareEnabled'] = const DBusBoolean(
+        false,
+      );
+      expect((await service.read()).blocked, isTrue);
     });
 
     test('it follows what NetworkManager does while watched', () async {
@@ -335,11 +365,27 @@ void main() {
       expect((state.snapshot.phase, state.failed), (HotspotPhase.on, false));
     });
 
-    test('a tap never makes a connection or turns Wi-Fi on', () async {
+    test('turns Wi-Fi on first and waits for the adapter', () async {
+      settings.saved = true;
+      manager.interfaces[_nm]!['WirelessEnabled'] = const DBusBoolean(false);
+      manager.device.interfaces['$_nm.Device']!['State'] = const DBusUint32(20);
+      await until((state) => state.snapshot.configured);
+      await container.read(hotspotProvider.notifier).toggle();
+      final state = await until((state) => !state.switching);
+      expect((state.snapshot.phase, state.failed), (HotspotPhase.on, false));
+      expect(manager.calls, [
+        'WirelessEnabled true',
+        'on ($_profile, $_wlan, /)',
+      ]);
+    });
+
+    test('a tap never makes a connection, nor against a switch', () async {
       await until((state) => state.snapshot.supported);
       await container.read(hotspotProvider.notifier).toggle();
       settings.saved = true;
-      manager.interfaces[_nm]!['WirelessEnabled'] = const DBusBoolean(false);
+      manager.interfaces[_nm]!['WirelessHardwareEnabled'] = const DBusBoolean(
+        false,
+      );
       await service.read();
       await container.read(hotspotProvider.notifier).toggle();
       expect(manager.calls, isEmpty);

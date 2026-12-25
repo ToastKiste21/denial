@@ -2753,7 +2753,7 @@ abstract class AppLocalizations {
   /// **'Hotspot'**
   String get quickSettingsHotspot;
 
-  /// On the hotspot tile: it cannot start while Wi-Fi is off.
+  /// On the hotspot tile: it cannot start while a hardware switch holds Wi-Fi off.
   ///
   /// In en, this message translates to:
   /// **'Wi-Fi is off'**

@@ -2158,7 +2158,7 @@
   },
   "quickSettingsWifiOff": "Wi-Fi is off",
   "@quickSettingsWifiOff": {
-    "description": "On the hotspot tile: it cannot start while Wi-Fi is off."
+    "description": "On the hotspot tile: it cannot start while a hardware switch holds Wi-Fi off."
   },
   "quickSettingsDarkTheme": "Dark theme",
   "@quickSettingsDarkTheme": {
