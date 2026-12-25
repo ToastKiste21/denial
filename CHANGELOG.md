@@ -74,6 +74,35 @@ boundaries may change before 1.0.
   Settings", a saved one has "Edit". When the sign-in of a saved one
   fails, a notice says whether it was rejected, its settings could not be
   used or the server did not answer.
+- On the phone, every small quick settings tile has its name, and an arrow
+  where a long press opens more. New tiles: automatic brightness, NFC for
+  Android apps, and, among the tiles to add, hotspot, dark theme and
+  screenshot. An update puts NFC beside Wi-Fi and Bluetooth in an order that
+  was saved before. The hotspot tile starts and stops the hotspot Settings has
+  set up, and turns Wi-Fi on for it. A tile that cannot switch says why, and a
+  tap opens its page in Settings.
+- The brightness bar shows an "A" while the screen follows the light around
+  it. A tap on the sign of the brightness or volume bar, or on the media
+  tile's, opens a dialog; the one for sound chooses where it plays.
+- Arranging the tiles explains itself, and a tap moves a tile between the
+  shown and the other ones.
+- The desktop view on a phone asks before it starts and says how to come
+  back.
+- Do not disturb can follow a schedule
+  (`notifications.schedule`, off by default): from one hour to another, on
+  the weekdays it begins on. Switching by hand holds until the next change. A
+  moon in the status bar and on the lock screen says that it is on. Alarms
+  still show.
+- Notifications play a sound and vibrate, unless their app makes its own, a
+  call or an alarm rings, or do not disturb is on. `notifications.sound` is
+  `denial`, `glass`, `pulse` or `none`, and `notifications.vibrate` turns the
+  vibration off.
+- The lock screen can show notifications as the app and their count alone
+  (`notifications.lockPreview`, `count`): no title, text, sender or picture.
+  It also shows the battery's percentage.
+- The phone's power menu opens the emergency page and comes up over the lock
+  screen, where it has no Lock and no Restart Denial.
+- A notification says where a screenshot was saved, or that it was not.
 
 ### Changed
 
@@ -93,6 +122,11 @@ boundaries may change before 1.0.
   while the modem still starts; the PIN then waits in memory and goes to the
   SIM once. After the first unlock the page opens only by hand, from the
   mobile data tile or the line about the locked SIM on the lock screen.
+- The keyboard suggests words in the language Denial speaks, where its word
+  list is installed, and in English, until you choose languages yourself. It
+  suggested English alone.
+- In the shade, a moon means do not disturb, as in the status bar and in
+  Settings; night light has an evening sun instead.
 
 ### Fixed
 
@@ -103,6 +137,10 @@ boundaries may change before 1.0.
 - On a GPU that renders with GLES, the lock screen's PIN keys show their own
   glass again. All of them showed a stretched copy of the first key's: black
   discs, with a bright bar across the ones beside and below it.
+- Night light tints on displays whose hardware cannot: the GPU does it
+  there, and only while night light is on. It did nothing on them. Where not
+  even the GPU can, its tile is gone. `color.outputs.get` says for each output
+  where it happens (`night_light`), and so does `denialctl color`.
 
 ## [0.6.12] - 2026-11-30
 
