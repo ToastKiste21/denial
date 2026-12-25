@@ -2111,6 +2111,30 @@
   "@quickSettingsNightLightSun": {
     "description": "Night light tile subtitle while it is on and follows sunset and sunrise."
   },
+  "quickSettingsNfc": "NFC",
+  "@quickSettingsNfc": {
+    "description": "Title of the quick settings tile that turns NFC on and off for Android apps."
+  },
+  "quickSettingsAndroidOff": "Android is off",
+  "@quickSettingsAndroidOff": {
+    "description": "On a quick settings tile that needs Android, while Android does not run."
+  },
+  "quickSettingsRestartAndroid": "Restart Android",
+  "@quickSettingsRestartAndroid": {
+    "description": "On the NFC tile: Android started without the NFC controller and has it after its next start."
+  },
+  "quickSettingsNoAnswer": "No answer",
+  "@quickSettingsNoAnswer": {
+    "description": "On the NFC tile: Android's NFC service does not answer."
+  },
+  "quickSettingsNotSetUp": "Not set up",
+  "@quickSettingsNotSetUp": {
+    "description": "On a quick settings tile whose service has to be set up in Settings first; a tap opens that page."
+  },
+  "quickSettingsSwitching": "Switching…",
+  "@quickSettingsSwitching": {
+    "description": "On a quick settings tile while it is being turned on or off."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

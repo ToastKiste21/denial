@@ -1494,6 +1494,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsNightLightSun => 'Sunset to sunrise';
 
   @override
+  String get quickSettingsNfc => 'NFC';
+
+  @override
+  String get quickSettingsAndroidOff => 'Android is off';
+
+  @override
+  String get quickSettingsRestartAndroid => 'Restart Android';
+
+  @override
+  String get quickSettingsNoAnswer => 'No answer';
+
+  @override
+  String get quickSettingsNotSetUp => 'Not set up';
+
+  @override
+  String get quickSettingsSwitching => 'Switching…';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

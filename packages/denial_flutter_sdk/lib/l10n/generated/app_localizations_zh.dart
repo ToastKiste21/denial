@@ -1449,6 +1449,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsNightLightSun => '日落到日出';
 
   @override
+  String get quickSettingsNfc => 'NFC';
+
+  @override
+  String get quickSettingsAndroidOff => 'Android 未运行';
+
+  @override
+  String get quickSettingsRestartAndroid => '请重启 Android';
+
+  @override
+  String get quickSettingsNoAnswer => '无响应';
+
+  @override
+  String get quickSettingsNotSetUp => '未设置';
+
+  @override
+  String get quickSettingsSwitching => '正在切换…';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override

@@ -22,6 +22,7 @@ abstract final class MobileQuickTileIds {
   static const String saturation = 'builtin:saturation';
   static const String nightLight = 'builtin:night_light';
   static const String autoBrightness = 'builtin:auto_brightness';
+  static const String nfc = 'builtin:nfc';
 
   static const Set<String> all = <String>{
     wifi,
@@ -41,6 +42,7 @@ abstract final class MobileQuickTileIds {
     saturation,
     nightLight,
     autoBrightness,
+    nfc,
   };
 
   /// Built-in tiles that start disabled (below the edit divider) until the

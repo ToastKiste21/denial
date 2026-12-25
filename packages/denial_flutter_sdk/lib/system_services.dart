@@ -128,3 +128,5 @@ export 'src/services/status_notifier_service.dart' show StatusNotifierService;
 export 'src/services/system_actions_service.dart'
     show SystemActionsService, systemActionsServiceProvider;
 export 'src/services/upower_service.dart' show upowerServiceProvider;
+export 'src/services/nfc_service.dart'
+    show NfcFault, NfcPhase, NfcReading, NfcService, nfcServiceProvider;

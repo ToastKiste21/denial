@@ -1056,6 +1056,9 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
           .select((layout) => (layout?.outputs.length ?? 0) <= 1),
     );
     final lightSensor = ref.watch(lightSensorPresentProvider).value ?? false;
+    final hasNfc = ref.watch(
+      nfcProvider.select((state) => state.reading.phase != NfcPhase.absent),
+    );
     final triggersSupported = ref.watch(phoneTriggersAvailableProvider);
     // The shoulder triggers touch in the app in front: its spots are
     // placed over it.
@@ -1203,6 +1206,15 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
         child: _AirplaneModeQuickTile(),
       ),
     );
+    if (hasNfc) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.nfc,
+          span: QuickTileSpan.square,
+          child: _NfcQuickTile(),
+        ),
+      );
+    }
     if (flashlightAvailable) {
       addItem(
         const QuickSettingsGridItem(
@@ -1667,6 +1679,49 @@ class _AirplaneModeQuickTile extends LiveGatedConsumerWidget {
         ref.read(hapticsServiceProvider).pulse();
         unawaited(ref.read(airplaneModeProvider.notifier).toggle());
       },
+    );
+  }
+}
+
+/// NFC for Android's apps. While it cannot be switched the tile says why,
+/// and a tap opens its Settings page.
+class _NfcQuickTile extends LiveGatedConsumerWidget {
+  const _NfcQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final nfc = ref.watch(nfcProvider);
+    final l10n = context.l10n;
+    final phase = nfc.reading.phase;
+    final note = nfc.switching
+        ? l10n.quickSettingsSwitching
+        : switch (phase) {
+            NfcPhase.on || NfcPhase.off => nfc.failed ? l10n.commonError : null,
+            NfcPhase.androidOff => l10n.quickSettingsAndroidOff,
+            NfcPhase.absent => l10n.commonUnavailable,
+            NfcPhase.error => switch (nfc.reading.fault) {
+              NfcFault.noController => l10n.commonUnavailable,
+              NfcFault.notSetUp => l10n.quickSettingsNotSetUp,
+              NfcFault.restartAndroid => l10n.quickSettingsRestartAndroid,
+              NfcFault.noAnswer || null => l10n.quickSettingsNoAnswer,
+            },
+          };
+    void openPage() => openDenialSettingsPage(ref, 'nfc');
+    return QuickTile(
+      icon: Icons.nfc_rounded,
+      title: l10n.quickSettingsNfc,
+      subtitle: note ?? (phase == NfcPhase.on ? l10n.commonOn : l10n.commonOff),
+      note: note,
+      active: phase == NfcPhase.on,
+      enabled: !nfc.switching,
+      busy: nfc.switching,
+      onTap: nfc.reading.switchable
+          ? () {
+              ref.read(hapticsServiceProvider).pulse();
+              unawaited(ref.read(nfcProvider.notifier).toggle());
+            }
+          : openPage,
+      onLongPress: openPage,
     );
   }
 }

@@ -75,6 +75,7 @@ export 'src/state/keyboard_configuration.dart'
         KeyboardConfigurationState,
         keyboardConfigurationProvider;
 export 'src/state/light_sensor.dart' show lightSensorPresentProvider;
+export 'src/state/nfc.dart' show NfcController, NfcState, nfcProvider;
 export 'src/state/lock_frame.dart'
     show LockFrameRequest, lockFrameRequestProvider;
 export 'src/state/network_connectivity.dart'

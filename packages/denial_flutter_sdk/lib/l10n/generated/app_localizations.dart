@@ -2693,6 +2693,42 @@ abstract class AppLocalizations {
   /// **'Sunset to sunrise'**
   String get quickSettingsNightLightSun;
 
+  /// Title of the quick settings tile that turns NFC on and off for Android apps.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC'**
+  String get quickSettingsNfc;
+
+  /// On a quick settings tile that needs Android, while Android does not run.
+  ///
+  /// In en, this message translates to:
+  /// **'Android is off'**
+  String get quickSettingsAndroidOff;
+
+  /// On the NFC tile: Android started without the NFC controller and has it after its next start.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Android'**
+  String get quickSettingsRestartAndroid;
+
+  /// On the NFC tile: Android's NFC service does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get quickSettingsNoAnswer;
+
+  /// On a quick settings tile whose service has to be set up in Settings first; a tap opens that page.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get quickSettingsNotSetUp;
+
+  /// On a quick settings tile while it is being turned on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching…'**
+  String get quickSettingsSwitching;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:
