@@ -2148,6 +2148,10 @@
   "@quickSettingsNotSetUp": {
     "description": "On a quick settings tile whose service has to be set up in Settings first; a tap opens that page."
   },
+  "quickSettingsChecking": "Checking…",
+  "@quickSettingsChecking": {
+    "description": "On a quick settings tile while it asks whether what it switches is on."
+  },
   "quickSettingsSwitching": "Switching…",
   "@quickSettingsSwitching": {
     "description": "On a quick settings tile while it is being turned on or off."
@@ -2224,7 +2228,7 @@
   "@quickSettingsDesktopWayBack": {
     "description": "In that question, over the two steps that lead back to the phone view."
   },
-  "quickSettingsDesktopWayBackClock": "Tap the clock in the bar",
+  "quickSettingsDesktopWayBackClock": "Tap the small clock at the top right",
   "@quickSettingsDesktopWayBackClock": {
     "description": "First step back from the desktop view: the clock in its system bar opens the dashboard."
   },

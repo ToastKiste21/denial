@@ -2741,6 +2741,12 @@ abstract class AppLocalizations {
   /// **'Not set up'**
   String get quickSettingsNotSetUp;
 
+  /// On a quick settings tile while it asks whether what it switches is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get quickSettingsChecking;
+
   /// On a quick settings tile while it is being turned on or off.
   ///
   /// In en, this message translates to:
@@ -2858,7 +2864,7 @@ abstract class AppLocalizations {
   /// First step back from the desktop view: the clock in its system bar opens the dashboard.
   ///
   /// In en, this message translates to:
-  /// **'Tap the clock in the bar'**
+  /// **'Tap the small clock at the top right'**
   String get quickSettingsDesktopWayBackClock;
 
   /// Second step back from the desktop view: the phone symbol in the dashboard.

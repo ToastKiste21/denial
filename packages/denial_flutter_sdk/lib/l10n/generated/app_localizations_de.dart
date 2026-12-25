@@ -1531,6 +1531,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsNotSetUp => 'Nicht eingerichtet';
 
   @override
+  String get quickSettingsChecking => 'Wird geprüft …';
+
+  @override
   String get quickSettingsSwitching => 'Wird geschaltet …';
 
   @override
@@ -1591,7 +1594,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get quickSettingsDesktopWayBackClock =>
-      'In der Leiste auf die Uhr tippen';
+      'Oben rechts auf die kleine Uhr tippen';
 
   @override
   String get quickSettingsDesktopWayBackPhone =>

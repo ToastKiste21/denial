@@ -133,31 +133,20 @@ class _ShellOskHostState extends ConsumerState<ShellOskHost> {
         ? activeClipboard.preview.replaceAll(RegExp(r'\s+'), ' ').trim()
         : null;
 
-    final String? layoutName;
-    final VoidCallback? onNextLayout;
-    VoidCallback? onLanguageKeyHeld;
-    if (osk.canCyclePredictionLanguage) {
-      layoutName = osk.predictionLanguageLabel;
-      onNextLayout = settingsController.cycleOskPredictionLanguage;
-      // The tap is taken by the languages: holding the key switches layouts.
-      if (keyboard.layouts.length > 1) {
-        onLanguageKeyHeld = activeBridge.nextKeyboardLayout;
-      }
-    } else if (keyboard.layouts.length > 1) {
-      layoutName = layout.label;
-      onNextLayout = activeBridge.nextKeyboardLayout;
-    } else {
-      layoutName = null;
-      onNextLayout = null;
-    }
+    final languageKey = OskLanguageKey.of(
+      keyboard: keyboard,
+      osk: osk,
+      nextLayout: activeBridge.nextKeyboardLayout,
+      nextLanguage: settingsController.cycleOskPredictionLanguage,
+    );
 
     final shape = ref.watch(oskShapeProvider);
     return ShellOskPanel(
       presentation: widget.presentation,
       layout: oskLetterLayout(layout.layout, layout.variant),
-      layoutName: layoutName,
-      onNextLayout: onNextLayout,
-      onLanguageKeyHeld: onLanguageKeyHeld,
+      layoutName: languageKey.name,
+      onNextLayout: languageKey.onTap,
+      onLanguageKeyHeld: languageKey.onHold,
       onKeyDown: vibrate ? haptics.tick : null,
       onSwipeKey: vibrate && swipeVibrate ? haptics.textureTick : null,
       autocorrect: osk.autocorrect,
@@ -222,6 +211,44 @@ class _ShellOskHostState extends ConsumerState<ShellOskHost> {
           activeBridge.turnInputMethodPage(forward: forward),
     );
   }
+}
+
+/// What the keyboard's language key does, and what the space bar says.
+///
+/// With several layouts a tap switches the letters, whatever the suggestions
+/// speak: Denial suggests in two languages before anyone chose them, and the
+/// key would otherwise stop switching layouts. Holding it then goes through
+/// the suggestion languages. With one layout those have the tap.
+@immutable
+class OskLanguageKey {
+  const OskLanguageKey({this.name, this.onTap, this.onHold});
+
+  factory OskLanguageKey.of({
+    required DenialKeyboardConfiguration keyboard,
+    required ShellOskSettings osk,
+    required VoidCallback nextLayout,
+    required VoidCallback nextLanguage,
+  }) {
+    final languages = osk.canCyclePredictionLanguage;
+    if (keyboard.layouts.length > 1) {
+      final label = keyboard.active.label;
+      return OskLanguageKey(
+        // Suggestions in every language chosen are nothing to point out.
+        name: osk.resolvedActivePredictionLanguage == null
+            ? label
+            : '$label \u00b7 ${osk.predictionLanguageLabel}',
+        onTap: nextLayout,
+        onHold: languages ? nextLanguage : null,
+      );
+    }
+    return languages
+        ? OskLanguageKey(name: osk.predictionLanguageLabel, onTap: nextLanguage)
+        : const OskLanguageKey();
+  }
+
+  final String? name;
+  final VoidCallback? onTap;
+  final VoidCallback? onHold;
 }
 
 void sendShellOskIntent(DenialBridge bridge, ShellOskKeyIntent intent) {
