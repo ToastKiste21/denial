@@ -143,7 +143,7 @@ class _LockStatusIcons extends StatelessWidget {
             const Expanded(child: _LockOperatorName()),
             const SizedBox(width: 16),
             const PluginStatusMarks(lockScreen: true),
-            StatusIconCluster(battery: power.batteryStatus),
+            StatusCluster(battery: power.batteryStatus),
           ],
         ),
       ),
