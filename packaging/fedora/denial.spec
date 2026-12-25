@@ -138,6 +138,8 @@ fi
 /usr/share/denial/sounds
 /usr/bin/denial-polkit-agent
 /usr/lib/systemd/user/denial-polkit-agent.service
+/usr/lib/systemd/user/denial-data-use.service
+/usr/lib/systemd/user/graphical-session.target.wants/denial-data-use.service
 /usr/lib/denial/flutter/.denial-ui-source.json
 /usr/lib/elogind/system-sleep/denial-suspend-mode
 /usr/lib/systemd/system-sleep/denial-suspend-mode

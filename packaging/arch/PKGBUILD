@@ -48,6 +48,7 @@ depends=(
   'zenity'
 )
 optdepends=(
+  'dnsmasq: Wi-Fi hotspot, addresses for its guests'
   'fprintd: fingerprint unlock and enrollment'
   'sudo: fingerprint enrollment where a Gatekeeper keeps the lock PIN'
   'iw: set the Wi-Fi country in Settings'
