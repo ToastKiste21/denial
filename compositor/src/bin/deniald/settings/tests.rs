@@ -2033,6 +2033,96 @@ fn the_shell_declares_its_defaults_and_the_user_file_keeps_only_changes() {
     );
 }
 
+/// The shell reads `lockScreen.shufflePinPad` from the runtime copy for its
+/// first frame, before it has asked for any settings.
+#[test]
+fn the_runtime_copy_says_whether_the_pin_pad_shuffles_before_the_shell_starts() {
+    let temporary = TemporaryDirectory::new("settings-shuffle-pin-pad");
+    let paths = store_paths(&temporary);
+    let user = serde_json::json!({
+        "version": SETTINGS_SCHEMA_VERSION,
+        "lockScreen": {"shufflePinPad": true},
+    });
+    fs::write(&paths.settings, user.to_string()).unwrap();
+    let mut manager = SettingsManager::load_paths(paths).unwrap();
+    assert_eq!(
+        runtime_copy(&temporary)["lockScreen"]["shufflePinPad"],
+        true
+    );
+
+    // What a shell saves: every setting it read, with its own defaults.
+    let save = |manager: &mut SettingsManager, change: &dyn Fn(&mut Value), defaults: Value| {
+        let mut whole = effective(manager);
+        whole
+            .as_object_mut()
+            .unwrap()
+            .remove("rotationLockSupported");
+        change(&mut whole);
+        whole["shellDefaults"] = serde_json::json!({"lockScreen": defaults});
+        let prepared = manager
+            .prepare_shell_update(manager.revision(), &whole.to_string())
+            .unwrap();
+        manager.commit(prepared).unwrap();
+    };
+
+    // An older shell, which has no such setting, leaves it alone.
+    save(
+        &mut manager,
+        &|whole| whole["lockScreen"]["fingerprintUnlock"] = false.into(),
+        serde_json::json!({"fingerprintUnlock": true}),
+    );
+    assert_eq!(
+        on_disk(&manager)["lockScreen"],
+        serde_json::json!({"fingerprintUnlock": false, "shufflePinPad": true})
+    );
+    drop(manager);
+    let mut manager = SettingsManager::load_paths(store_paths(&temporary)).unwrap();
+    assert_eq!(
+        runtime_copy(&temporary)["lockScreen"]["shufflePinPad"],
+        true
+    );
+
+    // Switched off, it is the default again and leaves the user's file.
+    let defaults = serde_json::json!({"fingerprintUnlock": true, "shufflePinPad": false});
+    save(&mut manager, &|_| {}, defaults.clone());
+    assert_eq!(on_disk(&manager)["lockScreen"]["shufflePinPad"], true);
+    save(
+        &mut manager,
+        &|whole| whole["lockScreen"]["shufflePinPad"] = false.into(),
+        defaults,
+    );
+    assert_eq!(
+        on_disk(&manager)["lockScreen"],
+        serde_json::json!({"fingerprintUnlock": false})
+    );
+    assert_eq!(
+        runtime_copy(&temporary)["lockScreen"]["shufflePinPad"],
+        false
+    );
+}
+
+#[test]
+fn the_system_can_shuffle_the_pin_pad_and_a_wrong_value_spoils_nothing() {
+    for value in [Value::Bool(true), Value::String("yes".into())] {
+        let temporary = TemporaryDirectory::new("settings-shuffle-pin-pad-system");
+        let (manager, _) = defaults_manager(
+            &temporary,
+            serde_json::json!({
+                "version": SETTINGS_SCHEMA_VERSION,
+                "appearance": {"cursorSize": 40},
+                "lockScreen": {"shufflePinPad": value.clone()},
+            }),
+            None,
+        );
+        assert_eq!(manager.cursor_size(), 40);
+        assert_eq!(
+            runtime_copy(&temporary)["lockScreen"]["shufflePinPad"],
+            value
+        );
+        assert!(on_disk(&manager).get("lockScreen").is_none());
+    }
+}
+
 #[test]
 fn an_old_spelling_in_the_user_file_wins_over_a_default() {
     let temporary = TemporaryDirectory::new("settings-defaults-old-spelling");
