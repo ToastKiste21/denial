@@ -548,6 +548,20 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
                   opacity: _ambientHidden,
                   child: const _LockSimNotice(),
                 ),
+              if (!widget.desktop &&
+                  widget.authenticationEnabled &&
+                  !credentialShown)
+                _AmbientHidden(
+                  opacity: _ambientHidden,
+                  child: Positioned(
+                    left: 6,
+                    bottom: math.max(
+                      14.0,
+                      MediaQuery.paddingOf(context).bottom + 8.0,
+                    ),
+                    child: const _EmergencyLink(icon: true),
+                  ),
+                ),
               // The swipe pill stays put and fades as the face moves away.
               // The shell draws the fingerprint mark (FingerprintMark).
               if (!widget.desktop &&

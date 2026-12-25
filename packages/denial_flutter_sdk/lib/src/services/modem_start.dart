@@ -63,6 +63,22 @@ class ModemStartWatch {
     }
   }
 
+  /// The phone's own word for it, such as `off` or `blocked`: only to tell a
+  /// person why there is no modem. Empty when it says nothing.
+  String word() {
+    final directory = this.directory;
+    if (directory == null) return '';
+    try {
+      for (final line
+          in File('${directory.path}/state').readAsLinesSync()) {
+        if (line.startsWith('state=')) return line.substring(6).trim();
+      }
+    } on Object {
+      // Not there yet.
+    }
+    return '';
+  }
+
   @visibleForTesting
   static ModemStart parse(String text) {
     for (final line in text.split('\n')) {

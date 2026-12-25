@@ -57,6 +57,19 @@ export 'src/services/desktop_power_modes_service.dart'
         DesktopPowerModesService,
         DesktopPowerModesSnapshot,
         desktopPowerModesServiceProvider;
+export 'src/services/emergency_call_service.dart'
+    show
+        EmergencyCallPhase,
+        EmergencyCallReason,
+        EmergencyCallService,
+        EmergencyCallSnapshot,
+        EmergencyCallSound,
+        EmergencyCallsUnsupported,
+        EmergencyServiceMissing,
+        IncomingCall,
+        emergencyCallServiceProvider,
+        emergencyCallsTestedProvider,
+        fallbackEmergencyNumbers;
 export 'src/services/flashlight_service.dart'
     show FlashlightService, flashlightServiceProvider;
 export 'src/services/gpu_usage_service.dart' show gpuUsageServiceProvider;

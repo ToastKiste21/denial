@@ -558,6 +558,8 @@ class _MobileLockAuthenticationPanel extends StatelessWidget {
                             onPressed: onBegin,
                           ),
                         ],
+                        const SizedBox(height: 4),
+                        const Center(child: _EmergencyLink()),
                         if (onUsePin case final onUsePin?) ...[
                           const SizedBox(height: 8),
                           Center(

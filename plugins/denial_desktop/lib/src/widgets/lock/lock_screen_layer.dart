@@ -35,6 +35,10 @@ import 'package:denial_flutter_sdk/state.dart';
 import 'package:denial_flutter_sdk/system_services.dart'
     show
         HapticsService,
+        EmergencyCallPhase,
+        EmergencyCallReason,
+        EmergencyCallSound,
+        emergencyCallsTestedProvider,
         hapticsServiceProvider,
         mediaPlaybackProvider,
         mobileNetworkProvider;
@@ -65,10 +69,12 @@ import '../shade/plugin_status_marks.dart';
 import '../shade/status_glyphs.dart';
 
 import '../../features/mobile/mobile_wallpaper_client.dart';
+import '../../state/emergency_call.dart';
 import '../../state/phone_desk.dart';
 import '../../state/reference_shell_controller.dart';
 import '../../state/sim_pin_entry.dart';
 
+part 'emergency_page.dart';
 part 'lock_ambient_picture.dart';
 part 'lock_authentication_panels.dart';
 part 'lock_pin_stage.dart';

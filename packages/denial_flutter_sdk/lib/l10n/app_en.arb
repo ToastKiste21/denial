@@ -5815,6 +5815,172 @@
   "simMissing": "No SIM card",
   "simUnlocking": "Unlocking SIM…",
   "simPukNeeded": "SIM needs its PUK",
+  "emergencyCall": "Emergency call",
+  "emergencyDialHint": "Dial 112 or another emergency number",
+  "emergencyFire": "Fire and ambulance",
+  "emergencyPolice": "Police",
+  "emergencyDialButton": "Call",
+  "emergencyOnlyNumbers": "Only emergency numbers work here: {numbers}",
+  "emergencyUntested": "Not tested: nobody has ever tried an emergency call with this phone. If another phone is at hand, use that one.",
+  "emergencyPreparing": "Turning on the mobile network…",
+  "emergencyWaitingModem": "The mobile network is still starting. The call goes out as soon as it can.",
+  "emergencyDialing": "Calling… The phone looks for a network.",
+  "emergencyRinging": "Ringing",
+  "emergencyConnected": "Connected",
+  "emergencyAgain": "Did not get through. Trying again…",
+  "emergencyAttempt": "Attempt {count}",
+  "emergencySimLocked": "The network may refuse the call while the SIM is locked. Enter the SIM PIN: the phone then calls again at once.",
+  "emergencyNoSim": "No SIM card. In some countries, such as Germany, emergency calls need one.",
+  "emergencyOtherPhone": "Use another phone now.",
+  "emergencyNoModem": "No emergency call from this phone",
+  "emergencyModemOff": "The mobile network is turned off on this phone.",
+  "emergencyModemBlocked": "The mobile network is locked after a fault.",
+  "emergencyModemFailed": "The mobile network has failed. Restarting the phone may help and takes about a minute.",
+  "emergencyFailed": "The call did not get through",
+  "emergencyTryAgain": "Try again",
+  "emergencyNoSound": "This phone sends no sound. Stay on the line and get another phone.",
+  "emergencySoundUnproven": "Whether they can hear you has not been tested on this phone.",
+  "emergencyEnded": "Call ended",
+  "emergencyCancelled": "Call cancelled",
+  "emergencyStayReachable": "Keep the phone with you: the control centre may call back.",
+  "emergencyNoCallback": "The control centre can only call back once the SIM PIN is entered.",
+  "emergencyCallAgain": "Call again",
+  "emergencyHoldToEnd": "Hold to hang up",
+  "emergencySpeaker": "Speaker",
+  "emergencyCallback": "Call back",
+  "emergencyAnswer": "Answer",
+  "emergencyDecline": "Decline",
+  "emergencyRehearsal": "Rehearsal, not an emergency call",
+  "emergencyReturn": "Emergency call – tap to return",
+  "emergencyUsePhone": "Use the phone meanwhile",
+  "emergencyClose": "Close",
+  "@emergencyCall": {
+    "description": "Emergency page: its title, and the button on the lock screen and the PIN pads that opens it."
+  },
+  "@emergencyDialHint": {
+    "description": "Emergency page: shown until a digit is typed."
+  },
+  "@emergencyFire": {
+    "description": "Emergency page: beside the number 112."
+  },
+  "@emergencyPolice": {
+    "description": "Emergency page: beside the number 110."
+  },
+  "@emergencyDialButton": {
+    "description": "Emergency page: dials the typed number."
+  },
+  "@emergencyOnlyNumbers": {
+    "description": "Emergency page: the typed number is an ordinary one.",
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "@emergencyUntested": {
+    "description": "Emergency page: stands there until emergency calls were tested on this phone the proper way."
+  },
+  "@emergencyPreparing": {
+    "description": "Emergency page: the radio was off."
+  },
+  "@emergencyWaitingModem": {
+    "description": "Emergency page: the modem is not there yet; the call waits for it."
+  },
+  "@emergencyDialing": {
+    "description": "Emergency page: the call is out, or the modem looks for a network that takes it."
+  },
+  "@emergencyRinging": {
+    "description": "Emergency page: the control centre's phone rings."
+  },
+  "@emergencyConnected": {
+    "description": "Emergency page: someone answered."
+  },
+  "@emergencyAgain": {
+    "description": "Emergency page: the next attempt follows by itself."
+  },
+  "@emergencyAttempt": {
+    "description": "Emergency page: from the second attempt on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@emergencySimLocked": {
+    "description": "Emergency page: the attempts fail and the SIM waits for its PIN; a button to enter it follows."
+  },
+  "@emergencyNoSim": {
+    "description": "Emergency page: the attempts fail and there is no SIM."
+  },
+  "@emergencyOtherPhone": {
+    "description": "Emergency page: this phone cannot call, or its call did not get through."
+  },
+  "@emergencyNoModem": {
+    "description": "Emergency page: a title; the modem is off, locked or has failed."
+  },
+  "@emergencyModemOff": {
+    "description": "Emergency page: why there is no call. Someone turned the modem off for good."
+  },
+  "@emergencyModemBlocked": {
+    "description": "Emergency page: why there is no call. The phone keeps the modem off until its owner allows it."
+  },
+  "@emergencyModemFailed": {
+    "description": "Emergency page: why there is no call. The modem died or did not start."
+  },
+  "@emergencyFailed": {
+    "description": "Emergency page: a title; every attempt failed."
+  },
+  "@emergencyTryAgain": {
+    "description": "Emergency page: dials the same number again."
+  },
+  "@emergencyNoSound": {
+    "description": "Emergency page, during the call: nobody would hear the caller."
+  },
+  "@emergencySoundUnproven": {
+    "description": "Emergency page, during the call: the way of the sound was never tested."
+  },
+  "@emergencyEnded": {
+    "description": "Emergency page: a title after a call that was connected."
+  },
+  "@emergencyCancelled": {
+    "description": "Emergency page: a title after the person ended a call that was not connected."
+  },
+  "@emergencyStayReachable": {
+    "description": "Emergency page, after the call."
+  },
+  "@emergencyNoCallback": {
+    "description": "Emergency page, after a call with a locked SIM."
+  },
+  "@emergencyCallAgain": {
+    "description": "Emergency page, after the call: dials the same number again."
+  },
+  "@emergencyHoldToEnd": {
+    "description": "Emergency page: the button must be held, so a cheek does not end the call."
+  },
+  "@emergencySpeaker": {
+    "description": "Emergency page: moves the call to the loudspeaker and back."
+  },
+  "@emergencyCallback": {
+    "description": "Emergency page: a call comes in after an emergency call."
+  },
+  "@emergencyAnswer": {
+    "description": "Emergency page: takes the incoming call."
+  },
+  "@emergencyDecline": {
+    "description": "Emergency page: turns the incoming call down."
+  },
+  "@emergencyRehearsal": {
+    "description": "Emergency page: a banner while the steps are tried out with an ordinary call."
+  },
+  "@emergencyReturn": {
+    "description": "A bar over the rest of the shell while an emergency call goes on."
+  },
+  "@emergencyUsePhone": {
+    "description": "Emergency page, on an unlocked phone during a call: shows the rest of the phone."
+  },
+  "@emergencyClose": {
+    "description": "Emergency page: leaves it when no call is under way."
+  },
   "@simPinRetries": {
     "placeholders": {
       "count": {

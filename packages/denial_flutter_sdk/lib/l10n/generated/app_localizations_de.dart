@@ -4393,6 +4393,138 @@ class AppLocalizationsDe extends AppLocalizations {
   String get simPukNeeded => 'SIM braucht die PUK';
 
   @override
+  String get emergencyCall => 'Notruf';
+
+  @override
+  String get emergencyDialHint => '112 oder 110 wählen';
+
+  @override
+  String get emergencyFire => 'Feuerwehr, Rettungsdienst';
+
+  @override
+  String get emergencyPolice => 'Polizei';
+
+  @override
+  String get emergencyDialButton => 'Anrufen';
+
+  @override
+  String emergencyOnlyNumbers(String numbers) {
+    return 'Hier gehen nur Notrufnummern: $numbers';
+  }
+
+  @override
+  String get emergencyUntested =>
+      'Nicht geprüft: Mit diesem Handy hat noch nie jemand einen Notruf ausprobiert. Ist ein anderes Telefon da, nimm das.';
+
+  @override
+  String get emergencyPreparing => 'Mobilfunk wird eingeschaltet …';
+
+  @override
+  String get emergencyWaitingModem =>
+      'Der Mobilfunk startet noch. Der Notruf geht raus, sobald es geht.';
+
+  @override
+  String get emergencyDialing => 'Wird gewählt … Das Handy sucht ein Netz.';
+
+  @override
+  String get emergencyRinging => 'Es klingelt';
+
+  @override
+  String get emergencyConnected => 'Verbunden';
+
+  @override
+  String get emergencyAgain => 'Nicht durchgekommen. Neuer Versuch …';
+
+  @override
+  String emergencyAttempt(int count) {
+    return 'Versuch $count';
+  }
+
+  @override
+  String get emergencySimLocked =>
+      'Ohne SIM-PIN nimmt das Netz den Anruf vielleicht nicht an. Gib sie ein, dann wird sofort neu gewählt.';
+
+  @override
+  String get emergencyNoSim =>
+      'Keine SIM-Karte. In Deutschland nimmt das Netz den Notruf nur mit SIM-Karte an.';
+
+  @override
+  String get emergencyOtherPhone => 'Nimm sofort ein anderes Telefon.';
+
+  @override
+  String get emergencyNoModem => 'Kein Notruf mit diesem Handy möglich';
+
+  @override
+  String get emergencyModemOff =>
+      'Der Mobilfunk ist auf diesem Handy abgeschaltet.';
+
+  @override
+  String get emergencyModemBlocked =>
+      'Der Mobilfunk ist nach einem Fehler gesperrt.';
+
+  @override
+  String get emergencyModemFailed =>
+      'Der Mobilfunk ist ausgefallen. Ein Neustart kann helfen, er dauert etwa eine Minute.';
+
+  @override
+  String get emergencyFailed => 'Der Notruf kam nicht durch';
+
+  @override
+  String get emergencyTryAgain => 'Noch einmal versuchen';
+
+  @override
+  String get emergencyNoSound =>
+      'Dieses Handy überträgt keinen Ton. Bleib dran und hol dir ein anderes Telefon.';
+
+  @override
+  String get emergencySoundUnproven =>
+      'Ob man dich hört, ist auf diesem Handy nicht geprüft.';
+
+  @override
+  String get emergencyEnded => 'Gespräch beendet';
+
+  @override
+  String get emergencyCancelled => 'Notruf abgebrochen';
+
+  @override
+  String get emergencyStayReachable =>
+      'Behalte das Handy bei dir: Die Leitstelle ruft vielleicht zurück.';
+
+  @override
+  String get emergencyNoCallback =>
+      'Zurückrufen kann dich die Leitstelle erst, wenn die SIM-PIN eingegeben ist.';
+
+  @override
+  String get emergencyCallAgain => 'Noch einmal anrufen';
+
+  @override
+  String get emergencyHoldToEnd => 'Zum Auflegen halten';
+
+  @override
+  String get emergencySpeaker => 'Lautsprecher';
+
+  @override
+  String get emergencyCallback => 'Rückruf';
+
+  @override
+  String get emergencyAnswer => 'Annehmen';
+
+  @override
+  String get emergencyDecline => 'Ablehnen';
+
+  @override
+  String get emergencyRehearsal => 'Übung, kein Notruf';
+
+  @override
+  String get emergencyReturn => 'Notruf läuft – zurück';
+
+  @override
+  String get emergencyUsePhone => 'Handy nebenbei benutzen';
+
+  @override
+  String get emergencyClose => 'Schließen';
+
+  @override
   String get settingsShortcutActionResizeGrowWidth => 'Fenster breiter machen';
 
   @override

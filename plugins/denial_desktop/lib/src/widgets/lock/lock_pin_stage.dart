@@ -536,8 +536,20 @@ class _PinStageFrame extends StatelessWidget {
                             trailing: trailing(keySize),
                           ),
                           SizedBox(height: compact ? 10 : 22),
-                          if (link case final link?)
-                            FadeSnapshot(opacity: reveal, child: link),
+                          // Where the phone asks for something it can be
+                          // called for help without. Wrapped, not cut: both
+                          // words are long in some languages.
+                          FadeSnapshot(
+                            opacity: reveal,
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const _EmergencyLink(),
+                                ?link,
+                              ],
+                            ),
+                          ),
                           SizedBox(height: compact ? 4 : 10),
                         ],
                       );

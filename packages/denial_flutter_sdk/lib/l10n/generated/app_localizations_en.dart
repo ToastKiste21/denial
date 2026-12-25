@@ -4367,6 +4367,138 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simPukNeeded => 'SIM needs its PUK';
 
   @override
+  String get emergencyCall => 'Emergency call';
+
+  @override
+  String get emergencyDialHint => 'Dial 112 or another emergency number';
+
+  @override
+  String get emergencyFire => 'Fire and ambulance';
+
+  @override
+  String get emergencyPolice => 'Police';
+
+  @override
+  String get emergencyDialButton => 'Call';
+
+  @override
+  String emergencyOnlyNumbers(String numbers) {
+    return 'Only emergency numbers work here: $numbers';
+  }
+
+  @override
+  String get emergencyUntested =>
+      'Not tested: nobody has ever tried an emergency call with this phone. If another phone is at hand, use that one.';
+
+  @override
+  String get emergencyPreparing => 'Turning on the mobile network…';
+
+  @override
+  String get emergencyWaitingModem =>
+      'The mobile network is still starting. The call goes out as soon as it can.';
+
+  @override
+  String get emergencyDialing => 'Calling… The phone looks for a network.';
+
+  @override
+  String get emergencyRinging => 'Ringing';
+
+  @override
+  String get emergencyConnected => 'Connected';
+
+  @override
+  String get emergencyAgain => 'Did not get through. Trying again…';
+
+  @override
+  String emergencyAttempt(int count) {
+    return 'Attempt $count';
+  }
+
+  @override
+  String get emergencySimLocked =>
+      'The network may refuse the call while the SIM is locked. Enter the SIM PIN: the phone then calls again at once.';
+
+  @override
+  String get emergencyNoSim =>
+      'No SIM card. In some countries, such as Germany, emergency calls need one.';
+
+  @override
+  String get emergencyOtherPhone => 'Use another phone now.';
+
+  @override
+  String get emergencyNoModem => 'No emergency call from this phone';
+
+  @override
+  String get emergencyModemOff =>
+      'The mobile network is turned off on this phone.';
+
+  @override
+  String get emergencyModemBlocked =>
+      'The mobile network is locked after a fault.';
+
+  @override
+  String get emergencyModemFailed =>
+      'The mobile network has failed. Restarting the phone may help and takes about a minute.';
+
+  @override
+  String get emergencyFailed => 'The call did not get through';
+
+  @override
+  String get emergencyTryAgain => 'Try again';
+
+  @override
+  String get emergencyNoSound =>
+      'This phone sends no sound. Stay on the line and get another phone.';
+
+  @override
+  String get emergencySoundUnproven =>
+      'Whether they can hear you has not been tested on this phone.';
+
+  @override
+  String get emergencyEnded => 'Call ended';
+
+  @override
+  String get emergencyCancelled => 'Call cancelled';
+
+  @override
+  String get emergencyStayReachable =>
+      'Keep the phone with you: the control centre may call back.';
+
+  @override
+  String get emergencyNoCallback =>
+      'The control centre can only call back once the SIM PIN is entered.';
+
+  @override
+  String get emergencyCallAgain => 'Call again';
+
+  @override
+  String get emergencyHoldToEnd => 'Hold to hang up';
+
+  @override
+  String get emergencySpeaker => 'Speaker';
+
+  @override
+  String get emergencyCallback => 'Call back';
+
+  @override
+  String get emergencyAnswer => 'Answer';
+
+  @override
+  String get emergencyDecline => 'Decline';
+
+  @override
+  String get emergencyRehearsal => 'Rehearsal, not an emergency call';
+
+  @override
+  String get emergencyReturn => 'Emergency call – tap to return';
+
+  @override
+  String get emergencyUsePhone => 'Use the phone meanwhile';
+
+  @override
+  String get emergencyClose => 'Close';
+
+  @override
   String get settingsShortcutActionResizeGrowWidth => 'Grow window width';
 
   @override

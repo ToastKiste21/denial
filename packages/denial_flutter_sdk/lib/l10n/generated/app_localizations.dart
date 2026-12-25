@@ -7780,6 +7780,240 @@ abstract class AppLocalizations {
   /// **'SIM needs its PUK'**
   String get simPukNeeded;
 
+  /// Emergency page: its title, and the button on the lock screen and the PIN pads that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency call'**
+  String get emergencyCall;
+
+  /// Emergency page: shown until a digit is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dial 112 or another emergency number'**
+  String get emergencyDialHint;
+
+  /// Emergency page: beside the number 112.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire and ambulance'**
+  String get emergencyFire;
+
+  /// Emergency page: beside the number 110.
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get emergencyPolice;
+
+  /// Emergency page: dials the typed number.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get emergencyDialButton;
+
+  /// Emergency page: the typed number is an ordinary one.
+  ///
+  /// In en, this message translates to:
+  /// **'Only emergency numbers work here: {numbers}'**
+  String emergencyOnlyNumbers(String numbers);
+
+  /// Emergency page: stands there until emergency calls were tested on this phone the proper way.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tested: nobody has ever tried an emergency call with this phone. If another phone is at hand, use that one.'**
+  String get emergencyUntested;
+
+  /// Emergency page: the radio was off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning on the mobile network…'**
+  String get emergencyPreparing;
+
+  /// Emergency page: the modem is not there yet; the call waits for it.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile network is still starting. The call goes out as soon as it can.'**
+  String get emergencyWaitingModem;
+
+  /// Emergency page: the call is out, or the modem looks for a network that takes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling… The phone looks for a network.'**
+  String get emergencyDialing;
+
+  /// Emergency page: the control centre's phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get emergencyRinging;
+
+  /// Emergency page: someone answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get emergencyConnected;
+
+  /// Emergency page: the next attempt follows by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not get through. Trying again…'**
+  String get emergencyAgain;
+
+  /// Emergency page: from the second attempt on.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt {count}'**
+  String emergencyAttempt(int count);
+
+  /// Emergency page: the attempts fail and the SIM waits for its PIN; a button to enter it follows.
+  ///
+  /// In en, this message translates to:
+  /// **'The network may refuse the call while the SIM is locked. Enter the SIM PIN: the phone then calls again at once.'**
+  String get emergencySimLocked;
+
+  /// Emergency page: the attempts fail and there is no SIM.
+  ///
+  /// In en, this message translates to:
+  /// **'No SIM card. In some countries, such as Germany, emergency calls need one.'**
+  String get emergencyNoSim;
+
+  /// Emergency page: this phone cannot call, or its call did not get through.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another phone now.'**
+  String get emergencyOtherPhone;
+
+  /// Emergency page: a title; the modem is off, locked or has failed.
+  ///
+  /// In en, this message translates to:
+  /// **'No emergency call from this phone'**
+  String get emergencyNoModem;
+
+  /// Emergency page: why there is no call. Someone turned the modem off for good.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile network is turned off on this phone.'**
+  String get emergencyModemOff;
+
+  /// Emergency page: why there is no call. The phone keeps the modem off until its owner allows it.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile network is locked after a fault.'**
+  String get emergencyModemBlocked;
+
+  /// Emergency page: why there is no call. The modem died or did not start.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile network has failed. Restarting the phone may help and takes about a minute.'**
+  String get emergencyModemFailed;
+
+  /// Emergency page: a title; every attempt failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The call did not get through'**
+  String get emergencyFailed;
+
+  /// Emergency page: dials the same number again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get emergencyTryAgain;
+
+  /// Emergency page, during the call: nobody would hear the caller.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone sends no sound. Stay on the line and get another phone.'**
+  String get emergencyNoSound;
+
+  /// Emergency page, during the call: the way of the sound was never tested.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether they can hear you has not been tested on this phone.'**
+  String get emergencySoundUnproven;
+
+  /// Emergency page: a title after a call that was connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get emergencyEnded;
+
+  /// Emergency page: a title after the person ended a call that was not connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Call cancelled'**
+  String get emergencyCancelled;
+
+  /// Emergency page, after the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the phone with you: the control centre may call back.'**
+  String get emergencyStayReachable;
+
+  /// Emergency page, after a call with a locked SIM.
+  ///
+  /// In en, this message translates to:
+  /// **'The control centre can only call back once the SIM PIN is entered.'**
+  String get emergencyNoCallback;
+
+  /// Emergency page, after the call: dials the same number again.
+  ///
+  /// In en, this message translates to:
+  /// **'Call again'**
+  String get emergencyCallAgain;
+
+  /// Emergency page: the button must be held, so a cheek does not end the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to hang up'**
+  String get emergencyHoldToEnd;
+
+  /// Emergency page: moves the call to the loudspeaker and back.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get emergencySpeaker;
+
+  /// Emergency page: a call comes in after an emergency call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get emergencyCallback;
+
+  /// Emergency page: takes the incoming call.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get emergencyAnswer;
+
+  /// Emergency page: turns the incoming call down.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get emergencyDecline;
+
+  /// Emergency page: a banner while the steps are tried out with an ordinary call.
+  ///
+  /// In en, this message translates to:
+  /// **'Rehearsal, not an emergency call'**
+  String get emergencyRehearsal;
+
+  /// A bar over the rest of the shell while an emergency call goes on.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency call – tap to return'**
+  String get emergencyReturn;
+
+  /// Emergency page, on an unlocked phone during a call: shows the rest of the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the phone meanwhile'**
+  String get emergencyUsePhone;
+
+  /// Emergency page: leaves it when no call is under way.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get emergencyClose;
+
   /// Shortcut action label: grow window width.
   ///
   /// In en, this message translates to:

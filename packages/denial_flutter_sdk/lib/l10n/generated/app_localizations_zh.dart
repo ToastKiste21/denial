@@ -4171,6 +4171,128 @@ class AppLocalizationsZh extends AppLocalizations {
   String get simPukNeeded => 'SIM 卡需要 PUK';
 
   @override
+  String get emergencyCall => '紧急呼叫';
+
+  @override
+  String get emergencyDialHint => '请拨打 112 或其他紧急号码';
+
+  @override
+  String get emergencyFire => '消防与急救';
+
+  @override
+  String get emergencyPolice => '警察';
+
+  @override
+  String get emergencyDialButton => '呼叫';
+
+  @override
+  String emergencyOnlyNumbers(String numbers) {
+    return '此处只能拨打紧急号码：$numbers';
+  }
+
+  @override
+  String get emergencyUntested => '未经测试：从未有人用这部手机尝试过紧急呼叫。如果身边有其他电话，请使用那一部。';
+
+  @override
+  String get emergencyPreparing => '正在开启移动网络…';
+
+  @override
+  String get emergencyWaitingModem => '移动网络仍在启动。一旦可用便会立即拨出。';
+
+  @override
+  String get emergencyDialing => '正在呼叫…手机正在寻找网络。';
+
+  @override
+  String get emergencyRinging => '正在响铃';
+
+  @override
+  String get emergencyConnected => '已接通';
+
+  @override
+  String get emergencyAgain => '未接通。正在重试…';
+
+  @override
+  String emergencyAttempt(int count) {
+    return '第 $count 次尝试';
+  }
+
+  @override
+  String get emergencySimLocked =>
+      'SIM 卡锁定时，网络可能拒绝呼叫。请输入 SIM 卡 PIN 码，手机会立即重新呼叫。';
+
+  @override
+  String get emergencyNoSim => '没有 SIM 卡。在德国等一些国家，紧急呼叫需要 SIM 卡。';
+
+  @override
+  String get emergencyOtherPhone => '请立即使用其他电话。';
+
+  @override
+  String get emergencyNoModem => '这部手机无法进行紧急呼叫';
+
+  @override
+  String get emergencyModemOff => '这部手机的移动网络已关闭。';
+
+  @override
+  String get emergencyModemBlocked => '移动网络因故障已被锁定。';
+
+  @override
+  String get emergencyModemFailed => '移动网络出现故障。重启手机可能有帮助，大约需要一分钟。';
+
+  @override
+  String get emergencyFailed => '呼叫未接通';
+
+  @override
+  String get emergencyTryAgain => '重试';
+
+  @override
+  String get emergencyNoSound => '这部手机不传输声音。请保持通话，并寻找其他电话。';
+
+  @override
+  String get emergencySoundUnproven => '对方能否听到您的声音，尚未在这部手机上测试。';
+
+  @override
+  String get emergencyEnded => '通话已结束';
+
+  @override
+  String get emergencyCancelled => '呼叫已取消';
+
+  @override
+  String get emergencyStayReachable => '请随身携带手机：指挥中心可能会回电。';
+
+  @override
+  String get emergencyNoCallback => '输入 SIM 卡 PIN 码后，指挥中心才能回电。';
+
+  @override
+  String get emergencyCallAgain => '再次呼叫';
+
+  @override
+  String get emergencyHoldToEnd => '长按以挂断';
+
+  @override
+  String get emergencySpeaker => '扬声器';
+
+  @override
+  String get emergencyCallback => '回电';
+
+  @override
+  String get emergencyAnswer => '接听';
+
+  @override
+  String get emergencyDecline => '拒绝';
+
+  @override
+  String get emergencyRehearsal => '演练，并非紧急呼叫';
+
+  @override
+  String get emergencyReturn => '紧急呼叫进行中 – 点按返回';
+
+  @override
+  String get emergencyUsePhone => '同时使用手机';
+
+  @override
+  String get emergencyClose => '关闭';
+
+  @override
   String get settingsShortcutActionResizeGrowWidth => '增加窗口宽度';
 
   @override

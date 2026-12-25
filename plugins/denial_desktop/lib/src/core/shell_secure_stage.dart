@@ -83,6 +83,8 @@ class ShellSecureStage extends ConsumerWidget {
 /// Keeps [simPinProvider] running for as long as the shell does. A provider
 /// nobody listens to is paused: a PIN held for the modem would never be sent
 /// once the lock screen has gone.
+///
+/// The emergency page lies over all of it, locked or not.
 class _SimPinKeeper extends ConsumerStatefulWidget {
   const _SimPinKeeper({required this.child});
 
@@ -100,7 +102,10 @@ class _SimPinKeeperState extends ConsumerState<_SimPinKeeper> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [widget.child, const EmergencyOverlay()],
+  );
 }
 
 /// Owns the secure-lock transition without ever reparenting [scene].

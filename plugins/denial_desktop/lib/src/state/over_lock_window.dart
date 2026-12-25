@@ -4,6 +4,7 @@ import 'package:denial_flutter_sdk/models.dart';
 import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/state.dart';
 
+import 'emergency_call.dart';
 import 'reference_shell_controller.dart';
 import 'reference_shell_profile.dart';
 
@@ -20,6 +21,11 @@ final overLockWindowProvider = Provider<DenialWindow?>((ref) {
     return null;
   }
   if (!ref.watch(referenceShellProvider.select((state) => state.locked))) {
+    return null;
+  }
+  // The emergency page has the screen to itself, and takes the touches: the
+  // calls app shows the same call, and names and contacts beside it.
+  if (ref.watch(emergencyPageProvider.select((state) => state.page))) {
     return null;
   }
   final callsApp = ref.watch(
