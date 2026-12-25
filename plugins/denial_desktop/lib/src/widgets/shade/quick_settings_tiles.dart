@@ -19,6 +19,7 @@ import 'package:denial_flutter_sdk/effects.dart';
 import '../../state/mobile_quick_tile_layout.dart';
 import '../liquid/liquid.dart';
 import '../liquid/water_reveal.dart';
+import 'shade_live_scope.dart' show ShadeEditScope;
 import 'shade_reference_geometry.dart';
 
 /// Tiles inside a dialog share its glass and the grid of its header.
@@ -543,6 +544,7 @@ class QuickTile extends StatefulWidget {
     required this.onTap,
     this.onLongPress,
     this.subtitle,
+    this.note,
     this.wide = false,
     this.enabled = true,
     this.busy = false,
@@ -555,8 +557,15 @@ class QuickTile extends StatefulWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
+
+  /// What a one-column tile says beneath its name because its color cannot:
+  /// what is wrong, or when it acts. [subtitle] tells a screen reader the rest.
+  final String? note;
   final bool active;
   final VoidCallback onTap;
+
+  /// Nobody finds a long press alone: the tile shows an arrow that does the
+  /// same, unless [onDetails] gives the arrow something else to open.
   final VoidCallback? onLongPress;
   final bool wide;
   final bool enabled;
@@ -583,6 +592,12 @@ class _QuickTileState extends State<QuickTile>
 
   ValueListenable<double>? _reveal;
   double _revealAmount = 1;
+
+  /// What the tile's arrow opens. While tiles are being arranged it would
+  /// open nothing, so none shows.
+  VoidCallback? _details(BuildContext context) => ShadeEditScope.of(context)
+      ? null
+      : widget.onDetails ?? widget.onLongPress;
 
   @override
   void didChangeDependencies() {
@@ -644,7 +659,7 @@ class _QuickTileState extends State<QuickTile>
 
     return Semantics(
       button: true,
-      explicitChildNodes: widget.onDetails != null,
+      explicitChildNodes: _details(context) != null,
       enabled: widget.enabled || widget.onLongPress != null,
       toggled: widget.isAction ? null : widget.active,
       label:
@@ -697,6 +712,7 @@ class _QuickTileState extends State<QuickTile>
 
   Widget _buildWide(_TileInk off, _TileInk on, double radius) {
     final visualScale = ShadeReferenceGeometry.tileIconScaleOf(context);
+    final details = _details(context);
     return _animatedSurface(
       radius: radius,
       content: (ink) => Padding(
@@ -727,10 +743,9 @@ class _QuickTileState extends State<QuickTile>
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  _FittedText(
                     widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    smallest: 0.75,
                     style: TextStyle(
                       color: ink.foreground,
                       fontSize: 18,
@@ -756,12 +771,12 @@ class _QuickTileState extends State<QuickTile>
                 ],
               ),
             ),
-            if (widget.onDetails != null)
+            if (details != null)
               _TileDetailsButton(
                 label: context.l10n.quickSettingsOpenDetails(widget.title),
                 foreground: ink.foreground,
                 expanded: widget.detailsExpanded,
-                onPressed: widget.onDetails!,
+                onPressed: details,
               ),
           ],
         ),
@@ -773,20 +788,67 @@ class _QuickTileState extends State<QuickTile>
 
   Widget _buildSmall(_TileInk off, _TileInk on, double radius) {
     final visualScale = ShadeReferenceGeometry.tileIconScaleOf(context);
+    final details = _details(context);
     return _animatedSurface(
       radius: radius,
       off: off,
       on: on,
-      content: (ink) => Center(
-        child: widget.busy
-            ? SizedBox.square(
-                dimension: 22 * visualScale,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2 * visualScale,
-                  color: ink.foreground,
+      content: (ink) => Stack(
+        fit: StackFit.expand,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+            child: LayoutBuilder(
+              builder: (context, constraints) => FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 26 * visualScale,
+                        child: widget.busy
+                            ? Padding(
+                                padding: EdgeInsets.all(2 * visualScale),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2 * visualScale,
+                                  color: ink.foreground,
+                                ),
+                              )
+                            : Icon(
+                                widget.icon,
+                                color: ink.foreground,
+                                size: 26 * visualScale,
+                              ),
+                      ),
+                      const SizedBox(height: 3),
+                      ExcludeSemantics(
+                        child: _SmallTileLabel(
+                          title: widget.title,
+                          note: widget.note,
+                          ink: ink,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              )
-            : Icon(widget.icon, color: ink.foreground, size: 30 * visualScale),
+              ),
+            ),
+          ),
+          if (details != null)
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: _TileDetailsButton(
+                label: context.l10n.quickSettingsOpenDetails(widget.title),
+                foreground: ink.secondary,
+                expanded: null,
+                corner: true,
+                onPressed: details,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -871,6 +933,122 @@ class _QuickTileState extends State<QuickTile>
       },
     );
   }
+}
+
+/// A one-column tile's name, on two lines at most, and beneath it the note
+/// in place of the second line. A word wider than the tile makes the text
+/// smaller instead of breaking. One line takes the room of one and a half,
+/// so the icons of a row stay nearly level.
+class _SmallTileLabel extends StatelessWidget {
+  const _SmallTileLabel({
+    required this.title,
+    required this.note,
+    required this.ink,
+  });
+
+  static const double _fontSize = 13.5;
+  static const double _noteSize = 12.5;
+  static const double _lineHeight = 1.12;
+
+  /// Below this a name is cut off rather than set still smaller.
+  static const double _smallest = 0.65;
+
+  final String title;
+  final String? note;
+  final _TileInk ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final note = this.note;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: scaler.scale(_fontSize) * _lineHeight * 1.5,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _FittedText(
+            title,
+            maxLines: note == null ? 2 : 1,
+            smallest: _smallest,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: ink.foreground,
+              fontSize: _fontSize,
+              height: _lineHeight,
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          if (note != null)
+            _FittedText(
+              note,
+              maxLines: 2,
+              smallest: _smallest,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: ink.secondary,
+                fontSize: _noteSize,
+                height: _lineHeight,
+                decoration: TextDecoration.none,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Text that is set smaller before it is cut off or a word of it broken,
+/// down to [smallest] of its size.
+class _FittedText extends StatelessWidget {
+  const _FittedText(
+    this.text, {
+    required this.style,
+    required this.smallest,
+    this.maxLines = 1,
+    this.textAlign,
+  });
+
+  final String text;
+  final TextStyle style;
+  final double smallest;
+  final int maxLines;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: maxLines,
+      )..layout();
+      // On one line all of it has to fit, on two its longest word.
+      final needed = maxLines == 1
+          ? painter.maxIntrinsicWidth
+          : painter.minIntrinsicWidth;
+      painter.dispose();
+      final width = constraints.maxWidth;
+      return Text(
+        text,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        textAlign: textAlign,
+        style: needed <= width
+            ? style
+            : style.copyWith(
+                fontSize:
+                    style.fontSize! * math.max(smallest, width / needed * 0.99),
+              ),
+      );
+    },
+  );
 }
 
 @immutable
@@ -1206,12 +1384,17 @@ class _TileDetailsButton extends StatefulWidget {
     required this.label,
     required this.foreground,
     required this.onPressed,
+    this.corner = false,
   });
 
   final String label;
   final Color foreground;
   final VoidCallback onPressed;
   final bool? expanded;
+
+  /// In the corner of a one-column tile: a small arrow in an area large
+  /// enough for a finger.
+  final bool corner;
 
   @override
   State<_TileDetailsButton> createState() => _TileDetailsButtonState();
@@ -1255,15 +1438,29 @@ class _TileDetailsButtonState extends State<_TileDetailsButton> {
               borderRadius: context.shellTheme.borderRadius(10),
               border: _focused ? Border.all(color: accent) : null,
             ),
-            child: SizedBox.square(
-              dimension: widget.expanded == null ? 24 : 44,
+            child: Container(
+              width: widget.corner
+                  ? 30
+                  : widget.expanded == null
+                  ? 24
+                  : 44,
+              height: widget.corner
+                  ? 28
+                  : widget.expanded == null
+                  ? 24
+                  : 44,
+              alignment: widget.corner
+                  ? const AlignmentDirectional(0.35, -0.3)
+                  : Alignment.center,
               child: Icon(
                 switch (widget.expanded) {
                   null => Icons.chevron_right_rounded,
                   true => Icons.expand_less_rounded,
                   false => Icons.expand_more_rounded,
                 },
-                size: 17 * ShadeReferenceGeometry.tileIconScaleOf(context),
+                size:
+                    (widget.corner ? 14 : 17) *
+                    ShadeReferenceGeometry.tileIconScaleOf(context),
                 color: widget.foreground,
               ),
             ),

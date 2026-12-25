@@ -23,6 +23,27 @@ class ShadeLiveScope extends InheritedWidget {
   bool updateShouldNotify(ShadeLiveScope oldWidget) => live != oldWidget.live;
 }
 
+/// Whether the tiles below are being arranged. A tile then only shows what
+/// it is: a tap or a drag is for the grid, and the marks that open more
+/// about it are gone.
+class ShadeEditScope extends InheritedWidget {
+  const ShadeEditScope({
+    super.key,
+    required this.editing,
+    required super.child,
+  });
+
+  final bool editing;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShadeEditScope>()?.editing ??
+      false;
+
+  @override
+  bool updateShouldNotify(ShadeEditScope oldWidget) =>
+      editing != oldWidget.editing;
+}
+
 /// A [ConsumerWidget] equivalent that gates `ref.watch` subscriptions on
 /// [isLive] and the enclosing [ShadeLiveScope], preserving its last built
 /// subtree while offstage.

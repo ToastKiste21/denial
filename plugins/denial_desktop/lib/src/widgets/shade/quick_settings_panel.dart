@@ -1254,26 +1254,29 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
     final hiddenItems = [for (final id in resolved.hidden) ?itemsById[id]];
 
     final view = MediaQuery.sizeOf(context);
-    return QuickSettingsTiles(
-      expansionProgress: progress,
-      // The wider landscape columns get tiles taller in proportion.
-      heightFactor: view.width > view.height
-          ? ShadeReferenceGeometry.landscapeGrowth
-          : 1,
-      visibleTiles: visibleItems,
-      hiddenTiles: hiddenItems,
+    return ShadeEditScope(
       editing: editing,
-      scrollController: scrollController,
-      onMoveTile: editing
-          ? (id, {required toVisible, required toIndex}) => ref
-                .read(mobileQuickTileEditProvider.notifier)
-                .move(
-                  id,
-                  toVisible: toVisible,
-                  toIndex: toIndex,
-                  availableIds: editDefaultOrder,
-                )
-          : null,
+      child: QuickSettingsTiles(
+        expansionProgress: progress,
+        // The wider landscape columns get tiles taller in proportion.
+        heightFactor: view.width > view.height
+            ? ShadeReferenceGeometry.landscapeGrowth
+            : 1,
+        visibleTiles: visibleItems,
+        hiddenTiles: hiddenItems,
+        editing: editing,
+        scrollController: scrollController,
+        onMoveTile: editing
+            ? (id, {required toVisible, required toIndex}) => ref
+                  .read(mobileQuickTileEditProvider.notifier)
+                  .move(
+                    id,
+                    toVisible: toVisible,
+                    toIndex: toIndex,
+                    availableIds: editDefaultOrder,
+                  )
+            : null,
+      ),
     );
   }
 }
@@ -1438,6 +1441,7 @@ class _DndQuickTile extends LiveGatedConsumerWidget {
       active: doNotDisturb,
       enabled: loaded,
       onTap: notificationController.toggleDoNotDisturb,
+      onLongPress: () => openDenialSettingsPage(ref, 'notifications'),
     );
   }
 }
@@ -1474,6 +1478,11 @@ class _NightLightQuickTile extends LiveGatedConsumerWidget {
           : Icons.nightlight_outlined,
       title: l10n.quickSettingsNightLight,
       subtitle: subtitle,
+      note:
+          nightLight.enabled &&
+              nightLight.schedule == ShellNightLightSchedule.times
+          ? subtitle
+          : null,
       active: nightLight.enabled,
       enabled: loaded,
       onTap: () => ref
@@ -1530,6 +1539,7 @@ class _AutoRotateQuickTile extends LiveGatedConsumerWidget {
       subtitle: rotationLock.hasError
           ? l10n.commonError
           : (rotationLock.locked ? l10n.commonOff : l10n.commonOn),
+      note: rotationLock.hasError ? l10n.commonError : null,
       active: !rotationLock.locked,
       enabled: !rotationLock.busy,
       busy: rotationLock.busy,
@@ -1633,6 +1643,7 @@ class _FlashlightQuickTile extends LiveGatedConsumerWidget {
       icon: Icons.flashlight_on_rounded,
       title: l10n.quickSettingsFlashlight,
       subtitle: flashlight.on ? '${flashlight.percent}%' : l10n.commonOff,
+      note: flashlight.on ? '${flashlight.percent}%' : null,
       active: flashlight.on,
       onTap: () {
         ref.read(hapticsServiceProvider).pulse();
