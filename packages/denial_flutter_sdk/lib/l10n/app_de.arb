@@ -438,6 +438,8 @@
   "quickSettingsNoAnswer": "Keine Antwort",
   "quickSettingsNotSetUp": "Nicht eingerichtet",
   "quickSettingsSwitching": "Wird geschaltet …",
+  "quickSettingsHotspot": "Hotspot",
+  "quickSettingsWifiOff": "WLAN ist aus",
   "quickSettingsSilent": "Nicht stören",
   "settingsAboutArchitecture": "Flutter ist keine Schicht, die auf einem anderen Compositor liegt. Es gehört zum Fundament des Compositors.",
   "settingsAboutCollaboration": "Entstanden in fortlaufender Zusammenarbeit mit KI-Modellen, vor allem Sol 6.1 und Opus 5.5.",

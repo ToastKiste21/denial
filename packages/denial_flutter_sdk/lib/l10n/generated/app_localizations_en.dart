@@ -1512,6 +1512,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsSwitching => 'Switching…';
 
   @override
+  String get quickSettingsHotspot => 'Hotspot';
+
+  @override
+  String get quickSettingsWifiOff => 'Wi-Fi is off';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

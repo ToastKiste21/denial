@@ -23,6 +23,7 @@ abstract final class MobileQuickTileIds {
   static const String nightLight = 'builtin:night_light';
   static const String autoBrightness = 'builtin:auto_brightness';
   static const String nfc = 'builtin:nfc';
+  static const String hotspot = 'builtin:hotspot';
 
   static const Set<String> all = <String>{
     wifi,
@@ -43,11 +44,12 @@ abstract final class MobileQuickTileIds {
     nightLight,
     autoBrightness,
     nfc,
+    hotspot,
   };
 
   /// Built-in tiles that start disabled (below the edit divider) until the
   /// user moves them into the visible section.
-  static const Set<String> defaultHidden = <String>{media, saturation};
+  static const Set<String> defaultHidden = <String>{media, saturation, hotspot};
 }
 
 /// Grid footprint of a quick-settings tile in the 4-column mobile shade.

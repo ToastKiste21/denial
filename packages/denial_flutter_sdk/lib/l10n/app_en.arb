@@ -2135,6 +2135,14 @@
   "@quickSettingsSwitching": {
     "description": "On a quick settings tile while it is being turned on or off."
   },
+  "quickSettingsHotspot": "Hotspot",
+  "@quickSettingsHotspot": {
+    "description": "Title of the quick settings tile that starts and stops the Wi-Fi hotspot."
+  },
+  "quickSettingsWifiOff": "Wi-Fi is off",
+  "@quickSettingsWifiOff": {
+    "description": "On the hotspot tile: it cannot start while Wi-Fi is off."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

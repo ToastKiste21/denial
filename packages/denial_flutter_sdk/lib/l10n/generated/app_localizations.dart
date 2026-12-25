@@ -2729,6 +2729,18 @@ abstract class AppLocalizations {
   /// **'Switching…'**
   String get quickSettingsSwitching;
 
+  /// Title of the quick settings tile that starts and stops the Wi-Fi hotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotspot'**
+  String get quickSettingsHotspot;
+
+  /// On the hotspot tile: it cannot start while Wi-Fi is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi is off'**
+  String get quickSettingsWifiOff;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:

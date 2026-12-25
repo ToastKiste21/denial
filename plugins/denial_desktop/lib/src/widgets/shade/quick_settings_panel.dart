@@ -1059,6 +1059,9 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
     final hasNfc = ref.watch(
       nfcProvider.select((state) => state.reading.phase != NfcPhase.absent),
     );
+    final hotspotSupported = ref.watch(
+      hotspotProvider.select((state) => state.snapshot.supported),
+    );
     final triggersSupported = ref.watch(phoneTriggersAvailableProvider);
     // The shoulder triggers touch in the app in front: its spots are
     // placed over it.
@@ -1212,6 +1215,15 @@ class _QuickSettingsTilesSection extends LiveGatedConsumerWidget {
           id: MobileQuickTileIds.nfc,
           span: QuickTileSpan.square,
           child: _NfcQuickTile(),
+        ),
+      );
+    }
+    if (hotspotSupported) {
+      addItem(
+        const QuickSettingsGridItem(
+          id: MobileQuickTileIds.hotspot,
+          span: QuickTileSpan.square,
+          child: _HotspotQuickTile(),
         ),
       );
     }
@@ -1719,6 +1731,50 @@ class _NfcQuickTile extends LiveGatedConsumerWidget {
           ? () {
               ref.read(hapticsServiceProvider).pulse();
               unawaited(ref.read(nfcProvider.notifier).toggle());
+            }
+          : openPage,
+      onLongPress: openPage,
+    );
+  }
+}
+
+/// Starts and stops the hotspot Settings has set up. Without one, or with
+/// Wi-Fi off, a tap opens its Settings page: the tile makes no connection
+/// and changes nothing else.
+class _HotspotQuickTile extends LiveGatedConsumerWidget {
+  const _HotspotQuickTile();
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final hotspot = ref.watch(hotspotProvider);
+    final l10n = context.l10n;
+    final snapshot = hotspot.snapshot;
+    final on = snapshot.phase == HotspotPhase.on;
+    final startable = snapshot.configured && snapshot.radioOn;
+    final note = hotspot.switching
+        ? l10n.quickSettingsSwitching
+        : on
+        ? null
+        : !snapshot.configured
+        ? l10n.quickSettingsNotSetUp
+        : !snapshot.radioOn
+        ? l10n.quickSettingsWifiOff
+        : hotspot.failed
+        ? l10n.commonError
+        : null;
+    void openPage() => openDenialSettingsPage(ref, 'hotspot');
+    return QuickTile(
+      icon: Icons.wifi_tethering_rounded,
+      title: l10n.quickSettingsHotspot,
+      subtitle: note ?? (on ? l10n.commonOn : l10n.commonOff),
+      note: note,
+      active: on,
+      enabled: !hotspot.switching,
+      busy: hotspot.switching,
+      onTap: on || startable
+          ? () {
+              ref.read(hapticsServiceProvider).pulse();
+              unawaited(ref.read(hotspotProvider.notifier).toggle());
             }
           : openPage,
       onLongPress: openPage,

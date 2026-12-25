@@ -1517,6 +1517,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsSwitching => 'Wird geschaltet …';
 
   @override
+  String get quickSettingsHotspot => 'Hotspot';
+
+  @override
+  String get quickSettingsWifiOff => 'WLAN ist aus';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override

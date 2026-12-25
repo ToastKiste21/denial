@@ -1467,6 +1467,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsSwitching => '正在切换…';
 
   @override
+  String get quickSettingsHotspot => '热点';
+
+  @override
+  String get quickSettingsWifiOff => 'Wi-Fi 已关闭';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override
