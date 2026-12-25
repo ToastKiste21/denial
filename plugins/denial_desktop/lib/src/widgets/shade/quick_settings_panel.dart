@@ -1809,6 +1809,7 @@ class _NfcQuickTile extends LiveGatedConsumerWidget {
         ? l10n.quickSettingsSwitching
         : switch (phase) {
             NfcPhase.on || NfcPhase.off => nfc.failed ? l10n.commonError : null,
+            NfcPhase.asking => l10n.commonLoading,
             NfcPhase.androidOff => l10n.quickSettingsAndroidOff,
             NfcPhase.absent => l10n.commonUnavailable,
             NfcPhase.error => switch (nfc.reading.fault) {
@@ -1825,7 +1826,7 @@ class _NfcQuickTile extends LiveGatedConsumerWidget {
       subtitle: note ?? (phase == NfcPhase.on ? l10n.commonOn : l10n.commonOff),
       note: note,
       active: phase == NfcPhase.on,
-      enabled: !nfc.switching,
+      enabled: !nfc.switching && phase != NfcPhase.asking,
       busy: nfc.switching,
       onTap: nfc.reading.switchable
           ? () {

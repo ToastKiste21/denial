@@ -86,6 +86,25 @@ void main() {
     expect(await service.read(), const NfcReading(NfcPhase.androidOff));
   });
 
+  test('before the first answer only the marks tell NFC from none', () async {
+    expect(service.last, NfcReading.absent);
+    setUpFile();
+    service = NfcService(
+      socketPath: droidloomd.path,
+      controllerPath: '${dir.path}/controller',
+      setUpPath: '${dir.path}/set-up',
+      timeout: const Duration(milliseconds: 300),
+    );
+    expect(service.last, const NfcReading(NfcPhase.asking));
+    expect(service.last.switchable, isFalse);
+    // Nobody is left asking for ever.
+    await droidloomd.start();
+    expect(
+      await service.read(),
+      const NfcReading(NfcPhase.error, NfcFault.noAnswer),
+    );
+  });
+
   test('every state and reason is understood', () async {
     await droidloomd.start();
     for (final (answer, reading) in [
@@ -165,6 +184,22 @@ void main() {
       await container.read(nfcProvider.notifier).toggle();
       expect(states.first.switching, isTrue);
       expect(states.last, const NfcState(reading: NfcReading(NfcPhase.on)));
+    });
+
+    test('showing it asks how NFC is and changes nothing', () async {
+      droidloomd.answer = (_) => _nfc('on');
+      container.listen(nfcProvider, (_, _) {});
+      for (var wait = 0; wait < 100; wait += 1) {
+        if (container.read(nfcProvider).reading.phase == NfcPhase.on) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(
+        container.read(nfcProvider),
+        const NfcState(reading: NfcReading(NfcPhase.on)),
+      );
+      expect(droidloomd.requests, [
+        {'command': 'nfc'},
+      ]);
     });
 
     test('a refused change shows as failed, and nothing is asked of a '

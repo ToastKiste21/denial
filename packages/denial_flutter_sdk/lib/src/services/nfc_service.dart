@@ -17,6 +17,9 @@ enum NfcPhase {
   /// This device has no NFC, or nothing that uses it.
   absent,
 
+  /// There is NFC here, and nobody has said yet how it is.
+  asking,
+
   /// Android does not run, or is still starting.
   androidOff,
   off,
@@ -77,14 +80,18 @@ class NfcService {
   final Duration timeout;
 
   /// What the last answer said, for the next one who asks to start from.
-  NfcReading last = NfcReading.absent;
+  /// Before the first one only the marks say that there is NFC, so its tile
+  /// has its place at once instead of moving others when the answer comes.
+  late NfcReading last = _marked
+      ? const NfcReading(NfcPhase.asking)
+      : NfcReading.absent;
 
   /// How NFC is now. Without an answer in time it is what it was before.
   Future<NfcReading> read() async {
     try {
       return last = _reading(await _ask({'command': 'nfc'}));
     } on TimeoutException {
-      return last;
+      return last = last.phase == NfcPhase.asking ? _unanswered : last;
     } on SocketException {
       // droidloomd ends together with Android.
       return last = _marked
