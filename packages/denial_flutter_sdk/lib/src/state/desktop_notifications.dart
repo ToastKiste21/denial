@@ -137,9 +137,7 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
 
   /// Dismisses what the user can clear of a group; true if anything left.
   bool dismissGroupFromHistory(String groupKey) {
-    final group = state.groups
-        .where((candidate) => candidate.key == groupKey)
-        .firstOrNull;
+    final group = state.groupFor(groupKey);
     if (group == null) return false;
     var dismissed = false;
     for (final record in group.records) {

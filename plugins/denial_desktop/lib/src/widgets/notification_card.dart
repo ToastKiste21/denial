@@ -5,6 +5,7 @@ class NotificationCard extends StatelessWidget {
     required this.notification,
     super.key,
     this.previewMode = NotificationPreviewMode.full,
+    this.appCount,
     this.announce = false,
     this.compact = false,
     this.mobile = false,
@@ -23,6 +24,10 @@ class NotificationCard extends StatelessWidget {
 
   final DesktopNotification notification;
   final NotificationPreviewMode previewMode;
+
+  /// How many notifications the app has, for a card that shows none of what
+  /// they say; without it, such a card says there is a new one.
+  final int? appCount;
   final bool announce;
   final bool compact;
   final bool mobile;
@@ -67,7 +72,10 @@ class NotificationCard extends StatelessWidget {
         ? (notification.summary.isEmpty
               ? l10n.notificationGeneric
               : notification.summary)
-        : l10n.notificationNew;
+        : switch (appCount) {
+            final count? => l10n.notificationsCount(count),
+            null => l10n.notificationNew,
+          };
     final messages = notification.messages;
     final body = !fullPreview
         ? ''
@@ -98,7 +106,7 @@ class NotificationCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (stack != null) ...[
+        if (stack != null && fullPreview) ...[
           _NotificationGroupHeader(
             notification: notification,
             count: stack.members.length,
@@ -110,8 +118,8 @@ class NotificationCard extends StatelessWidget {
         ],
         _NotificationBody(
           notification: notification,
-          summary: mobile && !fullPreview ? appName : summary,
-          body: mobile && !fullPreview ? l10n.notificationNew : body,
+          summary: fullPreview ? summary : appName,
+          body: fullPreview ? body : summary,
           fullPreview: fullPreview,
           compact: compact,
           mobile: mobile,

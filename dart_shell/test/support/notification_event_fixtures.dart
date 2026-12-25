@@ -2,6 +2,8 @@ import 'package:denial_flutter_sdk/models.dart';
 
 DesktopNotificationEvent notificationEvent(
   int id, {
+  String appName = 'Application',
+  String desktopEntry = '',
   bool resident = false,
   bool transient = false,
   int timeout = -1,
@@ -19,14 +21,14 @@ DesktopNotificationEvent notificationEvent(
   notification: DesktopNotification(
     id: id,
     sender: ':1.5',
-    appName: 'Application',
+    appName: appName,
     appIcon: '',
     summary: 'Notification $id',
     body: '',
     actions: const [],
     urgency: urgency,
     category: '',
-    desktopEntry: '',
+    desktopEntry: desktopEntry,
     imagePath: '',
     imageData: null,
     resident: resident,

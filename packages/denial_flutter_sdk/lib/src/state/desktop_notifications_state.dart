@@ -121,6 +121,27 @@ class DesktopNotificationsState {
   List<DesktopNotificationGroup> get groups =>
       _groups[history] ??= _groupHistory(history);
 
+  /// The same history with one group per app, newest first: what a lock
+  /// screen shows that says no more than the app and its count.
+  List<DesktopNotificationGroup> get appGroups =>
+      _appGroups[history] ??= _groupByApp(history, groups);
+
+  /// The group with this key in [groups] or [appGroups]. An app with a single
+  /// group is that group.
+  DesktopNotificationGroup? groupFor(String key) {
+    for (final group in groups) {
+      if (group.key == key) return group;
+    }
+    for (final app in appGroups) {
+      if (app.key != key) continue;
+      final own = groups.where(
+        (group) => _appGroupKey(group.newest.notification) == key,
+      );
+      return own.length == 1 ? own.single : app;
+    }
+    return null;
+  }
+
   int get unreadCount {
     var count = 0;
     for (final record in history) {
@@ -132,6 +153,32 @@ class DesktopNotificationsState {
   }
 
   static final _groups = Expando<List<DesktopNotificationGroup>>();
+  static final _appGroups = Expando<List<DesktopNotificationGroup>>();
+
+  /// No group key of deniald's has a NUL after `app`.
+  static String _appGroupKey(DesktopNotification notification) =>
+      'app\u0000${notification.appKey}';
+
+  static List<DesktopNotificationGroup> _groupByApp(
+    List<DesktopNotificationRecord> history,
+    List<DesktopNotificationGroup> groups,
+  ) {
+    // A summary stands for the members beside it and is not counted again.
+    final counted = Set<DesktopNotificationRecord>.identity()
+      ..addAll(groups.expand((group) => group.members));
+    final apps = <String, List<DesktopNotificationRecord>>{};
+    for (final record in history) {
+      if (!counted.contains(record)) continue;
+      (apps[_appGroupKey(record.notification)] ??= []).add(record);
+    }
+    return List<DesktopNotificationGroup>.unmodifiable([
+      for (final MapEntry(:key, value: records) in apps.entries)
+        DesktopNotificationGroup(
+          key: key,
+          members: List<DesktopNotificationRecord>.unmodifiable(records),
+        ),
+    ]);
+  }
 
   static List<DesktopNotificationGroup> _groupHistory(
     List<DesktopNotificationRecord> history,

@@ -345,6 +345,7 @@ class _PrivacyChoiceState extends State<_PrivacyChoice> {
     final l10n = context.l10n;
     final label = switch (widget.mode) {
       NotificationPreviewMode.hidden => l10n.notificationsPreviewHidden,
+      NotificationPreviewMode.count => l10n.notificationsPreviewCount,
       NotificationPreviewMode.full => l10n.notificationsPreviewFull,
     };
     final accent = ShellTheme.of(context).accent;

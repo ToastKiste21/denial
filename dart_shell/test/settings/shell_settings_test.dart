@@ -261,7 +261,7 @@ void main() {
       'power': <String, dynamic>{'screenOffLockDelaySeconds': 7200},
       'notifications': <String, dynamic>{
         'doNotDisturb': true,
-        'lockPreview': 'hidden',
+        'lockPreview': 'count',
         'wakeScreen': true,
         'sound': 'glass',
         'vibrate': false,
@@ -287,7 +287,7 @@ void main() {
       ShellPowerSettings.maximumScreenOffLockDelaySeconds,
     );
     expect(settings.notifications.doNotDisturb, isTrue);
-    expect(settings.notifications.lockPreview, NotificationPreviewMode.hidden);
+    expect(settings.notifications.lockPreview, NotificationPreviewMode.count);
     expect(settings.notifications.wakeScreen, isTrue);
     expect(settings.notifications.sound.name, 'glass');
     expect(settings.notifications.vibrate, isFalse);

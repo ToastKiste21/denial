@@ -68,6 +68,7 @@ class _MobileNotificationCardState extends State<MobileNotificationCard> {
           widget.notification.incomingCall ||
           widget.notification.ringingAlarm,
       previewMode: widget.previewMode,
+      appCount: group?.members.length,
       fade: widget.fade,
       onDefaultAction: canOpen ? widget.onDefaultAction : null,
       onAction: widget.interactive ? widget.onAction : null,
@@ -101,6 +102,7 @@ class _MobileNotificationCardState extends State<MobileNotificationCard> {
       cachedBackdrop: widget.cachedBackdrop,
       showActions: false,
       previewMode: widget.previewMode,
+      appCount: group.members.length,
       fade: widget.fade,
       group: group,
       onExpandGroup: widget.interactive ? widget.onExpandGroup : null,

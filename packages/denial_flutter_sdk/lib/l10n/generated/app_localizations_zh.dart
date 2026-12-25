@@ -1091,7 +1091,20 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String notificationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条通知',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationsDoNotDisturbOn => '免打扰已开启';
+
+  @override
+  String get notificationsPreviewCount => '仅应用和数量';
 
   @override
   String get notificationsQuietMode => '静默模式 · 重要提醒可以绕过';

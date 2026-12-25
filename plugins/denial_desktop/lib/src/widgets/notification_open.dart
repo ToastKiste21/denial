@@ -45,14 +45,14 @@ void openLockNotification(WidgetRef ref) {
     openMediaPlayer(ref);
     return;
   }
-  final group = ref
-      .read(desktopNotificationsProvider)
-      .groups
-      .where((candidate) => candidate.key == key)
-      .firstOrNull;
+  final notifications = ref.read(desktopNotificationsProvider);
+  final group = notifications.groupFor(key);
   if (group == null) return;
   if (group.stacked) {
-    ref.read(expandedNotificationGroupsProvider.notifier).expand(key);
+    // Several groups of one app fold open each by itself.
+    if (notifications.groups.contains(group)) {
+      ref.read(expandedNotificationGroupsProvider.notifier).expand(group.key);
+    }
     ref.read(referenceShellProvider.notifier).openNotificationShade();
   } else {
     openNotification(ref, group.newest.notification.id);

@@ -118,6 +118,11 @@ class DesktopNotification {
   /// The group key, or one of its own when the sender gave none.
   String get groupingKey => groupKey.isEmpty ? '\u0000$id' : groupKey;
 
+  /// The same for everything one app posts.
+  String get appKey => desktopEntry.isEmpty && appName.isEmpty
+      ? sender
+      : '$desktopEntry\u0000$appName';
+
   /// False when the user can't dismiss it; it leaves when its app closes it.
   final bool clearable;
 

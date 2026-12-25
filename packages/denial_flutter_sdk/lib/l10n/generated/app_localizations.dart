@@ -2033,11 +2033,23 @@ abstract class AppLocalizations {
   /// **'{mode} lock screen previews'**
   String notificationsPreviewModeSemantics(String mode);
 
+  /// How many notifications an app has, on a lock screen card that shows the app and nothing of what they say.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 notification} other{{count} notifications}}'**
+  String notificationsCount(int count);
+
   /// What a screen reader says for the moon in the status bar and on the lock screen.
   ///
   /// In en, this message translates to:
   /// **'Do not disturb is on'**
   String get notificationsDoNotDisturbOn;
+
+  /// Lock screen choice for notifications: the app and how many it has, without what they say.
+  ///
+  /// In en, this message translates to:
+  /// **'App and count only'**
+  String get notificationsPreviewCount;
 
   /// English UI text for notificationsQuietMode.
   ///

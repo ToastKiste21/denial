@@ -241,7 +241,7 @@ void main() {
       time.elapse(const Duration(milliseconds: 60));
       deniald.edit((_) => days['mon'] = false);
       time.elapse(const Duration(milliseconds: 60));
-      deniald.edit((notifications) => notifications['lockPreview'] = 'hidden');
+      deniald.edit((notifications) => notifications['lockPreview'] = 'count');
       time.elapse(const Duration(seconds: 2));
       expect(deniald.quiet, isFalse);
       expect(deniald.schedule['days'], {
@@ -253,7 +253,7 @@ void main() {
         'sat': true,
         'sun': true,
       });
-      expect(deniald.notifications['lockPreview'], 'hidden');
+      expect(deniald.notifications['lockPreview'], 'count');
     });
   });
 }

@@ -204,11 +204,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
           ? null
           : ref.watch(
               desktopNotificationsProvider.select(
-                (state) => state.groups
-                    .where((group) => group.key == groupKey)
-                    .firstOrNull
-                    ?.newest
-                    .notification,
+                (state) => state.groupFor(groupKey)?.newest.notification,
               ),
             );
       final player = groupKey == mediaPlayerOpenKey

@@ -1119,7 +1119,9 @@ class _LockNotifications extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(desktopNotificationsProvider);
     final notifications = ref.read(desktopNotificationsProvider.notifier);
-    final hidden = state.lockPreview == NotificationPreviewMode.hidden;
+    final preview = state.lockPreview;
+    // The title and cover of what plays are content too.
+    final mediaDetails = preview == NotificationPreviewMode.full;
     final media = ref.watch(
       mediaPlaybackProvider.select(
         (playback) => playback.value?.available ?? false,
@@ -1127,9 +1129,11 @@ class _LockNotifications extends ConsumerWidget {
     );
     // The shade's history: a notification stays after its popup is gone.
     // A stacked group is one card with its app and count.
-    final groups = hidden
-        ? const <DesktopNotificationGroup>[]
-        : state.groups.take(_shown).toList(growable: false);
+    final groups = switch (preview) {
+      NotificationPreviewMode.hidden => const <DesktopNotificationGroup>[],
+      NotificationPreviewMode.count => state.appGroups,
+      NotificationPreviewMode.full => state.groups,
+    }.take(_shown).toList(growable: false);
     if (groups.isEmpty && !media) {
       return const SizedBox.shrink();
     }
@@ -1154,7 +1158,7 @@ class _LockNotifications extends ConsumerWidget {
                 // The media card sits next to the clock.
                 if (media && !above)
                   _LockMediaCard(
-                    showDetails: !hidden,
+                    showDetails: mediaDetails,
                     fade: fade,
                     onOpen: () => onOpen(mediaPlayerOpenKey),
                   ),
@@ -1190,7 +1194,7 @@ class _LockNotifications extends ConsumerWidget {
                           notification: group.newest.notification,
                           group: group,
                           interactive: false,
-                          previewMode: state.lockPreview,
+                          previewMode: preview,
                           groupedBackdrop: true,
                           fade: fade,
                         ),
@@ -1199,7 +1203,7 @@ class _LockNotifications extends ConsumerWidget {
                   ),
                 if (media && above)
                   _LockMediaCard(
-                    showDetails: !hidden,
+                    showDetails: mediaDetails,
                     fade: fade,
                     onOpen: () => onOpen(mediaPlayerOpenKey),
                   ),

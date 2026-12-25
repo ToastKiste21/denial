@@ -1129,7 +1129,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notificationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notifications',
+      one: '1 notification',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationsDoNotDisturbOn => 'Do not disturb is on';
+
+  @override
+  String get notificationsPreviewCount => 'App and count only';
 
   @override
   String get notificationsQuietMode =>
