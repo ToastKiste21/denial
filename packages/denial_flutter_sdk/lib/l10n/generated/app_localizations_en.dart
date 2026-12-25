@@ -1524,6 +1524,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsScreenshot => 'Screenshot';
 
   @override
+  String get quickSettingsEditShown => 'Shown';
+
+  @override
+  String get quickSettingsEditShownHint =>
+      'Tap a tile to remove it, hold and drag to move it. The check mark at the top saves.';
+
+  @override
+  String get quickSettingsEditMore => 'More tiles';
+
+  @override
+  String get quickSettingsEditMoreHint => 'Tap a tile to add it above.';
+
+  @override
+  String get quickSettingsEditAllShown => 'All tiles are shown.';
+
+  @override
   String get quickSettingsSilent => 'Silent';
 
   @override

@@ -2753,6 +2753,36 @@ abstract class AppLocalizations {
   /// **'Screenshot'**
   String get quickSettingsScreenshot;
 
+  /// Heading over the tiles in the shade while they are being arranged.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown'**
+  String get quickSettingsEditShown;
+
+  /// Explains how to arrange the tiles in the shade, beneath the heading Shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile to remove it, hold and drag to move it. The check mark at the top saves.'**
+  String get quickSettingsEditShownHint;
+
+  /// Heading over the tiles that are not in the shade, while tiles are being arranged.
+  ///
+  /// In en, this message translates to:
+  /// **'More tiles'**
+  String get quickSettingsEditMore;
+
+  /// Explains how to add a tile, beneath the heading More tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile to add it above.'**
+  String get quickSettingsEditMoreHint;
+
+  /// In place of the hint beneath More tiles when there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'All tiles are shown.'**
+  String get quickSettingsEditAllShown;
+
   /// English UI text for quickSettingsSilent.
   ///
   /// In en, this message translates to:

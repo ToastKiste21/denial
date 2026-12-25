@@ -1529,6 +1529,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsScreenshot => 'Bildschirmfoto';
 
   @override
+  String get quickSettingsEditShown => 'Angezeigt';
+
+  @override
+  String get quickSettingsEditShownHint =>
+      'Tippen entfernt eine Kachel, Halten und Ziehen verschiebt sie. Der Haken oben speichert.';
+
+  @override
+  String get quickSettingsEditMore => 'Weitere Kacheln';
+
+  @override
+  String get quickSettingsEditMoreHint => 'Tippen fügt eine Kachel oben hinzu.';
+
+  @override
+  String get quickSettingsEditAllShown => 'Alle Kacheln sind angezeigt.';
+
+  @override
   String get quickSettingsSilent => 'Nicht stören';
 
   @override

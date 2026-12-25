@@ -2151,6 +2151,26 @@
   "@quickSettingsScreenshot": {
     "description": "Title of the quick settings tile that closes the shade and saves a picture of the screen."
   },
+  "quickSettingsEditShown": "Shown",
+  "@quickSettingsEditShown": {
+    "description": "Heading over the tiles in the shade while they are being arranged."
+  },
+  "quickSettingsEditShownHint": "Tap a tile to remove it, hold and drag to move it. The check mark at the top saves.",
+  "@quickSettingsEditShownHint": {
+    "description": "Explains how to arrange the tiles in the shade, beneath the heading Shown."
+  },
+  "quickSettingsEditMore": "More tiles",
+  "@quickSettingsEditMore": {
+    "description": "Heading over the tiles that are not in the shade, while tiles are being arranged."
+  },
+  "quickSettingsEditMoreHint": "Tap a tile to add it above.",
+  "@quickSettingsEditMoreHint": {
+    "description": "Explains how to add a tile, beneath the heading More tiles."
+  },
+  "quickSettingsEditAllShown": "All tiles are shown.",
+  "@quickSettingsEditAllShown": {
+    "description": "In place of the hint beneath More tiles when there are none."
+  },
   "quickSettingsSilent": "Silent",
   "@quickSettingsSilent": {
     "description": "English UI text for quickSettingsSilent."

@@ -1479,6 +1479,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsScreenshot => '截图';
 
   @override
+  String get quickSettingsEditShown => '已显示';
+
+  @override
+  String get quickSettingsEditShownHint => '点按可移除磁贴，按住并拖动可移动磁贴。点按上方的对勾保存。';
+
+  @override
+  String get quickSettingsEditMore => '更多磁贴';
+
+  @override
+  String get quickSettingsEditMoreHint => '点按磁贴可将其添加到上方。';
+
+  @override
+  String get quickSettingsEditAllShown => '所有磁贴均已显示。';
+
+  @override
   String get quickSettingsSilent => '静音';
 
   @override

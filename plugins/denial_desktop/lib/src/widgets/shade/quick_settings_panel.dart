@@ -2027,6 +2027,7 @@ class _BrightnessRangeBar extends LiveGatedConsumerWidget {
     final controller = ref.read(displayBrightnessProvider.notifier);
     final l10n = context.l10n;
     return LiquidRangeBar(
+      title: l10n.brightnessTitle,
       detailsLabel: l10n.quickSettingsOpenDetails(l10n.brightnessTitle),
       onLongPress: () {
         ref.read(hapticsServiceProvider).heavyClick();
@@ -2071,6 +2072,7 @@ class _VolumeRangeBar extends LiveGatedConsumerWidget {
     );
     final controller = ref.read(quickSettingsProvider.notifier);
     return LiquidRangeBar(
+      title: context.l10n.commonVolume,
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
       icon: Icons.volume_up_rounded,
       value: volume,
@@ -2098,6 +2100,7 @@ class _SaturationRangeBar extends LiveGatedConsumerWidget {
     final grade = ref.watch(desktopSaturationProvider);
     final controller = ref.read(desktopSaturationProvider.notifier);
     return LiquidRangeBar(
+      title: context.l10n.colorTuningSaturation,
       iconScale: ShadeReferenceGeometry.tileIconScaleOf(context),
       icon: Icons.invert_colors_rounded,
       value: grade == null ? null : saturationBarValue(grade),

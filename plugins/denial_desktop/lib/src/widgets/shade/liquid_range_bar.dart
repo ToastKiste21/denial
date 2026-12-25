@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:denial_flutter_sdk/effects.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
+import 'package:denial_flutter_sdk/tokens.dart';
 
 import '../liquid/liquid.dart';
 import '../liquid/water_reveal.dart' show LiquidRevealScope;
@@ -40,6 +41,7 @@ class LiquidRangeBar extends StatefulWidget {
     required this.onChangeEnd,
     this.onChangeStart,
     this.onLongPress,
+    this.title,
     this.detailsLabel,
     this.iconScale = 1,
     this.valueText,
@@ -52,6 +54,10 @@ class LiquidRangeBar extends StatefulWidget {
   final ValueChanged<double> onChangeEnd;
   final VoidCallback? onChangeStart;
   final VoidCallback? onLongPress;
+
+  /// What the bar sets, for a screen reader, and written on the bar while
+  /// the tiles are being arranged: an icon alone does not tell what to keep.
+  final String? title;
 
   /// What a screen reader calls the icon that opens what [onLongPress] does.
   final String? detailsLabel;
@@ -189,8 +195,17 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
     String read(double value) =>
         widget.valueText?.call(value) ?? '${(value * 100).round()}%';
     final level = _motion.target;
-    final details = widget.detailsLabel != null && !ShadeEditScope.of(context)
+    final editing = ShadeEditScope.of(context);
+    final details = widget.detailsLabel != null && !editing
         ? widget.onLongPress
+        : null;
+    final titleStyle = editing && widget.title != null
+        ? DefaultTextStyle.of(context).style.merge(
+            ShellText.base.copyWith(
+              fontSize: MediaQuery.textScalerOf(context).scale(13.5),
+              fontWeight: FontWeight.w500,
+            ),
+          )
         : null;
     final media = MediaQuery.of(context);
     final bar = LayoutBuilder(
@@ -235,6 +250,8 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
                           icon: widget.icon,
                           iconSize: 24 * widget.iconScale,
                           opens: details != null,
+                          title: titleStyle == null ? null : widget.title,
+                          titleStyle: titleStyle,
                           textDirection: Directionality.of(context),
                         ),
                       ),
@@ -267,6 +284,7 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
       final dimmed = IgnorePointer(child: bar);
       return Semantics(
         slider: true,
+        label: widget.title,
         enabled: false,
         value: context.l10n.commonUnavailable,
         child: widget.onLongPress == null
@@ -281,6 +299,7 @@ class _LiquidRangeBarState extends State<LiquidRangeBar>
     }
     return Semantics(
       slider: true,
+      label: widget.title,
       value: read(level),
       increasedValue: read((level + _step).clamp(0.0, 1.0)),
       decreasedValue: read((level - _step).clamp(0.0, 1.0)),
@@ -551,6 +570,8 @@ class _LiquidBarPainter extends CustomPainter {
     required this.icon,
     required this.iconSize,
     required this.opens,
+    required this.title,
+    required this.titleStyle,
     required this.textDirection,
   }) : super(repaint: motion);
 
@@ -562,6 +583,10 @@ class _LiquidBarPainter extends CustomPainter {
 
   /// Whether an arrow beside the icon says that it opens something.
   final bool opens;
+
+  /// The bar's name across its middle, or none.
+  final String? title;
+  final TextStyle? titleStyle;
   final TextDirection textDirection;
 
   /// Laid-out glyphs by text, size and base ink; fades modulate opacity at
@@ -640,6 +665,9 @@ class _LiquidBarPainter extends CustomPainter {
           iconCentre + Offset(iconSize / 2, -painter.height / 2),
         );
       }
+      if (title case final title?) {
+        _paintTitle(canvas, size, title, ink);
+      }
       if (grabbed > 0.02) {
         // Quantize fade alpha to keep the glyph cache bounded while avoiding
         // saveLayer-overlap direct-draw fallbacks.
@@ -656,6 +684,33 @@ class _LiquidBarPainter extends CustomPainter {
       }
       canvas.restore();
     }
+  }
+
+  void _paintTitle(Canvas canvas, Size size, String title, Color ink) {
+    final width = size.width - 6;
+    TextPainter laidOut(double factor) => TextPainter(
+      text: TextSpan(
+        text: title,
+        style: titleStyle!.copyWith(
+          color: ink,
+          fontSize: titleStyle!.fontSize! * factor,
+        ),
+      ),
+      textDirection: textDirection,
+      maxLines: 1,
+      ellipsis: '\u2026',
+    )..layout(maxWidth: factor < 1 ? width : double.infinity);
+    var painter = laidOut(1);
+    if (painter.width > width) {
+      final factor = math.max(0.65, width / painter.width * 0.99);
+      painter.dispose();
+      painter = laidOut(factor);
+    }
+    painter.paint(
+      canvas,
+      size.center(Offset.zero) - Offset(painter.width, painter.height) / 2,
+    );
+    painter.dispose();
   }
 
   TextPainter _text(String text, double size, Color color, {IconData? icon}) {
@@ -695,5 +750,7 @@ class _LiquidBarPainter extends CustomPainter {
       oldDelegate.icon != icon ||
       oldDelegate.iconSize != iconSize ||
       oldDelegate.opens != opens ||
+      oldDelegate.title != title ||
+      oldDelegate.titleStyle != titleStyle ||
       oldDelegate.textDirection != textDirection;
 }

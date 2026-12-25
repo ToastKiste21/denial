@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
+import 'package:flutter/gestures.dart'
+    show LongPressGestureRecognizer, TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart'
     show CircularProgressIndicator, Icons, IconData;
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -14,6 +15,7 @@ import 'package:denial_flutter_sdk/motion.dart';
 import 'package:denial_flutter_sdk/system_services.dart';
 import 'package:denial_flutter_sdk/glass_configuration.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
+import 'package:denial_flutter_sdk/tokens.dart';
 import 'package:denial_flutter_sdk/effects.dart';
 
 import '../../state/mobile_quick_tile_layout.dart';
@@ -64,7 +66,8 @@ typedef QuickTileMoveCallback = void Function(
 
 /// The grid of quick-settings tiles. Purely presentational in normal mode;
 /// in [editing] mode it shows hidden tiles below a thin horizontal separator
-/// line and allows long-press dragging any tile to reorder or toggle visibility.
+/// line. Headings say which is which and what to do: a tap moves a tile to
+/// the other part, a long-press drag anywhere.
 class QuickSettingsTiles extends ConsumerStatefulWidget {
   const QuickSettingsTiles({
     super.key,
@@ -153,6 +156,25 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
     _lastAutoScrollElapsed = Duration.zero;
     if (_autoScrollTicker.isActive) {
       _autoScrollTicker.stop();
+    }
+  }
+
+  /// Moves the tapped tile to the other part, next to the line between them,
+  /// where it can be seen to arrive.
+  void _handleTapUp(TapUpDetails details) {
+    if (!widget.editing || _dragId != null) return;
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final local = box.globalToLocal(details.globalPosition);
+    for (final tile in _placed) {
+      if (!tile.box.contains(local.dx, local.dy)) continue;
+      ref.read(hapticsServiceProvider).pulse();
+      widget.onMoveTile?.call(
+        tile.id,
+        toVisible: !tile.visible,
+        toIndex: tile.visible ? 0 : widget.visibleTiles.length,
+      );
+      return;
     }
   }
 
@@ -359,11 +381,26 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
             QuickTileGridEntry(id: item.id, span: item.span),
         ];
         final hiddenPacked = packQuickTileGrid(hiddenEntries, geometry);
-        final dividerHeight = 36.0 * QuickSettingsGridMetrics.scaleFor(width);
+        final l10n = context.l10n;
+        final gap = 18.0 * QuickSettingsGridMetrics.scaleFor(width);
+        final shown = _EditHeading(
+          title: l10n.quickSettingsEditShown,
+          hint: l10n.quickSettingsEditShownHint,
+        );
+        final more = _EditHeading(
+          title: l10n.quickSettingsEditMore,
+          hint: widget.hiddenTiles.isEmpty
+              ? l10n.quickSettingsEditAllShown
+              : l10n.quickSettingsEditMoreHint,
+        );
+        // Between the two parts: the line and, beneath it, the heading of
+        // the tiles that are not shown.
+        final moreHeight = more.heightFor(context, width);
+        final dividerHeight = gap * 2 + moreHeight + gap * 0.75;
         final visibleSectionHeight = widget.visibleTiles.isEmpty
             ? geometry.row
             : visiblePacked.totalHeight;
-        final dividerY = visibleSectionHeight + dividerHeight / 2;
+        final dividerY = visibleSectionHeight + gap;
         final hiddenTop = visibleSectionHeight + dividerHeight;
         final hiddenSectionHeight = widget.hiddenTiles.isEmpty
             ? geometry.row
@@ -407,10 +444,15 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
           ?lifted,
         ];
 
-        return RawGestureDetector(
+        final grid = RawGestureDetector(
           key: _gridKey,
           behavior: HitTestBehavior.opaque,
           gestures: <Type, GestureRecognizerFactory>{
+            TapGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                  () => TapGestureRecognizer(debugOwner: this),
+                  (recognizer) => recognizer.onTapUp = _handleTapUp,
+                ),
             LongPressGestureRecognizer:
                 GestureRecognizerFactoryWithHandlers<
                   LongPressGestureRecognizer
@@ -451,6 +493,16 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
                       ),
                     ),
                   ),
+                ),
+                AnimatedPositioned(
+                  key: const ValueKey('qs-edit-more'),
+                  duration: animDuration,
+                  curve: Curves.easeOutCubic,
+                  left: 0,
+                  right: 0,
+                  top: dividerY + gap,
+                  height: moreHeight,
+                  child: IgnorePointer(child: more),
                 ),
                 if (lifted case final slot? when _dragId != null)
                   AnimatedPositioned(
@@ -507,19 +559,29 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
                             setState(() => _liftedId = null);
                           }
                         },
-                        child: AnimatedOpacity(
-                          opacity: placed.id == _dragId
-                              ? 0.96
-                              : placed.visible
-                              ? 1.0
-                              : 0.52,
-                          duration: animDuration,
-                          child: BackdropGroup(
-                            backdropKey: placed.id == _liftedId
-                                ? _liftedBackdrop
-                                : gridBackdrop,
-                            child: itemById[placed.id]!.child,
-                          ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            AnimatedOpacity(
+                              opacity: placed.id == _dragId
+                                  ? 0.96
+                                  : placed.visible
+                                  ? 1.0
+                                  : 0.65,
+                              duration: animDuration,
+                              child: BackdropGroup(
+                                backdropKey: placed.id == _liftedId
+                                    ? _liftedBackdrop
+                                    : gridBackdrop,
+                                child: itemById[placed.id]!.child,
+                              ),
+                            ),
+                            PositionedDirectional(
+                              top: 5,
+                              end: 5,
+                              child: _EditBadge(shown: placed.visible),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -528,7 +590,102 @@ class _QuickSettingsTilesState extends ConsumerState<QuickSettingsTiles>
             ),
           ),
         );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            shown,
+            SizedBox(height: gap * 0.75),
+            grid,
+          ],
+        );
       },
+    );
+  }
+}
+
+/// The heading over one part of the tiles being arranged, and what a tap on
+/// one of them does.
+class _EditHeading extends StatelessWidget {
+  const _EditHeading({required this.title, required this.hint});
+
+  static const double _gap = 2;
+
+  final String title;
+  final String hint;
+
+  TextStyle _titleStyle(BuildContext context) => ShellText.base.copyWith(
+    color: context.shellColors.panelText,
+    fontSize: 18,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+  );
+
+  TextStyle _hintStyle(BuildContext context) => ShellText.base.copyWith(
+    color: context.shellColors.panelText.withValues(alpha: 0.9),
+    fontSize: 14.5,
+    height: 1.3,
+  );
+
+  /// As tall as [build] makes it at [width]; the grid beneath it has to know.
+  double heightFor(BuildContext context, double width) {
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    return measure(title, _titleStyle(context)) +
+        _gap +
+        measure(hint, _hintStyle(context)).ceilToDouble() +
+        1;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(header: true, child: Text(title, style: _titleStyle(context))),
+      const SizedBox(height: _gap),
+      Text(hint, style: _hintStyle(context)),
+    ],
+  );
+}
+
+/// What a tap does to a tile being arranged: minus takes it out of the
+/// shade, plus puts it in.
+class _EditBadge extends StatelessWidget {
+  const _EditBadge({required this.shown});
+
+  final bool shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = ShellTheme.of(context).accentPalette;
+    final colors = context.shellColors;
+    final scale = ShadeReferenceGeometry.inverseScaleOf(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: shown ? colors.panelText : accent.primary,
+      ),
+      child: SizedBox.square(
+        dimension: 22 * scale,
+        child: Icon(
+          shown ? Icons.remove_rounded : Icons.add_rounded,
+          size: 17 * scale,
+          color: shown ? colors.panelBackground : accent.onPrimary,
+        ),
+      ),
     );
   }
 }
