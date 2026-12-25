@@ -1409,16 +1409,137 @@ bool isValidApplicationEnvironmentDesktopFileId(String desktopFileId) {
       );
 }
 
+/// When do not disturb turns itself on and off. The shell alone carries it
+/// out: it flips [ShellNotificationSettings.doNotDisturb], the one switch
+/// everything else reads.
+@immutable
+class ShellDoNotDisturbSchedule {
+  const ShellDoNotDisturbSchedule({
+    this.enabled = false,
+    this.from = defaultFrom,
+    this.to = defaultTo,
+    this.days = everyDay,
+    this.applied = '',
+  });
+
+  static const String defaultFrom = '22:00';
+  static const String defaultTo = '07:00';
+
+  /// The keys of [days] in the settings document, Monday first.
+  static const List<String> dayKeys = <String>[
+    'mon',
+    'tue',
+    'wed',
+    'thu',
+    'fri',
+    'sat',
+    'sun',
+  ];
+
+  static const Set<int> everyDay = <int>{
+    DateTime.monday,
+    DateTime.tuesday,
+    DateTime.wednesday,
+    DateTime.thursday,
+    DateTime.friday,
+    DateTime.saturday,
+    DateTime.sunday,
+  };
+
+  final bool enabled;
+
+  /// `HH:MM`. A [to] at or before [from] is on the next day.
+  final String from;
+  final String to;
+
+  /// The [DateTime.weekday]s on which the quiet begins.
+  final Set<int> days;
+
+  /// The last turn this schedule took, in local time, `YYYY-MM-DDTHH:MM`;
+  /// empty before the first. Only the shell writes it, and nothing shows it.
+  final String applied;
+
+  ShellDoNotDisturbSchedule copyWith({
+    bool? enabled,
+    String? from,
+    String? to,
+    Set<int>? days,
+    String? applied,
+  }) {
+    return ShellDoNotDisturbSchedule(
+      enabled: enabled ?? this.enabled,
+      from: from ?? this.from,
+      to: to ?? this.to,
+      days: days ?? this.days,
+      applied: applied ?? this.applied,
+    );
+  }
+
+  /// Whether [other] is the same plan, wherever either stands.
+  bool samePlan(ShellDoNotDisturbSchedule other) =>
+      other.enabled == enabled &&
+      other.from == from &&
+      other.to == to &&
+      setEquals(other.days, days);
+
+  Map<String, Object> toJson() => <String, Object>{
+    'enabled': enabled,
+    'from': from,
+    'to': to,
+    'days': <String, Object>{
+      for (final (index, key) in dayKeys.indexed) key: days.contains(index + 1),
+    },
+    'applied': applied,
+  };
+
+  factory ShellDoNotDisturbSchedule.fromJson(Object? value) {
+    final json = _map(value);
+    final days = _map(json['days']);
+    return ShellDoNotDisturbSchedule(
+      enabled: json['enabled'] == true,
+      from: _timeOfDay(json['from'], defaultFrom),
+      to: _timeOfDay(json['to'], defaultTo),
+      days: <int>{
+        for (final (index, key) in dayKeys.indexed)
+          if (days[key] != false) index + 1,
+      },
+      applied: json['applied'] is String ? json['applied'] as String : '',
+    );
+  }
+
+  static final RegExp _time = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+
+  static String _timeOfDay(Object? value, String fallback) =>
+      value is String && _time.hasMatch(value) ? value : fallback;
+
+  @override
+  bool operator ==(Object other) {
+    return other is ShellDoNotDisturbSchedule &&
+        samePlan(other) &&
+        other.applied == applied;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(enabled, from, to, Object.hashAllUnordered(days), applied);
+}
+
 @immutable
 class ShellNotificationSettings {
   const ShellNotificationSettings({
     this.doNotDisturb = false,
+    this.schedule = const ShellDoNotDisturbSchedule(),
     this.lockPreview = NotificationPreviewMode.full,
     this.wakeScreen = false,
+    this.sound = NotificationSound.denial,
+    this.vibrate = true,
   });
 
   /// Holds back popups, sound and vibration; critical ones still show.
   final bool doNotDisturb;
+
+  /// Turns [doNotDisturb] on and off by the clock.
+  final ShellDoNotDisturbSchedule schedule;
 
   /// What the lock screen shows of them.
   final NotificationPreviewMode lockPreview;
@@ -1426,22 +1547,37 @@ class ShellNotificationSettings {
   /// A notification that pops up also turns the screen on. Off by default.
   final bool wakeScreen;
 
+  /// What one that pops up plays, unless its app makes its own sound.
+  final NotificationSound sound;
+
+  /// Whether one that pops up vibrates, unless its app does so itself.
+  final bool vibrate;
+
   ShellNotificationSettings copyWith({
     bool? doNotDisturb,
+    ShellDoNotDisturbSchedule? schedule,
     NotificationPreviewMode? lockPreview,
     bool? wakeScreen,
+    NotificationSound? sound,
+    bool? vibrate,
   }) {
     return ShellNotificationSettings(
       doNotDisturb: doNotDisturb ?? this.doNotDisturb,
+      schedule: schedule ?? this.schedule,
       lockPreview: lockPreview ?? this.lockPreview,
       wakeScreen: wakeScreen ?? this.wakeScreen,
+      sound: sound ?? this.sound,
+      vibrate: vibrate ?? this.vibrate,
     );
   }
 
   Map<String, Object> toJson() => <String, Object>{
     'doNotDisturb': doNotDisturb,
+    'schedule': schedule.toJson(),
     'lockPreview': lockPreview.name,
     'wakeScreen': wakeScreen,
+    'sound': sound.name,
+    'vibrate': vibrate,
   };
 
   factory ShellNotificationSettings.fromJson(Object? value) {
@@ -1451,12 +1587,17 @@ class ShellNotificationSettings {
       doNotDisturb: json['doNotDisturb'] is bool
           ? json['doNotDisturb'] as bool
           : defaults.doNotDisturb,
+      schedule: ShellDoNotDisturbSchedule.fromJson(json['schedule']),
       lockPreview: json.containsKey('lockPreview')
           ? NotificationPreviewMode.parse(json['lockPreview'])
           : defaults.lockPreview,
       wakeScreen: json['wakeScreen'] is bool
           ? json['wakeScreen'] as bool
           : defaults.wakeScreen,
+      sound: NotificationSound.parse(json['sound']),
+      vibrate: json['vibrate'] is bool
+          ? json['vibrate'] as bool
+          : defaults.vibrate,
     );
   }
 
@@ -1464,12 +1605,22 @@ class ShellNotificationSettings {
   bool operator ==(Object other) {
     return other is ShellNotificationSettings &&
         other.doNotDisturb == doNotDisturb &&
+        other.schedule == schedule &&
         other.lockPreview == lockPreview &&
-        other.wakeScreen == wakeScreen;
+        other.wakeScreen == wakeScreen &&
+        other.sound == sound &&
+        other.vibrate == vibrate;
   }
 
   @override
-  int get hashCode => Object.hash(doNotDisturb, lockPreview, wakeScreen);
+  int get hashCode => Object.hash(
+    doNotDisturb,
+    schedule,
+    lockPreview,
+    wakeScreen,
+    sound,
+    vibrate,
+  );
 }
 
 const double vibrationStrengthMinimum = 0.25;
@@ -2106,7 +2257,12 @@ class ShellSettings {
     }
 
     if (notifications != previous.notifications) {
-      patch['notifications'] = notifications.toJson();
+      // The shell carries out the schedule Settings edits: only what changed
+      // goes along, down to one day, or a day tapped meanwhile would be lost.
+      patch['notifications'] = _diffNested(
+        notifications.toJson(),
+        previous.notifications.toJson(),
+      );
     }
 
     if (sound != previous.sound) {
@@ -2822,6 +2978,23 @@ Map<String, Object?> _diffSectionMap(
     section[key] = value;
   }
   return section;
+}
+
+/// [_diffSectionMap] for a section whose maps have fixed keys: it goes into
+/// them instead of taking them whole.
+Map<String, Object?> _diffNested(
+  Map<String, Object?> next,
+  Map<String, Object?> previous,
+) {
+  final section = _diffSectionMap(next, previous);
+  return <String, Object?>{
+    for (final MapEntry(:key, :value) in section.entries)
+      key: switch ((value, previous[key])) {
+        (final Map<String, Object?> value, final Map<String, Object?> before) =>
+          _diffNested(value, before),
+        _ => value,
+      },
+  };
 }
 
 String _fontFamily(Object? value, String fallback) {

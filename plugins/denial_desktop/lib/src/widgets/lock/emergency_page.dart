@@ -135,7 +135,7 @@ class _EmergencyReturnBar extends ConsumerWidget {
           child: _EmergencyButton(
             label: context.l10n.emergencyReturn,
             icon: Icons.call_rounded,
-            color: _emergencyRed,
+            color: emergencyRed,
             onPressed: ref.read(emergencyPageProvider.notifier).resume,
           ),
         ),
@@ -144,8 +144,8 @@ class _EmergencyReturnBar extends ConsumerWidget {
   }
 }
 
-/// White on it reads at 5.9 to 1.
-const Color _emergencyRed = Color(0xffc62828);
+/// The red of the way to help. White on it reads at 5.9 to 1.
+const Color emergencyRed = Color(0xffc62828);
 const Color _emergencyGreen = Color(0xff2e7d32);
 const Color _emergencyGrey = Color(0xff2a2d36);
 
@@ -432,7 +432,7 @@ class _EmergencyCallView extends ConsumerWidget {
           _EmergencyButton(
             label: l10n.emergencyDecline,
             icon: Icons.call_end_rounded,
-            color: _emergencyRed,
+            color: emergencyRed,
             width: keySize * 3.6,
             onPressed: controller.decline,
           ),
@@ -931,7 +931,7 @@ class _HoldToEndState extends State<_HoldToEnd>
             label: widget.label,
             icon: Icons.call_end_rounded,
             color: Color.lerp(
-              _emergencyRed,
+              emergencyRed,
               ShellTelemetryColors.danger,
               _held.value,
             )!,

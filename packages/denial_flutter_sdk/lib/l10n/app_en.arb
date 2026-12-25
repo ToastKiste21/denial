@@ -1601,6 +1601,23 @@
       }
     }
   },
+  "notificationsCount": "{count, plural, =1{1 notification} other{{count} notifications}}",
+  "@notificationsCount": {
+    "description": "How many notifications an app has, on a lock screen card that shows the app and nothing of what they say.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDoNotDisturbOn": "Do not disturb is on",
+  "@notificationsDoNotDisturbOn": {
+    "description": "What a screen reader says for the moon in the status bar and on the lock screen."
+  },
+  "notificationsPreviewCount": "App and count only",
+  "@notificationsPreviewCount": {
+    "description": "Lock screen choice for notifications: the app and how many it has, without what they say."
+  },
   "notificationsQuietMode": "Quiet mode · critical alerts can bypass",
   "@notificationsQuietMode": {
     "description": "English UI text for notificationsQuietMode."

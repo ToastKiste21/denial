@@ -326,6 +326,9 @@ class _SimPinSheetState extends ConsumerState<SimPinSheet>
               dim: 0.88,
               onLater: ref.read(simPinProvider.notifier).later,
             ),
+            // The emergency page this one lies over, with a call under way.
+            if (ref.watch(emergencyPageProvider.select((page) => page.aside)))
+              const _EmergencyReturnBar(),
           ],
         ),
       ),
@@ -333,10 +336,14 @@ class _SimPinSheetState extends ConsumerState<SimPinSheet>
   }
 }
 
+/// The sheet lies above the emergency page and the power menu that leads to
+/// it, and makes room for both.
 final _simPinSheetProvider = Provider<bool>(
   (ref) =>
       ref.watch(simPinProvider.select((sim) => sim.page)) &&
-      !ref.watch(referenceShellProvider.select((shell) => shell.locked)),
+      !ref.watch(referenceShellProvider.select((shell) => shell.locked)) &&
+      !ref.watch(emergencyPageProvider.select((page) => page.shown)) &&
+      !ref.watch(mobilePowerMenuOpenProvider),
 );
 
 /// One quiet line on the lock screen about a SIM that is still locked, where

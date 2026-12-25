@@ -165,9 +165,11 @@ class _MobileNotificationHistoryState
       referenceShellProvider.select((state) => state.lockLayerVisible),
     );
     final preview = locked ? state.lockPreview : NotificationPreviewMode.full;
-    final groups = preview == NotificationPreviewMode.hidden
-        ? const <DesktopNotificationGroup>[]
-        : state.groups;
+    final groups = switch (preview) {
+      NotificationPreviewMode.hidden => const <DesktopNotificationGroup>[],
+      NotificationPreviewMode.count => state.appGroups,
+      NotificationPreviewMode.full => state.groups,
+    };
     // Locked, groups stay folded and history only shows.
     final rows = notificationHistoryRows(
       groups,

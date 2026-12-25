@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/desktop_notification.dart';
 import '../models/notification_policy.dart';
 import '../platform/denial_bridge_provider.dart';
+import '../services/notification_alert_service.dart';
 import '../settings/settings_controller.dart';
 import '../settings/shell_settings.dart';
 import 'desktop_notification_reducer.dart';
@@ -136,9 +137,7 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
 
   /// Dismisses what the user can clear of a group; true if anything left.
   bool dismissGroupFromHistory(String groupKey) {
-    final group = state.groups
-        .where((candidate) => candidate.key == groupKey)
-        .firstOrNull;
+    final group = state.groupFor(groupKey);
     if (group == null) return false;
     var dismissed = false;
     for (final record in group.records) {
@@ -301,21 +300,60 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
     }
     state = result.state;
     _logger?.call(event.toReadableString());
-    _wakeFor(event);
+    if (_popsUp(event)) {
+      _wakeFor(event.notification!);
+      _soundFor(event.notification!);
+    }
+  }
+
+  /// Whether [event] just raised a banner, rather than adding to history or
+  /// updating one in silence.
+  bool _popsUp(DesktopNotificationEvent event) {
+    final notification = event.notification;
+    return event.kind != DesktopNotificationEventKind.closed &&
+        notification != null &&
+        notification.alert &&
+        !notification.historyOnly &&
+        state.bannerQueue.contains(notification.id);
   }
 
   /// A notification that pops up turns the screen on, when the settings
   /// ask for it; Do not disturb keeps it dark.
-  void _wakeFor(DesktopNotificationEvent event) {
-    final notification = event.notification;
-    if (event.kind == DesktopNotificationEventKind.closed ||
-        notification == null ||
-        !notification.alert ||
-        notification.historyOnly ||
-        !state.bannerQueue.contains(notification.id) ||
-        !ref.read(shellSettingsProvider).notifications.wakeScreen) {
+  void _wakeFor(DesktopNotification notification) {
+    if (ref.read(shellSettingsProvider).notifications.wakeScreen) {
+      _lightDisplay();
+    }
+  }
+
+  /// A notification that pops up plays the user's sound and vibrates. One
+  /// whose sender makes its own sound says so, as every Android app's does,
+  /// and calls and alarms ring by themselves. Do not disturb silences the
+  /// critical ones that still show, too.
+  void _soundFor(DesktopNotification notification) {
+    if (state.doNotDisturb ||
+        notification.suppressSound ||
+        notification.category.startsWith('call') ||
+        notification.category.startsWith('alarm')) {
       return;
     }
-    _lightDisplay();
+    // A ringing phone vibrates already, and a new vibration would end that
+    // one. During a call the speaker is at an ear.
+    if (state.active.values.any(
+      (other) => other.incomingCall || other.ringingAlarm,
+    )) {
+      return;
+    }
+    final calling = state.active.values.any((other) => other.call);
+    final settings = ref.read(shellSettingsProvider);
+    ref
+        .read(notificationAlertServiceProvider)
+        .alert(
+          sound: calling
+              ? NotificationSound.none
+              : settings.notifications.sound,
+          strength: settings.notifications.vibrate && settings.sound.vibration
+              ? settings.sound.vibrationStrength
+              : 0,
+        );
   }
 }

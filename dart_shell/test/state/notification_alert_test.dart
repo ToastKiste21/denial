@@ -1,0 +1,171 @@
+import 'dart:async';
+
+import 'package:denial_flutter_sdk/models.dart';
+import 'package:denial_flutter_sdk/platform.dart';
+import 'package:denial_flutter_sdk/settings.dart';
+import 'package:denial_flutter_sdk/state.dart';
+import 'package:denial_flutter_sdk/src/models/notification_policy.dart';
+import 'package:denial_flutter_sdk/src/services/notification_alert_service.dart';
+import 'package:denial_flutter_sdk/src/settings/shell_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Bridge extends DenialBridge {
+  final events = StreamController<DesktopNotificationEvent>.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<DesktopNotificationEvent> get notificationEvents => events.stream;
+}
+
+class _Alerts implements NotificationAlertService {
+  final List<(NotificationSound, double)> given = [];
+
+  @override
+  void alert({required NotificationSound sound, required double strength}) =>
+      given.add((sound, strength));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Settings implements SettingsStore {
+  _Settings(this.settings);
+  final ShellSettings settings;
+
+  @override
+  Future<ShellSettings?> read() async => settings;
+  @override
+  Future<void> write(ShellSettings settings) async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late _Bridge bridge;
+  late _Alerts alerts;
+  var id = 0;
+
+  Future<void> start([
+    ShellNotificationSettings notifications = const ShellNotificationSettings(),
+    ShellSoundSettings sound = const ShellSoundSettings(),
+  ]) async {
+    bridge = _Bridge();
+    alerts = _Alerts();
+    final container = ProviderContainer(
+      overrides: [
+        denialBridgeProvider.overrideWithValue(bridge),
+        notificationAlertServiceProvider.overrideWithValue(alerts),
+        settingsStoreProvider.overrideWithValue(
+          _Settings(ShellSettings(notifications: notifications, sound: sound)),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(desktopNotificationsProvider, (_, _) {});
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(shellSettingsProvider).notifications, notifications);
+  }
+
+  void post({
+    bool alert = true,
+    bool suppressSound = false,
+    bool resident = false,
+    String category = 'im.received',
+    DesktopNotificationUrgency urgency = DesktopNotificationUrgency.normal,
+  }) {
+    id++;
+    bridge.events.add(
+      DesktopNotificationEvent(
+        kind: DesktopNotificationEventKind.added,
+        notificationId: id,
+        closeReason: 0,
+        notification: DesktopNotification(
+          id: id,
+          sender: ':1.5',
+          appName: 'Messages',
+          appIcon: '',
+          summary: 'Title',
+          body: 'Text',
+          actions: const [],
+          urgency: urgency,
+          category: category,
+          desktopEntry: '',
+          imagePath: '',
+          imageData: null,
+          resident: resident,
+          transient: false,
+          suppressSound: suppressSound,
+          actionIcons: false,
+          soundName: '',
+          soundFile: '',
+          x: 0,
+          y: 0,
+          hasPosition: false,
+          progress: 0,
+          hasProgress: false,
+          expireTimeoutMs: -1,
+          alert: alert,
+        ),
+      ),
+    );
+  }
+
+  test('a notification that pops up is heard and felt, once', () async {
+    await start();
+    post();
+    expect(alerts.given, [(NotificationSound.denial, 1.0)]);
+    // A quiet update, one for the list alone, and an app with its own sound.
+    post(alert: false);
+    post(resident: true);
+    post(suppressSound: true);
+    post(suppressSound: true, urgency: DesktopNotificationUrgency.critical);
+    expect(alerts.given, hasLength(1));
+  });
+
+  test('do not disturb silences the critical ones that show, too', () async {
+    await start(const ShellNotificationSettings(doNotDisturb: true));
+    post();
+    post(urgency: DesktopNotificationUrgency.critical);
+    expect(alerts.given, isEmpty);
+  });
+
+  test('calls and alarms ring by themselves, undisturbed', () async {
+    await start();
+    for (final category in ['call.incoming', 'alarm.ringing']) {
+      post(category: category, urgency: DesktopNotificationUrgency.critical);
+      final ringing = id;
+      post();
+      expect(alerts.given, isEmpty, reason: category);
+      bridge.events.add(
+        DesktopNotificationEvent(
+          kind: DesktopNotificationEventKind.closed,
+          notificationId: ringing,
+          closeReason: 3,
+        ),
+      );
+    }
+    // During a call the phone is at an ear.
+    post(category: 'call', resident: true);
+    post();
+    expect(alerts.given, [(NotificationSound.none, 1.0)]);
+  });
+
+  test('the choices of the user are kept', () async {
+    await start(
+      const ShellNotificationSettings(sound: NotificationSound.pulse),
+      const ShellSoundSettings(vibrationStrength: 0.5),
+    );
+    post();
+    expect(alerts.given, [(NotificationSound.pulse, 0.5)]);
+    await start(const ShellNotificationSettings(vibrate: false));
+    post();
+    expect(alerts.given, [(NotificationSound.denial, 0.0)]);
+    await start(
+      const ShellNotificationSettings(sound: NotificationSound.none),
+      const ShellSoundSettings(vibration: false),
+    );
+    post();
+    expect(alerts.given, [(NotificationSound.none, 0.0)]);
+  });
+}

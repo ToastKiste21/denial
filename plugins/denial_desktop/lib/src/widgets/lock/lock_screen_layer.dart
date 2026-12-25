@@ -70,6 +70,7 @@ import '../shade/status_glyphs.dart';
 
 import '../../features/mobile/mobile_wallpaper_client.dart';
 import '../../state/emergency_call.dart';
+import '../../state/mobile_power_menu_state.dart';
 import '../../state/phone_desk.dart';
 import '../../state/reference_shell_controller.dart';
 import '../../state/sim_pin_entry.dart';

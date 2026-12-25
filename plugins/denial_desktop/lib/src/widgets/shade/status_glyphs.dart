@@ -896,30 +896,10 @@ class BatteryMark extends StatelessWidget {
   }
 }
 
-/// The battery alone, without its percentage.
-class BatteryIconMark extends StatelessWidget {
-  const BatteryIconMark({
-    super.key,
-    required this.status,
-    this.scale = 1.0,
-    this.color,
-  });
-
-  final BatteryStatus status;
-  final double scale;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = color ?? context.shellColors.textPrimary;
-    return _batteryGlyph(status, StatusRowMetrics(scale), foreground);
-  }
-}
-
 // Rows -------------------------------------------------------------------
 
 /// The compact status cluster (signal · wifi · battery) shared by the status
-/// bar and the shade header.
+/// bar, the shade header and the lock screen.
 class StatusCluster extends StatelessWidget {
   const StatusCluster({
     super.key,
@@ -940,32 +920,6 @@ class StatusCluster extends StatelessWidget {
         MobileConnectivityMarks(color: color, scale: scale),
         SizedBox(width: StatusRowMetrics(scale).groupGap),
         BatteryMark(status: battery, scale: scale, color: color),
-      ],
-    );
-  }
-}
-
-/// The status cluster without the battery percentage, for the lock screen.
-class StatusIconCluster extends StatelessWidget {
-  const StatusIconCluster({
-    super.key,
-    required this.battery,
-    this.color,
-    this.scale = 1,
-  });
-
-  final BatteryStatus battery;
-  final Color? color;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MobileConnectivityMarks(color: color, scale: scale),
-        SizedBox(width: StatusRowMetrics(scale).groupGap),
-        BatteryIconMark(status: battery, scale: scale, color: color),
       ],
     );
   }

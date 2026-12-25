@@ -41,6 +41,8 @@ export 'src/state/desktop_notifications.dart'
         DesktopNotificationsController,
         desktopNotificationLoggerProvider,
         desktopNotificationsProvider;
+export 'src/state/do_not_disturb_schedule.dart'
+    show DoNotDisturbScheduleController, doNotDisturbScheduleProvider;
 export 'src/state/desktop_notifications_state.dart'
     show
         DesktopNotificationGroup,

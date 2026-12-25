@@ -149,4 +149,43 @@ void main() {
     ]);
     expect(identical(state.groups, state.groups), isTrue);
   });
+
+  test('an app is one group on a lock screen that shows only the count', () {
+    final reducer = DesktopNotificationReducer();
+    var state = const DesktopNotificationsState();
+    DesktopNotificationsState apply(DesktopNotificationEvent event) =>
+        state = reducer.apply(state, event).state;
+    List<List<int>> apps() => [
+      for (final group in state.appGroups)
+        [for (final record in group.members) record.notification.id],
+    ];
+
+    apply(notificationEvent(1, appName: 'Chat', groupKey: 'anna'));
+    apply(notificationEvent(2, appName: 'Mail', groupKey: 'inbox'));
+    apply(notificationEvent(3, appName: 'Chat', groupKey: 'bernd'));
+    apply(
+      notificationEvent(
+        4,
+        appName: 'Chat',
+        groupKey: 'anna',
+        groupSummary: true,
+      ),
+    );
+    apply(notificationEvent(5, appName: 'Mail', groupKey: 'inbox'));
+    apply(notificationEvent(6, appName: 'Mail', desktopEntry: 'other'));
+    // The summary stands for Anna's message and is not counted again.
+    expect(apps(), [
+      [6],
+      [5, 2],
+      [3, 1],
+    ]);
+
+    // A tap opens what it can name: an app with one group is that group.
+    final mail = state.groupFor(state.appGroups[1].key)!;
+    expect(mail.key, 'inbox');
+    final chat = state.groupFor(state.appGroups[2].key)!;
+    expect(state.groups.contains(chat), isFalse);
+    expect(chat.members, hasLength(2));
+    expect(state.groupFor('gone'), isNull);
+  });
 }

@@ -30,6 +30,22 @@ Other servers ignore them, so apps can send them everywhere.
 Groups never cross apps: deniald scopes the group to `desktop-entry`, else
 the app name, else the D-Bus sender.
 
+## Sound and vibration
+
+A notification that pops up plays the sound the user chose and vibrates, at
+most once every two seconds, unless do not disturb is on. Denial leaves both
+out when `suppress-sound` is true: set it when your app makes its own sound,
+or wants none. It also leaves them out for every category that begins with
+`call` or `alarm`, which ring by themselves, and while one of those rings;
+during a call it only vibrates. `sound-name` and `sound-file` are read but not
+played.
+
+## The lock screen
+
+The user chooses whether the lock screen shows notifications in full, only
+each app with how many it has, or none. "Only each app" goes by
+`desktop-entry` and the app name, so give both.
+
 ## Calls
 
 A call ringing here is category `call.incoming` with urgency critical: its

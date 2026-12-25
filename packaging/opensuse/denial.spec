@@ -135,6 +135,7 @@ fi
 /usr/lib/denial-apps
 /usr/share/denial/dictionaries
 /usr/share/denial/settings
+/usr/share/denial/sounds
 /usr/bin/denial-polkit-agent
 /usr/lib/systemd/user/denial-polkit-agent.service
 /usr/lib/denial/flutter/.denial-ui-source.json

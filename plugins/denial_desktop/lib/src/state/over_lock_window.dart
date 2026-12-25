@@ -5,6 +5,7 @@ import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/state.dart';
 
 import 'emergency_call.dart';
+import 'mobile_power_menu_state.dart';
 import 'reference_shell_controller.dart';
 import 'reference_shell_profile.dart';
 
@@ -28,6 +29,8 @@ final overLockWindowProvider = Provider<DenialWindow?>((ref) {
   if (ref.watch(emergencyPageProvider.select((state) => state.page))) {
     return null;
   }
+  // Nor under the power menu, which would show and get no touch.
+  if (ref.watch(mobilePowerMenuOpenProvider)) return null;
   final callsApp = ref.watch(
     shellSettingsProvider.select((settings) => settings.lockScreen.callsApp),
   );

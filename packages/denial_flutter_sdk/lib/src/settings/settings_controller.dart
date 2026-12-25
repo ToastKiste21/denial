@@ -621,6 +621,23 @@ class ShellSettingsController extends Notifier<ShellSettings> {
     );
   }
 
+  /// Where the do not disturb schedule stands: the switch, unless [quiet] is
+  /// null, and the turn it took. Only the schedule itself calls this.
+  void applyDoNotDisturbSchedule({
+    required bool? quiet,
+    required String applied,
+  }) {
+    final notifications = state.notifications;
+    _update(
+      state.copyWith(
+        notifications: notifications.copyWith(
+          doNotDisturb: quiet,
+          schedule: notifications.schedule.copyWith(applied: applied),
+        ),
+      ),
+    );
+  }
+
   void setKeyboardVibration(bool value) {
     _update(
       state.copyWith(sound: state.sound.copyWith(keyboardVibration: value)),
