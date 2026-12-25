@@ -214,7 +214,7 @@ class ShellOskPanel extends StatefulWidget {
   final VoidCallback? onNextLayout;
 
   /// A long press on the language key, where a tap already switches something
-  /// else: the next layout while [onNextLayout] cycles prediction languages.
+  /// else: the next suggestion language while [onNextLayout] switches layouts.
   final VoidCallback? onLanguageKeyHeld;
 
   final ValueChanged<ShellOskKeyIntent>? onKey;

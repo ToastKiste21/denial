@@ -125,6 +125,10 @@ boundaries may change before 1.0.
 - The keyboard suggests words in the language Denial speaks, where its word
   list is installed, and in English, until you choose languages yourself. It
   suggested English alone.
+- With several keyboard layouts a tap on the keyboard's language key always
+  switches the layout, and holding the key goes through the suggestion
+  languages. With several of those it was the other way round. The space bar
+  names the layout, and the language once suggestions are down to one.
 - In the shade, a moon means do not disturb, as in the status bar and in
   Settings; night light has an evening sun instead.
 
