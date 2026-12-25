@@ -227,6 +227,23 @@ void main() {
       await phone.close();
     });
 
+    testWidgets('is as good as new when it locks again on its way out', (
+      tester,
+    ) async {
+      final phone = await pad(tester);
+      final order = phone.digits;
+      await phone.tapAll(usual);
+      phone.authentication.accept();
+      await tester.pump();
+      phone.authentication.lockAgain();
+      await tester.pump();
+      renewed(phone, order);
+      expect(PinPadPhone.dots(0), findsOne);
+      await phone.tapAll(usual);
+      expect(phone.authentication.sent, ['1234567890', '1234567890']);
+      await phone.close();
+    });
+
     testWidgets('has a new order when an attempt ends unanswered', (
       tester,
     ) async {

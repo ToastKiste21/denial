@@ -222,6 +222,11 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       if (_submitted && (previous?.busy ?? false) && !next.busy) {
         _attemptFinished(next);
       }
+      if (next.locked && !(previous?.locked ?? true)) {
+        // Locked again before the pad was gone: it is as good as a new one.
+        setState(() => _filled = _digits.length);
+        renewPinPad();
+      }
     });
     final l10n = context.l10n;
     if (widget.interactive) {

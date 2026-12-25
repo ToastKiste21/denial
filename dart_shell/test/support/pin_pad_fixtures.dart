@@ -94,6 +94,8 @@ class PadAuthentication extends AuthenticationController {
   void accept() =>
       state = state.copyWith(busy: false, clearPrompt: true, locked: false);
 
+  void lockAgain() => state = state.copyWith(locked: true);
+
   @override
   void cancel() => expire();
   @override
