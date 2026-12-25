@@ -16,10 +16,18 @@ import 'package:denial_flutter_sdk/system_services.dart'
     show hapticsServiceProvider;
 import 'package:denial_flutter_sdk/tokens.dart';
 
+import '../../state/emergency_call.dart';
+import '../../state/mobile_power_menu_state.dart';
+import '../../state/reference_shell_profile.dart';
+import '../lock/lock_screen_layer.dart' show emergencyRed;
+
 /// The phone's power menu: lock, restart Denial, restart and power off as
 /// round buttons on one glass island. All but lock ask for a second tap on
 /// the same button, which lights up and says so. Restarting Denial is left
 /// out while locked: Denial starts unlocked.
+///
+/// Above them is the way to the emergency page, which dials nothing until
+/// its own call button is pressed.
 void showMobilePowerMenu(WidgetRef ref) {
   final controller = ref.read(sessionPowerProvider.notifier);
   // A confirmation left from a menu closed while it asked starts over.
@@ -28,20 +36,27 @@ void showMobilePowerMenu(WidgetRef ref) {
   ref
       .read(shellPopupControllerProvider.notifier)
       .show(
-        keyName: 'mobile-power-menu',
+        keyName: mobilePowerMenuKey,
         debugLabel: 'Mobile power menu',
         pointerPolicy: ShellPointerPolicy.fullScene,
         keyboardPolicy: ShellKeyboardPolicy.capture,
         dismissPolicy: ShellDismissPolicy.outsideTapAndEscape,
-        builder: (_, handle) => _MobilePowerMenu(onClose: handle.close),
+        builder: (_, handle) =>
+            _MobilePowerMenu(popup: handle.id, onClose: handle.close),
       );
 }
 
-class _MobilePowerMenu extends ConsumerWidget {
-  const _MobilePowerMenu({required this.onClose});
+class _MobilePowerMenu extends ConsumerStatefulWidget {
+  const _MobilePowerMenu({required this.popup, required this.onClose});
 
+  final int popup;
   final VoidCallback onClose;
 
+  @override
+  ConsumerState<_MobilePowerMenu> createState() => _MobilePowerMenuState();
+}
+
+class _MobilePowerMenuState extends ConsumerState<_MobilePowerMenu> {
   static const List<SessionPowerAction> _actions = [
     SessionPowerAction.lock,
     SessionPowerAction.restartDenial,
@@ -49,9 +64,47 @@ class _MobilePowerMenu extends ConsumerWidget {
     SessionPowerAction.powerOff,
   ];
 
+  /// Nothing to lock, and no way around the lock.
+  static const List<SessionPowerAction> _lockedActions = [
+    SessionPowerAction.reboot,
+    SessionPowerAction.powerOff,
+  ];
+
   static const double _radius = 40;
 
-  void _press(WidgetRef ref, SessionPowerAction action) {
+  late final StreamSubscription<bool> _ambient;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // A dark screen shows no menu, and none waits on it for the next light.
+    _ambient = ref.read(denialBridgeProvider).ambientDisplay.listen((dark) {
+      if (dark) _drop();
+    });
+    _lifecycle = AppLifecycleListener(onHide: _drop);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_ambient.cancel());
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Gone at once: a dark screen draws no closing, and the emergency page
+  /// takes the keyboard after whoever had it before the menu.
+  void _drop() => ref
+      .read(shellPopupControllerProvider.notifier)
+      .completeClose(widget.popup);
+
+  void _openEmergencyPage() {
+    ref.read(hapticsServiceProvider).pulse();
+    _drop();
+    ref.read(emergencyPageProvider.notifier).open();
+  }
+
+  void _press(SessionPowerAction action) {
     final state = ref.read(sessionPowerProvider);
     final controller = ref.read(sessionPowerProvider.notifier);
     if (state.busy) return;
@@ -62,18 +115,20 @@ class _MobilePowerMenu extends ConsumerWidget {
     }
     controller.cancelConfirmation();
     unawaited(controller.request(action));
-    if (!action.requiresConfirmation) onClose();
+    if (!action.requiresConfirmation) widget.onClose();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(sessionPowerProvider);
     final locked = ref.watch(
       shellControllerProvider.select((shell) => shell.locked),
     );
-    final actions = locked
-        ? _actions.where((action) => action != SessionPowerAction.restartDenial)
-        : _actions;
+    final actions = locked ? _lockedActions : _actions;
+    // The page belongs to the phone's own shell.
+    final emergency =
+        ref.watch(referenceShellProfileProvider) ==
+        ReferenceShellProfile.mobile;
     final theme = ShellTheme.of(context);
     final l10n = context.l10n;
     final armed = state.confirmationAction;
@@ -113,22 +168,30 @@ class _MobilePowerMenu extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final (index, action) in actions.indexed) ...[
-                            if (index > 0) const SizedBox(width: 22),
-                            _MobilePowerButton(
-                              action: action,
-                              enabled:
-                                  !state.busy &&
-                                  state.availabilityFor(action).enabled,
-                              armed: armed == action,
-                              busy: state.busyAction == action,
-                              onPressed: () => _press(ref, action),
-                            ),
+                      if (emergency) ...[
+                        _EmergencyEntry(onPressed: _openEmergencyPage),
+                        const SizedBox(height: 26),
+                      ],
+                      // Four of them do not fit a narrow phone.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (index, action) in actions.indexed) ...[
+                              if (index > 0) const SizedBox(width: 22),
+                              _MobilePowerButton(
+                                action: action,
+                                enabled:
+                                    !state.busy &&
+                                    state.availabilityFor(action).enabled,
+                                armed: armed == action,
+                                busy: state.busyAction == action,
+                                onPressed: () => _press(action),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                       AnimatedSize(
                         duration: MediaQuery.disableAnimationsOf(context)
@@ -155,6 +218,59 @@ class _MobilePowerMenu extends ConsumerWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the emergency page. Wider than the round buttons and always red, so
+/// it is found in a hurry and not taken for one of them.
+class _EmergencyEntry extends StatelessWidget {
+  const _EmergencyEntry({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  static const Color _ink = Color(0xffffffff);
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.l10n.emergencyCall;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: DecoratedBox(
+          decoration: const ShapeDecoration(
+            color: emergencyRed,
+            shape: StadiumBorder(),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 220, minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.sos_rounded, size: 28, color: _ink),
+                  const SizedBox(width: 12),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: ShellText.cardTitle.copyWith(
+                      color: _ink,
+                      fontSize: 18,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

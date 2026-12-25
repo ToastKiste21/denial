@@ -106,19 +106,18 @@ class _ShellRuntimeBindingsState extends ConsumerState<ShellRuntimeBindings> {
       (_, accent) => _scheduleAccentSync(accent),
       fireImmediately: true,
     );
-    // deniald asks for the power menu when the power button is held. The
-    // lock screen keeps its own face.
+    // deniald asks for the power menu when the power button is held. A phone
+    // shows it over its lock screen too, with the way to the emergency page;
+    // the desktop's lock screen keeps its own face.
     _powerMenuRequests = ref
         .read(denialBridgeProvider)
         .powerMenuRequests
         .listen((_) {
-          if (!mounted || ref.read(referenceShellProvider).lockLayerVisible) {
-            return;
-          }
+          if (!mounted) return;
           if (ref.read(effectiveShellPresentationProvider) ==
               ReferenceShellProfile.mobile) {
             showMobilePowerMenu(ref);
-          } else {
+          } else if (!ref.read(referenceShellProvider).lockLayerVisible) {
             showPowerSessionSurface(ref);
           }
         });
