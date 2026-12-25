@@ -48,6 +48,14 @@ class _SimPinStageState extends ConsumerState<_SimPinStage>
   void initState() {
     super.initState();
     _focusKeys();
+    // The digits live in [SimPinController] and outlast a pad that made room
+    // for the emergency page. Under a new order they are typed again.
+    if (ref.read(simPinProvider).filled > 0 &&
+        ref.read(pinPadShuffledProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _entry.clear();
+      });
+    }
   }
 
   @override

@@ -733,9 +733,16 @@ void main() {
       for (final locked in [true, false]) {
         phone = await simPage(tester, locked: locked);
         expect(phone.digits, isNot(usual));
+        final order = phone.digits;
+        await phone.tapAll([1, 2]);
         await tester.tap(find.text(words.emergencyCall));
         await check(phone);
         expect(phone.digits, isNot(usual));
+        // Digits stand only under the order they were typed in.
+        expect(
+          phone.simState.filled,
+          phone.digits.join() == order.join() ? 2 : 0,
+        );
         await phone.close();
       }
     });
