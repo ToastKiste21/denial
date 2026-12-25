@@ -106,11 +106,13 @@ boundaries may change before 1.0.
 - The phone's PIN pads can show their digits in a new order each time
   (`lockScreen.shufflePinPad`, off by default), against people who look over
   the shoulder and against finger marks on the glass: on the lock screen, for
-  the SIM PIN, for apps that ask for the PIN and for the first PIN after a
-  restart. A new order comes when the pad opens, when the screen turns on
-  again and after a wrong PIN, never while a PIN is typed. A hardware keyboard
-  still types its own digits. The emergency page, setup and the phone app
-  keep the usual order.
+  the SIM PIN and for apps that ask for the PIN. A new order comes when the pad
+  opens, when the screen turns on again and after a wrong PIN, never while a
+  PIN is typed. A hardware keyboard still types its own digits. The emergency
+  page, setup and the phone app keep the usual order, and the PIN fields in
+  Settings are typed on the ordinary keyboard. Where the home is encrypted, the
+  first PIN after a restart keeps the usual order, unless the system's defaults
+  turn shuffling on.
 
 ### Changed
 
