@@ -6,6 +6,8 @@ use super::*;
 mod gpu_deadline;
 #[path = "handler/native_client.rs"]
 pub(super) mod native_client;
+#[path = "handler/night_scene.rs"]
+mod night_scene;
 #[path = "handler/open_gl.rs"]
 mod open_gl;
 #[path = "handler/rotation.rs"]
@@ -46,6 +48,7 @@ impl GradeCopy for Grade {
             convert: self.conversion(),
             gamut: None,
             pq_white: 0.0,
+            night: None,
         }
     }
 
@@ -234,6 +237,10 @@ pub(in crate::flutter_runtime) struct FlutterGlHandler {
     /// Whether `rotations` holds anything: the raster thread's check per
     /// frame.
     rotating: AtomicBool,
+    /// The scenes night light is copied from (night_scene.rs).
+    night_scenes: Mutex<night_scene::NightScenes>,
+    /// Whether `night_scenes` holds anything.
+    night_moves: AtomicBool,
 }
 
 impl FlutterGlHandler {
@@ -325,6 +332,7 @@ impl FlutterGlHandler {
                         gamut: pool.color.map(|color| color.matrix),
                         pq_white: pool.color.map_or(0.0, |color| color.pq_white),
                         copied: None,
+                        night_scene: false,
                     };
                     if let Some(Some(transfer)) = pool.transfers.get(buffer_index) {
                         transfers.insert(fbo, Arc::clone(transfer));
@@ -482,6 +490,7 @@ impl FlutterGlHandler {
                         gamut: pool.color.map(|color| color.matrix),
                         pq_white: pool.color.map_or(0.0, |color| color.pq_white),
                         copied: None,
+                        night_scene: false,
                     };
                     let import_error;
                     // SAFETY: a compatible GLES context is current and all output
@@ -955,6 +964,8 @@ impl FlutterGlHandler {
             retained_color_states: Mutex::new(HashMap::default()),
             rotations: Mutex::default(),
             rotating: AtomicBool::new(false),
+            night_scenes: Mutex::default(),
+            night_moves: AtomicBool::new(false),
         }))
     }
 
@@ -1892,7 +1903,7 @@ impl FlutterGlHandler {
         region.replace_from_flutter(repainted);
         let mut rects = [[0; 4]; MAX_DAMAGE_RECTS];
         let count = region.write_pixel_rects(&mut rects);
-        if !info.needs_blit {
+        if !self.needs_blit(info) {
             // KMS shows the scene target itself: what the frame repainted.
             return Some((!region.is_full()).then(|| rects[..count].to_vec()));
         }
@@ -1952,10 +1963,12 @@ impl FlutterGlHandler {
         let gamut = target
             .gamut
             .filter(|_| target.pq_white > 0.0 || crate::output_color::correction_enabled());
+        let night = crate::output_color::night_gains(target.output_id);
         let state = CopyState {
             look_generation: shader_blit.look_generation,
             look_texture: shader_blit.look_texture,
             corrected: gamut.is_some(),
+            night,
         };
         // The rest of the scanout buffer still shows its scene target unless
         // the buffer is new or the color state moved since its last copy.
@@ -1973,6 +1986,7 @@ impl FlutterGlHandler {
             convert: None,
             gamut,
             pq_white: target.pq_white,
+            night,
         };
         let copied = if self.scene_composer.is_none() {
             copy_to_scanout(

@@ -444,10 +444,69 @@ impl Session<'_, '_> {
                     .set_now(drm, output);
             }
         }
+        for output in sync.tinted {
+            frame_scheduler.force_output_present(output);
+        }
         for state in sync.states {
             flutter.send_software_dimming_state(state)?;
         }
         Ok(())
+    }
+
+    /// Gives each output whose night light the GPU draws a scene to copy it
+    /// from, and takes it back when the tint is gone: two atomic loads while
+    /// there is neither.
+    pub(super) fn synchronize_night_scenes(&mut self) {
+        let Self {
+            swapchain,
+            scanout_allocator,
+            flutter,
+            frame_scheduler,
+            ..
+        } = self;
+        if !flutter.moves_night_scenes()
+            || !(output_color::night_on_gpu() || flutter.has_night_scenes())
+        {
+            return;
+        }
+        let pools = swapchain.outputs();
+        for pool in &pools.outputs {
+            let output = pool.output_id;
+            // A pool that copies its scene for anything else tints in that
+            // copy.
+            let tints = output_color::night_gains(output).is_some()
+                && !pool
+                    .buffers
+                    .iter()
+                    .any(kms_state::ScanoutBuffer::copies_scene)
+                && output_color::night_placement(output) == output_color::NightPlacement::Gpu;
+            if tints == flutter.wants_night_scenes(output) {
+                continue;
+            }
+            if tints {
+                match pools.scene_buffers(output, scanout_allocator) {
+                    Ok(scenes) => {
+                        info!(
+                            ?output,
+                            "night light: this display cannot tint; the GPU copies every frame through the tint while it is on"
+                        );
+                        flutter.attach_night_scenes(output, scenes);
+                    }
+                    Err(error) => {
+                        warn!(?output, %error, "no scene buffers for night light; it stays off there");
+                        output_color::refuse_night_copy(output);
+                        continue;
+                    }
+                }
+            } else {
+                info!(
+                    ?output,
+                    "night light: off; frames go to the display without a copy again"
+                );
+                flutter.detach_night_scenes(output);
+            }
+            frame_scheduler.force_output_present(output);
+        }
     }
 
     /// A still screen draws no frames: new backdrop sample requests ask for
@@ -1164,7 +1223,8 @@ impl Session<'_, '_> {
 /// (a few atomic loads when nothing changed). A plane that refuses its table
 /// is turned off for the session, and the outputs are rebuilt so the scene
 /// copy applies them instead. Outputs that copy their scene only for the
-/// look are rebuilt when it comes or goes.
+/// look are rebuilt when it comes or goes, and with the Vulkan shell those
+/// that copy it for night light.
 fn synchronize_plane_color(
     drm: &DrmDevice,
     pools: &mut kms_state::OutputSwapchains,
@@ -1175,7 +1235,8 @@ fn synchronize_plane_color(
     let mut rebuild = false;
     let mut crtc_graded = Vec::new();
     for pool in &mut pools.outputs {
-        let copies = look && output_color::look_would_copy(pool.output_id, pool.crtc);
+        let copies = look && output_color::look_would_copy(pool.output_id, pool.crtc)
+            || output_color::night_in_pool(pool.output_id);
         // A rebuild restarts the shell and shows a black frame on every
         // output. A look that needs the copy gets it at once; a copy the
         // look no longer needs only costs power, so it goes once every
@@ -1207,6 +1268,15 @@ fn synchronize_plane_color(
             }
         }
     }
+    // A direct frame draws its output buffer only in part, which a copy
+    // cannot show. Once nothing copies, frames go direct again.
+    denial_stagecraft::plane_candidates::block(
+        denial_stagecraft::plane_candidates::Block::Copy,
+        pools
+            .outputs
+            .iter()
+            .any(|pool| pool.copies_for_look == Some(true)),
+    );
     if output_color::set_crtc_graded(crtc_graded) {
         events.gamma_reapply_requested = true;
     }

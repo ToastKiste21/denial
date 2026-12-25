@@ -181,7 +181,8 @@ impl Session<'_, '_> {
             }
             return Ok(());
         };
-        let mut sources = screenshot_composite_sources(scheduler, swapchain.outputs(), &atlas)?;
+        let mut sources =
+            screenshot_composite_sources(scheduler, swapchain.outputs(), runtime, &atlas)?;
 
         if manager.selection_waiting() {
             match manager.capture_prepared_frame(renderer, runtime, &mut sources) {

@@ -966,7 +966,8 @@ fn icc_state() -> Value {
     json!({"outputs": outputs})
 }
 
-/// Where each output does the desktop look, as its pools were last built.
+/// Where each output does the desktop look, as its pools were last built,
+/// and night light.
 fn color_outputs_state() -> Value {
     let look = super::output_color::desktop_lut().is_some();
     let outputs = super::output_color::displays()
@@ -996,6 +997,7 @@ fn color_outputs_state() -> Value {
                 "table": placement.name(),
                 "reason": placement.reason(),
                 "now": now,
+                "night_light": super::output_color::night_placement(display.id).name(),
             })
         })
         .collect::<Vec<_>>();

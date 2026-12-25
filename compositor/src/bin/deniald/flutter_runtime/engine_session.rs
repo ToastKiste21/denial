@@ -123,6 +123,7 @@ impl PreparedFlutterRenderer {
         scan_vm_service_uri: bool,
     ) -> Result<Arc<FlutterGlHandler>, Box<dyn Error>> {
         self.configuration.validate(expected)?;
+        crate::output_color::set_night_in_pools(!self.handler.moves_night_scenes());
         // No engine or callback can own this handler yet. Assign the generation
         // only at handoff, before it becomes visible to Flutter's threads.
         let handler = Arc::get_mut(&mut self.handler)

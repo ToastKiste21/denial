@@ -1131,6 +1131,11 @@ impl ScanoutBuffer {
         self.overlay.as_ref().map(|overlay| &overlay.dmabuf)
     }
 
+    /// Whether the scene is drawn beside the buffer KMS shows and copied.
+    pub fn copies_scene(&self) -> bool {
+        self.render_target.is_some()
+    }
+
     /// The composed scene before any output correction: what captures read.
     pub fn scene_dmabuf(&self) -> &Dmabuf {
         self.render_target
@@ -1404,8 +1409,8 @@ pub struct OutputSwapchain {
     /// The primary plane's color pipeline. When it shows the desktop look and
     /// correction, nothing copies the scene and `color` is None.
     pub plane_color: Option<denial_color::plane_color::PlaneColor>,
-    /// Whether the pool copies its scene for the desktop look, when only
-    /// the look decided whether it has a scene target to copy.
+    /// Whether the pool copies its scene for the desktop look or night
+    /// light, when only they decided whether it has a scene target to copy.
     pub copies_for_look: Option<bool>,
     /// The CRTC stages that show a grade without a table instead of a copy
     /// (`output_color::look_would_copy`).
@@ -1554,8 +1559,11 @@ impl OutputSwapchains {
             } else {
                 denial_color::output_color::CrtcStages::default()
             };
-            let desktop_look = desktop_look
-                && denial_color::output_color::look_would_copy(scanout.output.id, crtc);
+            // Night light's tint is a copy like the look's, where the CRTC
+            // cannot tint and the pool must come with its scenes.
+            let desktop_look = (desktop_look
+                && denial_color::output_color::look_would_copy(scanout.output.id, crtc))
+                || denial_color::output_color::night_in_pool(scanout.output.id);
             let plane_colored = plane_color
                 .as_ref()
                 .is_some_and(denial_color::plane_color::PlaneColor::shows);
@@ -1795,6 +1803,47 @@ impl OutputSwapchains {
             outputs,
             allocated_bytes,
         })
+    }
+
+    /// One scene buffer for each of `output`'s buffers, as a pool that
+    /// copies its scene has them: for a copy that comes and goes while the
+    /// pool stays (night light). The caller owns them; the pool's own bytes
+    /// and theirs together keep to the pools' limit.
+    pub fn scene_buffers(
+        &self,
+        output: OutputId,
+        allocator: &mut ScanoutAllocator,
+    ) -> Result<Vec<Dmabuf>, Box<dyn Error>> {
+        let pool = self
+            .for_output(output)
+            .ok_or("the output has no buffer pool")?;
+        if pool
+            .buffers
+            .iter()
+            .any(|buffer| buffer.scene_transfer.is_some())
+        {
+            return Err("the scene reaches this output through the GPU transfer".into());
+        }
+        let mut bytes = self.allocated_bytes;
+        pool.buffers
+            .iter()
+            .map(|buffer| {
+                let scene = SceneRenderBuffer::allocate(
+                    &mut allocator.allocator,
+                    pool.size,
+                    buffer.format.code,
+                    &[buffer.format.modifier, Modifier::Linear],
+                )?;
+                bytes = bytes.saturating_add(dmabuf_backing_bytes(&scene.dmabuf)?);
+                if bytes > MAX_SCANOUT_POOL_BYTES {
+                    return Err(format!(
+                        "scene buffers bring the output pools to {bytes} bytes, above {MAX_SCANOUT_POOL_BYTES}"
+                    )
+                    .into());
+                }
+                Ok(scene.dmabuf)
+            })
+            .collect()
     }
 
     /// Lazily allocates the transparent overlay buffers for `output` on first

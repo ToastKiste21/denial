@@ -160,6 +160,7 @@ pub(super) fn screenshot_buffer_modifier(
 pub(super) fn screenshot_composite_sources(
     scheduler: &output_scheduler::OutputScheduler,
     swapchains: &OutputSwapchains,
+    runtime: &flutter_runtime::FlutterRuntime,
     atlas: &AtlasPlan,
 ) -> Result<Vec<wayland_frontend::OutputCompositeSource>, Box<dyn Error>> {
     atlas
@@ -169,12 +170,13 @@ pub(super) fn screenshot_composite_sources(
             let index = scheduler
                 .stable_framebuffer_index(output.id)
                 .ok_or("screenshot output has no stable framebuffer")?;
-            let dmabuf = swapchains
+            let buffer = swapchains
                 .for_output(output.id)
                 .and_then(|pool| pool.buffers.get(index))
-                .ok_or("screenshot output buffer exceeds its native pool")?
-                .scene_dmabuf()
-                .clone();
+                .ok_or("screenshot output buffer exceeds its native pool")?;
+            let dmabuf = runtime
+                .night_scene(output.id, index)
+                .unwrap_or_else(|| buffer.scene_dmabuf().clone());
             Ok(wayland_frontend::OutputCompositeSource {
                 dmabuf,
                 destination: physical_rect(output.source_rect)?,

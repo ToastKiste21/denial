@@ -582,6 +582,7 @@ impl Session<'_, '_> {
                 continue;
             }
             self.synchronize_software_dimming()?;
+            self.synchronize_night_scenes();
             self.synchronize_backdrop_samples()?;
             self.events.frontend_mut().reap_capture_source_reads();
             let iteration_now = next_iteration_now.take().unwrap_or_else(Instant::now);

@@ -779,6 +779,34 @@ impl FlutterRuntime {
             .register_output_underlay(render_view_id, underlay)
     }
 
+    /// Whether night light's copies come and go while the outputs run
+    /// (`FlutterGlHandler::attach_night_scenes`).
+    pub(super) fn moves_night_scenes(&self) -> bool {
+        self.handler.moves_night_scenes()
+    }
+
+    pub(super) fn has_night_scenes(&self) -> bool {
+        self.handler.has_night_scenes()
+    }
+
+    pub(super) fn wants_night_scenes(&self, output: OutputId) -> bool {
+        self.handler.wants_night_scenes(output)
+    }
+
+    pub(super) fn attach_night_scenes(&self, output: OutputId, scenes: Vec<Dmabuf>) {
+        self.handler.attach_night_scenes(output, scenes);
+    }
+
+    pub(super) fn detach_night_scenes(&self, output: OutputId) {
+        self.handler.detach_night_scenes(output);
+    }
+
+    /// The untinted scene behind an output buffer: what captures read
+    /// instead of the buffer while night light is copied into it.
+    pub(super) fn night_scene(&self, output: OutputId, index: usize) -> Option<Dmabuf> {
+        self.handler.night_scene(output, index)
+    }
+
     pub(super) fn screens_off(&self) -> bool {
         self.outputs_visible == Some(false)
     }

@@ -770,6 +770,9 @@ pub enum Block {
     Screenshot = 2,
     /// An output rotation draws its layers over every composed frame.
     Rotation = 4,
+    /// An output's frames are copied for scanout, for a look or night light
+    /// its display engine cannot do.
+    Copy = 8,
 }
 
 /// While any `reason` is `blocked`, every frame is composed.
