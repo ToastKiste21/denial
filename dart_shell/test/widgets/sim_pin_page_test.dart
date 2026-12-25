@@ -183,6 +183,48 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('digits do not outlast the lit screen, a confirmed PIN does', (
+    tester,
+  ) async {
+    final phone = await pumpLock(tester);
+    await settle(tester);
+
+    // What deniald tells when the last output goes off, and on again.
+    Future<void> darken() async {
+      for (final state in ['hidden', 'resumed']) {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.lifecycle.name,
+          const StringCodec().encodeMessage('AppLifecycleState.$state'),
+          (_) {},
+        );
+      }
+      await settle(tester);
+    }
+
+    Future<void> type(int digits) async {
+      for (var i = 0; i < digits; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
+        await tester.pump();
+      }
+    }
+
+    await type(3);
+    expect(sim(tester).filled, 3);
+    await darken();
+    expect(sim(tester).filled, 0);
+    expect(find.text(words.simPinTitle), findsOneWidget);
+    await type(4);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await darken();
+    expect(sim(tester).held, isTrue);
+    phone.modem.say(dmail('locked', retries: 3));
+    await settle(tester);
+    expect(phone.modem.sent, ['0000']);
+    phone.modem.accept();
+    await settle(tester);
+    await close(tester);
+  });
+
   testWidgets('every key has glass of its own, or a share of one blur', (
     tester,
   ) async {

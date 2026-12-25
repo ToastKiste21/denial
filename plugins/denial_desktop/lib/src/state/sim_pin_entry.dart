@@ -4,7 +4,8 @@ import 'package:denial_flutter_sdk/environment.dart';
 import 'package:denial_flutter_sdk/state.dart'
     show authenticationProvider, shellControllerProvider;
 import 'package:denial_flutter_sdk/system_services.dart';
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show FlutterError, immutable;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'reference_shell_profile.dart';
@@ -190,7 +191,8 @@ class SimPinController extends Notifier<SimPinState> {
   /// How long an early PIN waits for the modem at most.
   static const Duration holdLimit = Duration(minutes: 5);
 
-  /// Digits nobody confirmed go away after this long without a key.
+  /// Digits nobody confirmed go away after this long without a key, and as
+  /// soon as the screen goes dark.
   static const Duration idleLimit = Duration(seconds: 30);
 
   /// How long a page that leaves by itself says why.
@@ -258,6 +260,7 @@ class SimPinController extends Notifier<SimPinState> {
         shellControllerProvider.select((shell) => shell.locked),
         (_, locked) => _lockChanged(locked),
       );
+    _watchScreen();
     // After the first unlock of an encrypted home the shell starts in a
     // session that is open already, and learns so a moment later.
     final authentication = ref.read(authenticationProvider);
@@ -589,14 +592,27 @@ class SimPinController extends Notifier<SimPinState> {
 
   void _keyed() {
     _idle?.cancel();
-    _idle = _digits.isEmpty
-        ? null
-        : Timer(idleLimit, () {
-            if (_held || _checking) return;
-            _digits.clear();
-            _publish();
-          });
+    _idle = _digits.isEmpty ? null : Timer(idleLimit, _forget);
     _publish();
+  }
+
+  /// Drops the digits nobody confirmed.
+  void _forget() {
+    if (_held || _checking) return;
+    _idle?.cancel();
+    _digits.clear();
+    _publish();
+  }
+
+  /// deniald hides Flutter while every output is off.
+  void _watchScreen() {
+    try {
+      WidgetsBinding.instance;
+    } on FlutterError {
+      return;
+    }
+    final screen = AppLifecycleListener(onHide: _forget);
+    ref.onDispose(screen.dispose);
   }
 
   /// The user confirmed the typed PIN: one attempt, now or when the modem is
