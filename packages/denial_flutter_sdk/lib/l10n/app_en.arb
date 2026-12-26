@@ -962,6 +962,62 @@
   "@desktopNoApplicationsFound": {
     "description": "English UI text for desktopNoApplicationsFound."
   },
+  "homeSearchNothingFound": "Nothing found",
+  "@homeSearchNothingFound": {
+    "description": "Shown in the app drawer when a search finds no app, setting, contact or file."
+  },
+  "settingsPageMobile": "Mobile network",
+  "@settingsPageMobile": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageSound": "Sound and vibration",
+  "@settingsPageSound": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageStorage": "Storage",
+  "@settingsPageStorage": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageStyle": "Wallpaper and style",
+  "@settingsPageStyle": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageSecurity": "Lock screen and security",
+  "@settingsPageSecurity": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPagePrivacy": "Privacy",
+  "@settingsPagePrivacy": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageLocation": "Location",
+  "@settingsPageLocation": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageApps": "Apps",
+  "@settingsPageApps": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageLanguage": "Language and keyboard",
+  "@settingsPageLanguage": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageTime": "Date and time",
+  "@settingsPageTime": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageAccessibility": "Accessibility",
+  "@settingsPageAccessibility": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageUpdates": "Updates",
+  "@settingsPageUpdates": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
+  "settingsPageAbout": "About phone",
+  "@settingsPageAbout": {
+    "description": "Name of a page of Settings, as Settings itself lists it."
+  },
   "desktopOpenApplicationAudio": "Open application volume",
   "@desktopOpenApplicationAudio": {
     "description": "English UI text for desktopOpenApplicationAudio."

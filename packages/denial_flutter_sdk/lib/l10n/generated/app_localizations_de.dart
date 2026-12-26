@@ -706,6 +706,48 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopNoApplicationsFound => 'Keine Apps gefunden';
 
   @override
+  String get homeSearchNothingFound => 'Nichts gefunden';
+
+  @override
+  String get settingsPageMobile => 'Mobilfunk';
+
+  @override
+  String get settingsPageSound => 'Ton und Vibration';
+
+  @override
+  String get settingsPageStorage => 'Speicher';
+
+  @override
+  String get settingsPageStyle => 'Hintergrundbild und Stil';
+
+  @override
+  String get settingsPageSecurity => 'Sperrbildschirm und Sicherheit';
+
+  @override
+  String get settingsPagePrivacy => 'Datenschutz';
+
+  @override
+  String get settingsPageLocation => 'Standort';
+
+  @override
+  String get settingsPageApps => 'Apps';
+
+  @override
+  String get settingsPageLanguage => 'Sprache und Tastatur';
+
+  @override
+  String get settingsPageTime => 'Datum und Uhrzeit';
+
+  @override
+  String get settingsPageAccessibility => 'Bedienungshilfen';
+
+  @override
+  String get settingsPageUpdates => 'Updates';
+
+  @override
+  String get settingsPageAbout => 'Über dieses Handy';
+
+  @override
   String get desktopOpenApplicationAudio => 'App-Lautstärke öffnen';
 
   @override

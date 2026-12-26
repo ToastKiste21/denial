@@ -13,6 +13,7 @@ import 'package:denial_flutter_sdk/input.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/models.dart';
 import 'package:denial_flutter_sdk/rendering.dart';
+import 'package:denial_flutter_sdk/state.dart' show denialBridgeProvider;
 import 'package:denial_flutter_sdk/system_services.dart'
     show hapticsServiceProvider;
 
@@ -21,6 +22,7 @@ import '../state/phone_desk.dart';
 import '../state/reference_shell_controller.dart';
 import '../state/reference_shell_metrics.dart';
 import 'home_drag_controller.dart';
+import 'home_drawer_places.dart';
 import 'home_grid_geometry.dart';
 import 'home_icon_locator.dart';
 import 'home_interactions.dart';
@@ -559,6 +561,23 @@ class _HomeSurfaceState extends ConsumerState<HomeSurface>
 
   void _launchFromDrawer(HomeGridItem app, Rect iconRect) {
     launch(app, iconRect);
+    _drawer.value = 0;
+  }
+
+  void _openPlace(DrawerPlace place, Rect? iconRect) {
+    if (_swallowTap ||
+        drag.active ||
+        ref.read(referenceShellProvider).lockLayerVisible) {
+      return;
+    }
+    switch (place) {
+      case SettingsPlace(:final page) when iconRect != null:
+        unawaited(launchDenialSettingsFrom(ref, page: page, from: iconRect));
+      case SettingsPlace(:final page):
+        launchDenialSettings(ref, page: page);
+      case ContactPlace(:final command) || FilePlace(:final command):
+        ref.read(denialBridgeProvider).launchApplication(command);
+    }
     _drawer.value = 0;
   }
 
@@ -1358,6 +1377,7 @@ class _HomeSurfaceState extends ConsumerState<HomeSurface>
                     offHome: contents.offHome,
                     columns: _geometry!.columns,
                     onLaunch: _launchFromDrawer,
+                    onOpenPlace: _openPlace,
                     onHold: _holdFromDrawer,
                     onDrag: _moveDrawer,
                     onDragEnd: _settleDrawer,

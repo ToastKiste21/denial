@@ -25,9 +25,11 @@ import '../../state/reference_shell_controller.dart';
 import '../../state/reference_shell_metrics.dart';
 import '../../widgets/edge_panel_layer.dart' show KeyboardRide;
 import '../../widgets/mobile_ui_metrics.dart';
+import '../home_drawer_places.dart';
 import '../home_drawer_reflow.dart';
 import '../home_drawer_search.dart';
 import '../home_grid_geometry.dart';
+import 'home_drawer_places_list.dart';
 import 'home_drawer_search_bar.dart';
 import 'home_grid_page.dart' show HomeSlidingTile;
 import 'home_tiles.dart';
@@ -38,7 +40,8 @@ import 'home_tiles.dart';
 /// follows the finger up and down until the finger lifts, and [onDrag] and
 /// [onDragEnd] report it. A hold on an app hands it to [onHold].
 ///
-/// A search field at the bottom narrows the apps, and rides on the keyboard
+/// A search field at the bottom narrows the apps, and finds pages of
+/// Settings, contacts and files, which stand under them. It rides on the keyboard
 /// it opens. The keyboard then belongs to the sheet: pulled down, the sheet
 /// takes the field and the keyboard with it as one piece, and pushed back up
 /// it brings them back.
@@ -50,6 +53,7 @@ class HomeAppDrawer extends ConsumerStatefulWidget {
     required this.offHome,
     required this.columns,
     required this.onLaunch,
+    required this.onOpenPlace,
     required this.onHold,
     required this.onDrag,
     required this.onDragEnd,
@@ -64,6 +68,10 @@ class HomeAppDrawer extends ConsumerStatefulWidget {
 
   /// Opens an app from its icon, in global coordinates.
   final void Function(HomeGridItem app, Rect iconRect) onLaunch;
+
+  /// Opens what the search found beside the apps, from its icon in global
+  /// coordinates, or from none when the search key opens it.
+  final void Function(DrawerPlace place, Rect? iconRect) onOpenPlace;
 
   /// The finger held [app], whose tile is at [tileRect], at [global]; from
   /// now on it carries the app, and the drawer no longer follows it.
@@ -125,6 +133,8 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
   List<HomeGridItem>? _found;
   List<DrawerApp>? _foundIn;
 
+  late final DrawerPlaceIndex _places;
+
   late final MotionController _reflowProgress;
   late final DrawerReflow<HomeGridItem> _reflow;
   DrawerGridMetrics? _metrics;
@@ -144,6 +154,11 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
       duration: Motion.scaled(const Duration(milliseconds: 300)),
     )..addStatusListener(_reflowStatusChanged);
     _reflow = DrawerReflow(progress: _reflowProgress, idOf: (app) => app.id);
+    final paths = ref.read(runtimePathsProvider);
+    _places = DrawerPlaceIndex(
+      home: paths.homeDir,
+      contactsFolder: '${paths.dataHome}/contacts',
+    )..addListener(_placesChanged);
     _search.addListener(_searchChanged);
     _searchFocus.addListener(_searchFocusChanged);
     _offstage = widget.openness.value == 0;
@@ -205,6 +220,10 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
       _query = query;
       _found = null;
     });
+    if (query.length >= DrawerPlaceIndex.minimumQuery &&
+        !ref.read(referenceShellProvider).lockLayerVisible) {
+      _places.open();
+    }
     if (from == null || metrics == null || _offstage) return;
     final to = _foundFor(_sortedApps);
     _reflow.start(from: from, to: to, metrics: metrics, scroll: scroll);
@@ -221,11 +240,37 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
     if (status.isCompleted) setState(_reflow.settle);
   }
 
-  /// The search key opens the first app found.
+  void _placesChanged() {
+    if (_query.isNotEmpty) setState(() {});
+  }
+
+  /// What [_query] finds beside the apps: nothing while the phone is locked.
+  List<DrawerPlace> _placesFor(BuildContext context, {required bool locked}) =>
+      locked || _query.length < DrawerPlaceIndex.minimumQuery
+      ? const []
+      : [
+          ...searchSettingsPages(context.l10n, _query),
+          ..._places.search(_query),
+        ];
+
+  void _openPlace(DrawerPlace place, Rect? from) {
+    _endSearch(slides: true);
+    widget.onOpenPlace(place, from);
+  }
+
+  /// The search key opens the first app found, else the first place.
   void _openFirst() {
     final first = _found?.firstOrNull;
     final metrics = _metrics;
     final box = context.findRenderObject();
+    if (_query.isNotEmpty && first == null) {
+      final place = _placesFor(
+        context,
+        locked: ref.read(referenceShellProvider).lockLayerVisible,
+      ).firstOrNull;
+      if (place != null) _openPlace(place, null);
+      return;
+    }
     if (_query.isEmpty || first == null || metrics == null) return;
     if (box is! RenderBox || !box.hasSize) return;
     final scroll = _scroll.hasClients ? _scroll.offset : 0.0;
@@ -240,6 +285,7 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
   /// shows every app. The keyboard has left with the sheet that took it down;
   /// one still up where the sheet vanishes at once [slides] away by itself.
   void _endSearch({bool slides = false}) {
+    _places.clear();
     _holdsKeyboard = false;
     final focused = _searchFocus.hasFocus;
     // The sheet may have been put away while the tree is being built, when
@@ -308,6 +354,7 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
       });
     }
     _searchFocus.removeListener(_searchFocusChanged);
+    _places.dispose();
     _reflowProgress.dispose();
     _search.dispose();
     _searchFocus.dispose();
@@ -364,6 +411,18 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
     final padding = MediaQuery.viewPaddingOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final apps = _foundFor(_appsFor(context));
+    ref.listen(
+      referenceShellProvider.select((state) => state.lockLayerVisible),
+      (_, locked) {
+        if (locked) _places.clear();
+      },
+    );
+    final locked = ref.watch(
+      referenceShellProvider.select((state) => state.lockLayerVisible),
+    );
+    final places = _offstage
+        ? const <DrawerPlace>[]
+        : _placesFor(context, locked: locked);
     final keyboardUp =
         ref.watch(
           referenceShellProvider.select(
@@ -444,11 +503,16 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
                           behavior: HitTestBehavior.translucent,
                           excludeFromSemantics: true,
                           onTap: _blankTapped,
-                          child: _list(apps, gridPadding),
+                          child: _list(apps, places, gridPadding),
                         ),
                         if (_reflow.leaving.isNotEmpty) _leavingTiles(),
                         _NothingFound(
-                          visible: apps.isEmpty && _query.isNotEmpty,
+                          visible:
+                              apps.isEmpty &&
+                              places.isEmpty &&
+                              _query.isNotEmpty &&
+                              (_query.length < DrawerPlaceIndex.minimumQuery ||
+                                  _places.complete),
                           top: gridPadding.top,
                         ),
                         _searchBar(barClearance),
@@ -464,7 +528,11 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
     );
   }
 
-  Widget _list(List<HomeGridItem> apps, EdgeInsets padding) => CustomScrollView(
+  Widget _list(
+    List<HomeGridItem> apps,
+    List<DrawerPlace> places,
+    EdgeInsets padding,
+  ) => CustomScrollView(
     controller: _scroll,
     physics: _physics,
     slivers: [
@@ -478,7 +546,9 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverPadding(
-              padding: padding,
+              padding: places.isEmpty
+                  ? padding
+                  : padding.copyWith(bottom: apps.isEmpty ? 0 : _rowGap),
               sliver: SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: widget.columns,
@@ -512,6 +582,18 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
                 ),
               ),
             ),
+            if (places.isNotEmpty)
+              SliverPadding(
+                padding: padding.copyWith(top: 0),
+                sliver: SliverList.builder(
+                  itemCount: places.length,
+                  itemBuilder: (context, index) => HomeDrawerPlaceRow(
+                    key: ValueKey(places[index].id),
+                    place: places[index],
+                    onOpen: _openPlace,
+                  ),
+                ),
+              ),
             const SliverFillRemaining(
               hasScrollBody: false,
               child: SizedBox.shrink(),
@@ -574,7 +656,7 @@ class _HomeAppDrawerState extends ConsumerState<HomeAppDrawer>
   );
 }
 
-/// Said under the status bar, clear of the keyboard, when no app answers.
+/// Said under the status bar, clear of the keyboard, when nothing answers.
 class _NothingFound extends StatelessWidget {
   const _NothingFound({required this.visible, required this.top});
 
@@ -596,7 +678,7 @@ class _NothingFound extends StatelessWidget {
             child: ExcludeSemantics(
               excluding: !visible,
               child: Text(
-                context.l10n.desktopNoApplicationsFound,
+                context.l10n.homeSearchNothingFound,
                 textAlign: TextAlign.center,
                 style: ShellText.base.copyWith(
                   color: ShellMediaColors.lightForegroundSecondary,

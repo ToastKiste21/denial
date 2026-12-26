@@ -1279,6 +1279,90 @@ abstract class AppLocalizations {
   /// **'No applications found'**
   String get desktopNoApplicationsFound;
 
+  /// Shown in the app drawer when a search finds no app, setting, contact or file.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get homeSearchNothingFound;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile network'**
+  String get settingsPageMobile;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound and vibration'**
+  String get settingsPageSound;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get settingsPageStorage;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper and style'**
+  String get settingsPageStyle;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock screen and security'**
+  String get settingsPageSecurity;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get settingsPagePrivacy;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get settingsPageLocation;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps'**
+  String get settingsPageApps;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Language and keyboard'**
+  String get settingsPageLanguage;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get settingsPageTime;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility'**
+  String get settingsPageAccessibility;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get settingsPageUpdates;
+
+  /// Name of a page of Settings, as Settings itself lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'About phone'**
+  String get settingsPageAbout;
+
   /// English UI text for desktopOpenApplicationAudio.
   ///
   /// In en, this message translates to:

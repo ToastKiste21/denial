@@ -672,6 +672,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopNoApplicationsFound => '未找到应用';
 
   @override
+  String get homeSearchNothingFound => '未找到任何内容';
+
+  @override
+  String get settingsPageMobile => '移动网络';
+
+  @override
+  String get settingsPageSound => '声音和振动';
+
+  @override
+  String get settingsPageStorage => '存储';
+
+  @override
+  String get settingsPageStyle => '壁纸和风格';
+
+  @override
+  String get settingsPageSecurity => '锁屏和安全';
+
+  @override
+  String get settingsPagePrivacy => '隐私';
+
+  @override
+  String get settingsPageLocation => '位置';
+
+  @override
+  String get settingsPageApps => '应用';
+
+  @override
+  String get settingsPageLanguage => '语言和键盘';
+
+  @override
+  String get settingsPageTime => '日期和时间';
+
+  @override
+  String get settingsPageAccessibility => '无障碍';
+
+  @override
+  String get settingsPageUpdates => '更新';
+
+  @override
+  String get settingsPageAbout => '关于手机';
+
+  @override
   String get desktopOpenApplicationAudio => '打开应用音量';
 
   @override

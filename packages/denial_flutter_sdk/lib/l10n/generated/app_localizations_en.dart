@@ -706,6 +706,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopNoApplicationsFound => 'No applications found';
 
   @override
+  String get homeSearchNothingFound => 'Nothing found';
+
+  @override
+  String get settingsPageMobile => 'Mobile network';
+
+  @override
+  String get settingsPageSound => 'Sound and vibration';
+
+  @override
+  String get settingsPageStorage => 'Storage';
+
+  @override
+  String get settingsPageStyle => 'Wallpaper and style';
+
+  @override
+  String get settingsPageSecurity => 'Lock screen and security';
+
+  @override
+  String get settingsPagePrivacy => 'Privacy';
+
+  @override
+  String get settingsPageLocation => 'Location';
+
+  @override
+  String get settingsPageApps => 'Apps';
+
+  @override
+  String get settingsPageLanguage => 'Language and keyboard';
+
+  @override
+  String get settingsPageTime => 'Date and time';
+
+  @override
+  String get settingsPageAccessibility => 'Accessibility';
+
+  @override
+  String get settingsPageUpdates => 'Updates';
+
+  @override
+  String get settingsPageAbout => 'About phone';
+
+  @override
   String get desktopOpenApplicationAudio => 'Open application volume';
 
   @override
