@@ -10,6 +10,7 @@ import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/state.dart';
 
 import '../state/over_lock_window.dart';
+import '../state/phone_page.dart';
 import '../state/sim_pin_entry.dart';
 
 import 'package:denial_flutter_sdk/motion.dart';
@@ -99,6 +100,11 @@ class _SimPinKeeperState extends ConsumerState<_SimPinKeeper> {
   void initState() {
     super.initState();
     ref.listenManual<SimPinState>(simPinProvider, (_, _) {});
+    final bridge = ref.read(denialBridgeProvider);
+    ref.listenManual<bool>(phonePageProvider, (was, open) {
+      // deniald starts with none.
+      if (was != null || open) bridge.setPhonePageOpen(open);
+    }, fireImmediately: true);
   }
 
   @override

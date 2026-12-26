@@ -258,6 +258,11 @@ impl FlutterRuntime {
         self.pending_idle_policy.take()
     }
 
+    /// Whether the shell shows a page that must stay readable.
+    pub fn phone_page_open(&self) -> bool {
+        self.phone_page_open
+    }
+
     pub fn take_display_power_request(&mut self) -> Option<idle_policy::DisplayPowerRequest> {
         self.pending_display_power.take()
     }

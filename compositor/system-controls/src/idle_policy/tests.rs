@@ -204,6 +204,14 @@ fn held_power_button_is_a_long_press_only_while_its_toggle_waits() {
 fn display_power_packet_is_one_known_byte() {
     assert_eq!(decode_display_power(&[1]), Ok(DisplayPowerRequest::Off));
     assert_eq!(decode_display_power(&[2]), Ok(DisplayPowerRequest::On));
+    assert_eq!(
+        decode_display_power(&[5]),
+        Ok(DisplayPowerRequest::Page(true))
+    );
+    assert_eq!(
+        decode_display_power(&[6]),
+        Ok(DisplayPowerRequest::Page(false))
+    );
     for packet in [&[][..], &[0], &[3], &[1, 0]] {
         assert_eq!(
             decode_display_power(packet),
@@ -1371,4 +1379,58 @@ fn suspend_without_dpms_beside_a_desk_waits_for_phone_panel_then_blanks_desk() {
     );
     assert!(suspend.suspend);
     assert!(suspend.power_requests.is_empty());
+}
+
+#[test]
+fn the_lock_screen_goes_dark_sooner_than_an_open_session() {
+    const SECOND: Duration = Duration::from_secs(1);
+    let start = Instant::now();
+    let mut policy = IdlePolicy::default();
+    let lit = [(output(1), true)];
+    policy.configure(configuration(None, Some(180 * SECOND), None), start);
+    assert_eq!(policy.next_deadline(), Some(start + 180 * SECOND));
+
+    policy.set_lock_screen(true, start);
+    assert_eq!(policy.next_deadline(), Some(start + LOCK_SCREEN_TIMEOUT));
+    // A touch, such as a digit of the PIN, starts the time again.
+    let touch = start + 10 * SECOND;
+    policy.note_activity(touch);
+    let due = touch + LOCK_SCREEN_TIMEOUT;
+    assert!(
+        policy
+            .evaluate(due - SECOND, false, lit)
+            .power_requests
+            .is_empty()
+    );
+    assert_eq!(policy.evaluate(due, false, lit).power_requests.len(), 1);
+    assert_eq!(policy.next_deadline(), None);
+}
+
+#[test]
+fn a_call_over_the_lock_screen_keeps_the_display_timeout() {
+    const SECOND: Duration = Duration::from_secs(1);
+    let start = Instant::now();
+    let mut policy = IdlePolicy::default();
+    policy.configure(configuration(None, Some(180 * SECOND), None), start);
+    policy.set_lock_screen(true, start);
+    policy.set_lock_screen(false, start + SECOND);
+    assert_eq!(policy.next_deadline(), Some(start + 180 * SECOND));
+    // The call is over: the lock screen is there for its full time.
+    let over = start + 60 * SECOND;
+    policy.set_lock_screen(true, over);
+    policy.set_lock_screen(true, over + SECOND);
+    assert_eq!(policy.next_deadline(), Some(over + LOCK_SCREEN_TIMEOUT));
+}
+
+#[test]
+fn the_lock_screen_never_outstays_the_display_timeout() {
+    const SECOND: Duration = Duration::from_secs(1);
+    let start = Instant::now();
+    let mut policy = IdlePolicy::default();
+    policy.set_lock_screen(true, start);
+    policy.configure(configuration(None, Some(10 * SECOND), None), start);
+    assert_eq!(policy.next_deadline(), Some(start + 10 * SECOND));
+    // Told never to go dark, it does not on the lock screen either.
+    policy.configure(configuration(None, None, None), start);
+    assert_eq!(policy.next_deadline(), None);
 }

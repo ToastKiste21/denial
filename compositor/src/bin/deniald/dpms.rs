@@ -313,6 +313,27 @@ fn toggle_screen(scanouts: &[Scanout], events: &mut RuntimeState) {
     events.queue_idle_power_requests(actions.power_requests);
 }
 
+/// Tells the idle policy whether the phone shows nothing but its lock screen.
+/// A call, a ringing alarm, the camera over it, the SIM's PIN and the
+/// emergency page keep the ordinary display timeout, and so does a phone
+/// beside a desk.
+pub(super) fn synchronize_lock_screen_timeout(
+    runtime: &flutter_runtime::FlutterRuntime,
+    events: &mut RuntimeState,
+    now: Instant,
+) {
+    let shown = events.secure_session_locked()
+        && !runtime.phone_page_open()
+        && events.call_notifications.is_empty()
+        && events.alarm_notifications.is_empty()
+        && events.wayland.as_ref().is_some_and(|frontend| {
+            frontend.mobile_shell()
+                && !frontend.phone_with_desk()
+                && !frontend.shows_over_lock_window()
+        });
+    events.idle_policy.set_lock_screen(shown, now);
+}
+
 pub(super) fn synchronize_idle_dpms(scanouts: &[Scanout], events: &mut RuntimeState, now: Instant) {
     // Presentation and the always-on clock own bounded wakes and restore
     // the prior power state.
@@ -424,7 +445,8 @@ pub(super) fn synchronize_requested_display_power(
     events: &mut RuntimeState,
 ) -> bool {
     match runtime.take_display_power_request() {
-        None => false,
+        // The runtime keeps the page itself.
+        None | Some(idle_policy::DisplayPowerRequest::Page(_)) => false,
         Some(idle_policy::DisplayPowerRequest::Off) => {
             // A double tap to sleep is the power button pressed on a lit
             // screen: beside a desk it turns off the phone's panel alone.

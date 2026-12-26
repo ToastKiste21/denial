@@ -335,6 +335,7 @@ impl FlutterRuntime {
             input_deck_snapshot: None,
             pending_idle_policy: None,
             pending_display_power: None,
+            phone_page_open: false,
             pending_ambient_display_ready: false,
             pending_ambient_display_redraw: false,
             backdrop_sampling: false,

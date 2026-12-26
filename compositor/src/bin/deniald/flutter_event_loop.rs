@@ -610,6 +610,7 @@ impl Session<'_, '_> {
                     || interactive_service_work_pending(&self.events, iteration_now),
             );
             self.events.update_sleep_hold();
+            dpms::synchronize_lock_screen_timeout(self.flutter, &mut self.events, iteration_now);
             let background_maintenance_due = self.background.maintenance.turn(
                 iteration_now,
                 self.events

@@ -55,6 +55,27 @@ void main() {
     },
   );
 
+  test('a page that must stay readable is told to the compositor', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final sent = <int>[];
+    messenger.setMockMessageHandler('denial/display_power', (data) async {
+      sent.addAll(data!.buffer.asUint8List(0, data.lengthInBytes));
+      return null;
+    });
+    final bridge = DenialBridge();
+    try {
+      bridge
+        ..setPhonePageOpen(true)
+        ..setPhonePageOpen(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(sent, [5, 6]);
+    } finally {
+      bridge.dispose();
+      messenger.setMockMessageHandler('denial/display_power', null);
+    }
+  });
+
   for (final hasPendingRead in [false, true]) {
     test(
       'audio listener reads wait for a new response ($hasPendingRead)',

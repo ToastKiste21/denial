@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:denial_desktop/src/state/emergency_call.dart';
+import 'package:denial_desktop/src/state/phone_page.dart';
 import 'package:denial_flutter_sdk/system_services.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,6 +65,28 @@ class _Phone {
 void main() {
   void onPhone(_Phone Function() make, void Function(FakeAsync, _Phone) body) =>
       fakeAsync((time) => body(time, make()));
+
+  test('the lock screen stays lit for as long as the page is open', () {
+    fakeAsync((time) {
+      final container = ProviderContainer(
+        overrides: [
+          ...SimPinPhone(asks: false).overrides,
+          emergencyCallServiceProvider.overrideWithValue(FakeEmergency()),
+          emergencyQuietProvider.overrideWithValue(FakeQuiet()),
+        ],
+      );
+      final open = <bool>[];
+      container.listen(phonePageProvider, (_, next) => open.add(next));
+      expect(container.read(phonePageProvider), isFalse);
+      final page = container.read(emergencyPageProvider.notifier)..open();
+      time.elapse(Duration.zero);
+      expect(open, [true]);
+      page.close();
+      time.elapse(Duration.zero);
+      expect(open, [true, false]);
+      container.dispose();
+    });
+  });
 
   test('dials only with the call button, and only emergency numbers', () {
     onPhone(_Phone.new, (time, phone) {

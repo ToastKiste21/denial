@@ -287,6 +287,7 @@ impl FlutterRuntime {
             }
         } else if message.channel.as_bytes() == idle_policy::DISPLAY_POWER_CHANNEL.to_bytes() {
             match idle_policy::decode_display_power(&message.data) {
+                Ok(idle_policy::DisplayPowerRequest::Page(open)) => self.phone_page_open = open,
                 Ok(request) => self.pending_display_power = Some(request),
                 Err(error) => warn!(%error, "rejected Denial display-power request from Flutter"),
             }

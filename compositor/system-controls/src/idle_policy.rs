@@ -39,6 +39,13 @@ pub const DISPLAY_POWER_MENU: u8 = 3;
 /// From deniald to the shell on the display power channel: the session is
 /// ending, so the shell covers every output while the apps quit.
 pub const DISPLAY_POWER_SESSION_ENDING: u8 = 4;
+/// From the shell on the display power channel: a page covers the phone that
+/// must stay readable, the SIM PIN's or the emergency page, and it is gone.
+const DISPLAY_POWER_PAGE_OPEN: u8 = 5;
+const DISPLAY_POWER_PAGE_GONE: u8 = 6;
+/// How long the lock screen stays lit untouched, unless the display timeout
+/// is shorter.
+const LOCK_SCREEN_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long the power button is held before it counts as a long press.
 const LONG_PRESS: Duration = Duration::from_millis(500);
 const MAX_TIMEOUT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -310,12 +317,16 @@ pub enum DisplayPowerRequest {
     /// The dark displays light up, as an input would light them: a
     /// notification arrived.
     On,
+    /// Whether a page covers the phone that must stay readable.
+    Page(bool),
 }
 
 pub fn decode_display_power(packet: &[u8]) -> Result<DisplayPowerRequest, DisplayPowerPacketError> {
     match packet {
         [DISPLAY_POWER_OFF] => Ok(DisplayPowerRequest::Off),
         [DISPLAY_POWER_ON] => Ok(DisplayPowerRequest::On),
+        [DISPLAY_POWER_PAGE_OPEN] => Ok(DisplayPowerRequest::Page(true)),
+        [DISPLAY_POWER_PAGE_GONE] => Ok(DisplayPowerRequest::Page(false)),
         _ => Err(DisplayPowerPacketError::InvalidPacket),
     }
 }
@@ -628,6 +639,9 @@ pub struct IdlePolicy {
     /// ends unless it happens again: idling is looked at again then.
     inhibition_lapses_at: Option<Instant>,
     phone: Option<PhoneScreen>,
+    /// Since when nothing but the lock screen shows, where it goes dark after
+    /// `LOCK_SCREEN_TIMEOUT`.
+    lock_screen_since: Option<Instant>,
 }
 
 impl Default for IdlePolicy {
@@ -648,6 +662,7 @@ impl Default for IdlePolicy {
             screen_off_lock_at: None,
             inhibition_lapses_at: None,
             phone: None,
+            lock_screen_since: None,
         }
     }
 }
@@ -664,6 +679,14 @@ impl IdlePolicy {
 
     pub fn power_button_long_press(&self) -> PowerButtonLongPress {
         self.configuration.power_button_long_press
+    }
+
+    /// Whether nothing but the lock screen shows. What covered it, such as a
+    /// call, leaves it lit for its full time.
+    pub fn set_lock_screen(&mut self, shown: bool, now: Instant) {
+        if shown != self.lock_screen_since.is_some() {
+            self.lock_screen_since = shown.then_some(now);
+        }
     }
 
     /// Follows a desk joining the phone (`phone` names the phone's panel) or
@@ -926,10 +949,7 @@ impl IdlePolicy {
         }
 
         let phone = self.phone_output();
-        let dpms_due = self
-            .configuration
-            .dpms_timeout
-            .is_some_and(|timeout| elapsed >= timeout);
+        let dpms_due = self.dpms_deadline().is_some_and(|at| now >= at);
         let suspend_due = !self.suspend_inhibited
             && !self.suspend_triggered
             && self
@@ -999,13 +1019,21 @@ impl IdlePolicy {
         if !self.lock_triggered {
             deadline = earlier(deadline, self.effective_lock_timeout());
         }
-        if !self.dpms_triggered {
-            deadline = earlier(deadline, self.configuration.dpms_timeout);
-        }
         if !self.suspend_triggered && !self.suspend_inhibited {
             deadline = earlier(deadline, self.effective_suspend_timeout());
         }
-        deadline.map(|timeout| self.last_activity + timeout)
+        let deadline = deadline.map(|timeout| self.last_activity + timeout);
+        let dpms = self.dpms_deadline().filter(|_| !self.dpms_triggered);
+        [deadline, dpms].into_iter().flatten().min()
+    }
+
+    /// When the screen goes dark: after the display timeout, on the lock
+    /// screen sooner. Without a display timeout it never does.
+    fn dpms_deadline(&self) -> Option<Instant> {
+        let idle = self.last_activity + self.configuration.dpms_timeout?;
+        Some(self.lock_screen_since.map_or(idle, |since| {
+            idle.min(self.last_activity.max(since) + LOCK_SCREEN_TIMEOUT)
+        }))
     }
 
     pub fn limit_dispatch_timeout(&self, now: Instant, timeout: Duration) -> Duration {

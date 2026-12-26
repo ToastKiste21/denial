@@ -360,6 +360,10 @@ impl WaylandFrontend {
         self.minimized_windows.covered && !self.window_over_lock(window)
     }
 
+    pub(crate) fn shows_over_lock_window(&self) -> bool {
+        self.minimized_windows.over_lock.is_some()
+    }
+
     pub(super) fn window_over_lock(&self, window: &Window) -> bool {
         self.minimized_windows
             .over_lock

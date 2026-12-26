@@ -587,6 +587,9 @@ pub struct FlutterRuntime {
     pub(super) shell_drop_reply: Option<crate::wayland_frontend::ShellDropReply>,
     pending_idle_policy: Option<idle_policy::IdlePolicyConfiguration>,
     pending_display_power: Option<idle_policy::DisplayPowerRequest>,
+    /// A page covers the phone that must stay readable: the SIM PIN's or
+    /// the emergency page.
+    phone_page_open: bool,
     pending_ambient_display_ready: bool,
     pending_ambient_display_redraw: bool,
     /// The shell asks for backdrop samples (`backdrop_sample.rs`).

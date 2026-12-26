@@ -122,6 +122,11 @@ final class BridgeSessionClient {
   /// again.
   void requestDisplayOn() => _sendDisplayPower(2);
 
+  /// Tells whether a page covers the phone that must stay readable, such as
+  /// the emergency page: the lock screen then stays lit as long as an open
+  /// session does.
+  void setPhonePageOpen(bool open) => _sendDisplayPower(open ? 5 : 6);
+
   void _sendDisplayPower(int command) {
     final data = ByteData(1)..setUint8(0, command);
     _context.platform
