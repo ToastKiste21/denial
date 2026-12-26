@@ -11,7 +11,7 @@
 
 The source is LatinIME's `dictionaries/<locale>_wordlist.combined.gz`
 (Apache-2.0). The output keeps the words the predictor can key (letters,
-accented Latin vowels, ç, ñ and apostrophes) above a frequency floor, and
+accented Latin vowels, ç, ñ, ß and apostrophes) above a frequency floor, and
 the whitelist shortcuts that fix a non-word, a contraction or
 capitalization. Shortcuts from one real word to another (LatinIME's "nave"
 -> "have") are left out: the keyboard never corrects a valid word into a
@@ -31,7 +31,9 @@ marked offensive too.
 
 An unaccented spelling is dropped when an accented one is far more frequent
 ("perche" against "perché"): the list carries such misspellings as words,
-which would stop the keyboard from adding the accent.
+which would stop the keyboard from adding the accent. The same goes for the
+Swiss spelling of a word with ß ("Strasse" against "Straße"). Where both are
+words ("Masse" and "Maße", "Busse" and "Buße"), both stay.
 
 Output lines, most frequent first:
 
@@ -48,12 +50,15 @@ import unicodedata
 
 FREQUENCY_FLOOR = 1
 ACCENTED = "àáâäãåèéêëìíîïòóôöõùúûüçñ"
-LETTERS = "A-Za-z'" + ACCENTED + ACCENTED.upper()
+LETTERS = "A-Za-z'ß" + ACCENTED + ACCENTED.upper()
 TYPEABLE = re.compile(f"^[{LETTERS}]+$")
 TYPEABLE_TEXT = re.compile(f"^[{LETTERS} ]+$")
 # How much more frequent (on LatinIME's 0-255 scale) an accented spelling
 # must be for its unaccented twin to go.
 ACCENT_MARGIN = 40
+# The same for a spelling with ß and its twin with ss. Below it lie names and
+# words of their own ("Füssen", "Masse", "schoss").
+ESZETT_MARGIN = 30
 # How far below its fitted frequency a supplementary word lands.
 SUPPLEMENT_PENALTY = 10
 # The fitted frequency a two-letter supplementary word needs.
@@ -182,7 +187,14 @@ def main(
         for frequency, word, _ in words
         if fold(word) == word.lower() and accented.get(fold(word), 0) >= frequency + ACCENT_MARGIN
     ]
-    words = [entry for entry in words if entry[1] not in set(dropped)]
+    eszett = {word.replace("ß", "ss"): frequency for frequency, word, _ in words if "ß" in word}
+    swiss = [
+        word
+        for frequency, word, _ in words
+        if eszett.get(word, 0) >= frequency + ESZETT_MARGIN
+    ]
+    gone = {*dropped, *swiss}
+    words = [entry for entry in words if entry[1] not in gone]
 
     words.sort(key=lambda entry: (-entry[0], entry[1]))
     lines = [
@@ -205,7 +217,7 @@ def main(
             stream.write(data)
     print(
         f"{len(words)} words ({len(added)} supplementary), {len(set(shortcuts))} shortcuts, "
-        f"{len(dropped)} unaccented twins dropped",
+        f"{len(dropped)} unaccented and {len(swiss)} ss twins dropped",
         file=sys.stderr,
     )
 

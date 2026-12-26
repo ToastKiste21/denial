@@ -202,3 +202,70 @@ fn swipe_message_corpus_accuracy_floor() {
     assert!(report.top1_rate() >= 0.94, "{}", report.summary());
     assert!(report.top3_rate() >= 0.985, "{}", report.summary());
 }
+
+fn german() -> &'static Predictor {
+    static PREDICTOR: OnceLock<Predictor> = OnceLock::new();
+    PREDICTOR.get_or_init(|| {
+        let paths = ["de", "en"].map(denial_text_prediction::bundled_dictionary);
+        Predictor::new(
+            Lexicon::load_all(&paths).expect("word lists"),
+            KeyboardLayout::named("qwertz", 632.0, 70.0).expect("qwertz"),
+            Tuning::default(),
+        )
+    })
+}
+
+#[test]
+fn german_words_get_their_eszett() {
+    for (typed, expected) in [
+        ("heisst", "heißt"),
+        ("weisst", "weißt"),
+        ("gruss", "Gruß"),
+        ("strasse", "Straße"),
+        ("Strasse", "Straße"),
+        ("regelmässig", "regelmäßig"),
+        ("ausserhalb", "außerhalb"),
+        ("außerhlab", "außerhalb"),
+    ] {
+        let prediction = german().predict(Typed::plain(typed));
+        assert_eq!(prediction.committed(), expected, "{typed}");
+    }
+}
+
+#[test]
+fn german_words_stay() {
+    for word in [
+        "außerhalb",
+        "regelmäßig",
+        "Maßnahme",
+        "dreißig",
+        "Masse",
+        "Maße",
+        "Busse",
+        "Buße",
+        "dass",
+        "muss",
+        "Fluss",
+        "STRASSE",
+    ] {
+        let prediction = german().predict(Typed::plain(word));
+        assert_eq!(prediction.committed(), word, "{word}");
+    }
+    let masse = german().predict(Typed::plain("Masse"));
+    assert!(masse.strip(3).any(|word| word == "Maße"), "{masse:?}");
+}
+
+#[test]
+fn swiping_two_s_writes_the_eszett() {
+    let decoder = SwipeDecoder::bundled(&german().layout).expect("bundled swipe model");
+    let mut ws = decoder.workspace();
+    let swiper = Swiper {
+        noise: 0.16,
+        ..Swiper::default()
+    };
+    for (idx, word) in ["Straße", "außerhalb", "Fußball"].into_iter().enumerate() {
+        let path = bench::simulate_swipe(&german().layout, &swiper, word, 42, idx as u64);
+        let result = decoder.predict(&path, &german().lexicon, &mut ws);
+        assert_eq!(result.best.as_deref(), Some(word), "{result:?}");
+    }
+}

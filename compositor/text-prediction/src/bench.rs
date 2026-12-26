@@ -13,7 +13,7 @@
 use std::time::Instant;
 
 use crate::layout::{KeyboardLayout, Point};
-use crate::lexicon::{Lexicon, key_char, key_of};
+use crate::lexicon::{Lexicon, key_char, key_of, typed_letters};
 use crate::predict::{Predictor, Typed};
 use crate::swipe::{SwipeDecoder, SwipeSample};
 
@@ -75,7 +75,9 @@ pub fn corpus_samples(text: &str, lexicon: &Lexicon) -> Vec<Sample> {
         } else {
             character
         };
-        if (character.is_alphabetic() && key_char(character).is_some())
+        if (character.is_alphabetic()
+            && typed_letters(character.encode_utf8(&mut [0; 4]))
+                .all(|letter| key_char(letter).is_some()))
             || (character == '\'' && !token.is_empty())
         {
             token.push(character);
@@ -184,7 +186,9 @@ fn type_word(
     let layout = &predictor.layout;
     let pitch = layout.pitch();
     let space_row = layout.letters_bottom() + 3.5;
-    let mut letters: Vec<char> = sample.target.chars().filter(|&c| c != '\'').collect();
+    let mut letters: Vec<char> = typed_letters(&sample.target)
+        .filter(|&c| c != '\'')
+        .collect();
     for index in 0..letters.len().saturating_sub(1) {
         if rng.unit() < typist.transpose {
             letters.swap(index, index + 1);
@@ -585,8 +589,7 @@ fn simulate_swipe_with_rng(
 ) -> Vec<SwipeSample> {
     let pitch = layout.pitch();
     let row_pitch = layout.row_pitch();
-    let letters: Vec<u8> = word
-        .chars()
+    let letters: Vec<u8> = typed_letters(word)
         .filter(|&c| c != '\'')
         .filter_map(key_char)
         .filter(|&b| layout.center(b).is_some())
@@ -764,8 +767,7 @@ pub fn run_swipe(
         .iter()
         .filter(|s| {
             s.in_lexicon
-                && s.target
-                    .chars()
+                && typed_letters(&s.target)
                     .filter(|&c| c != '\'')
                     .filter_map(key_char)
                     .filter(|&b| layout.center(b).is_some())

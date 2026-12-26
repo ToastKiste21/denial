@@ -15,7 +15,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
-use denial_text_prediction::lexicon::{decode, key_char};
+use denial_text_prediction::lexicon::{decode, key_char, typed_letters};
 use denial_text_prediction::{
     KeyboardLayout, Lexicon, Point, Predictor, SwipeDecoder, SwipeLayout, SwipeSample,
     SwipeWorkspace, Tuning, Typed,
@@ -368,9 +368,12 @@ fn answer(
                 .copied()
                 .chain(std::iter::repeat(None)),
         )
-        .map(|(character, offset)| {
-            let (dx, dy) = offset?;
-            predictor.layout.touch_at(key_char(character)?, dx, dy)
+        .flat_map(|(character, offset)| {
+            let touch =
+                offset.and_then(|(dx, dy)| predictor.layout.touch_at(key_char(character)?, dx, dy));
+            // ß is two keys to the predictor, and was touched on neither.
+            let keys = typed_letters(character.encode_utf8(&mut [0; 4])).count();
+            std::iter::repeat_n(touch, keys)
         })
         .collect();
     let prediction = predictor.predict(Typed {
@@ -574,6 +577,30 @@ mod tests {
         assert_eq!(prediction.serial, 3);
         assert_eq!(prediction.correction.as_deref(), Some("because"));
         assert_eq!(prediction.languages, ["en"]);
+    }
+
+    #[test]
+    fn eszett_keeps_the_touches_after_it_on_their_letters() {
+        let predictor = Predictor::new(
+            Lexicon::parse("heißen\t100\nheißek\t130\n").unwrap(),
+            KeyboardLayout::phone(LAYOUT_WIDTH, LAYOUT_ROW_HEIGHT),
+            Tuning::default(),
+        );
+        let corrected = |last| {
+            let mut touches = vec![Some((0.0, 0.0)); 5];
+            touches.push(last);
+            let request = TextPredictionRequest {
+                serial: 1,
+                word: "heißem".into(),
+                touches,
+                manual_capital: false,
+                swipe: Vec::new(),
+            };
+            answer(&predictor, &[], request).correction
+        };
+        // The last letter was touched where m meets n.
+        assert_eq!(corrected(Some((-0.9, 0.0))).as_deref(), Some("heißen"));
+        assert_eq!(corrected(None).as_deref(), Some("heißek"));
     }
 
     #[test]

@@ -2,9 +2,10 @@
 //!
 //! Keys are the lowercase spelling of a word without accents (ASCII letters
 //! and apostrophes): the letters layer has no accented keys, so "perche"
-//! and "perché" share a key. One key can carry several written forms, such
-//! as "us" and "US" or "e" and "è"; entries sharing a key are adjacent, most
-//! frequent first.
+//! and "perché" share a key. ß counts as two s, the way it is typed without
+//! it: "Maße" and "Masse" share "masse". One key can carry several written
+//! forms, such as "us" and "US" or "e" and "è"; entries sharing a key are
+//! adjacent, most frequent first.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -74,10 +75,18 @@ pub fn key_char(character: char) -> Option<u8> {
     Some(byte)
 }
 
+/// The letters a word is typed or swiped with, one per key: ß is two s.
+pub fn typed_letters(word: &str) -> impl Iterator<Item = char> + '_ {
+    word.chars().flat_map(|character| match character {
+        'ß' | 'ẞ' => [Some('s'), Some('s')].into_iter().flatten(),
+        _ => [Some(character), None].into_iter().flatten(),
+    })
+}
+
 /// The key for a typed or written word, None if it holds anything but
 /// letters and apostrophes.
 pub fn key_of(word: &str) -> Option<Vec<u8>> {
-    word.chars().map(key_char).collect()
+    typed_letters(word).map(key_char).collect()
 }
 
 /// The text of a word list file, gzipped or plain.
@@ -402,7 +411,16 @@ mod tests {
         assert_eq!(forms, ["e", "è"]);
         assert_eq!(key_of("PERCHÉ").as_deref(), Some(&b"perche"[..]));
         assert!(lexicon.contains_key(b"citta"));
-        assert_eq!(key_of("straße"), None);
+        assert_eq!(key_of("smørrebrød"), None);
+    }
+
+    #[test]
+    fn eszett_shares_the_key_of_two_s() {
+        let lexicon = Lexicon::parse("Masse\t114\nMaße\t111\nStraße\t137\n").unwrap();
+        let forms: Vec<_> = lexicon.entries(b"masse").map(|e| lexicon.word(e)).collect();
+        assert_eq!(forms, ["Masse", "Maße"]);
+        assert_eq!(key_of("STRAẞE").as_deref(), Some(&b"strasse"[..]));
+        assert!(lexicon.contains_key(b"strasse"));
     }
 
     #[test]

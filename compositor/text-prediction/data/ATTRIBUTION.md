@@ -2,7 +2,8 @@
 
 `tools/build-dictionary` generates the word lists from the sources below. It
 keeps words and frequencies, drops shortcuts from one real word to another and
-drops unaccented twins of accented words. Build commands are in the README.
+drops unaccented twins of accented words and ss twins of words with ß. Build
+commands are in the README.
 
 ## en.words.gz
 
@@ -22,7 +23,7 @@ drops unaccented twins of accented words. Build commands are in the README.
 - Source SHA-256:
   `07ae553cd55f9901412065bad7617379908ed5f2a701d226ffde85a9b8ffd5c0`
 - Generated SHA-256:
-  `68b23b9cbc373d47334528df43b91d16d01f42ac12d31d60cb3ce56a4da9395c`
+  `70e76afef195fac74d56a340de77db6fcfdb8237e5ee5372020f3b66b7798086`
 - License: Apache License 2.0, Copyright The Android Open Source Project.
 
 ## es.words.gz
