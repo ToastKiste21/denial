@@ -1219,6 +1219,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oskEscapeKey => 'ESC';
 
   @override
+  String get oskForgetAllWords => 'Forget all';
+
+  @override
+  String oskForgetWord(String word) {
+    return 'Forget “$word”';
+  }
+
+  @override
   String get oskHome => 'Home';
 
   @override

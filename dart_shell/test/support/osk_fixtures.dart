@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:denial_desktop/src/widgets/osk/osk_layouts.dart';
+import 'package:denial_desktop/src/widgets/osk/osk_memory.dart';
 import 'package:denial_desktop/src/widgets/osk/shell_osk_panel.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/platform.dart';
@@ -11,12 +12,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// The software keyboard of a German phone over an editor that writes down
 /// what the keys do to it.
 class OskPhone {
-  OskPhone(this.tester, {this.corrections = const {}});
+  OskPhone(this.tester, {this.corrections = const {}, OskMemory? memory})
+    : memory = memory ?? OskMemory();
 
   final WidgetTester tester;
 
   /// What the predictor answers for a mistyped word.
   final Map<String, String> corrections;
+
+  final OskMemory memory;
 
   final intents = <ShellOskKeyIntent>[];
   final asked = <String>[];
@@ -29,6 +33,7 @@ class OskPhone {
   int _serial = 0;
 
   static const _spellcheck = 0x2;
+  static const hidden = 0x40;
   static const sensitive = 0x80;
 
   Future<void> start() async {
@@ -60,6 +65,7 @@ class OskPhone {
                 predictions: _predictions.stream,
                 onPredict: _predict,
                 onKey: _type,
+                memory: memory,
               ),
             ),
           ),

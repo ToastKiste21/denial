@@ -1179,6 +1179,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get oskEscapeKey => 'ESC';
 
   @override
+  String get oskForgetAllWords => '全部忘记';
+
+  @override
+  String oskForgetWord(String word) {
+    return '忘记“$word”';
+  }
+
+  @override
   String get oskHome => 'Home';
 
   @override

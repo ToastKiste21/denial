@@ -17,6 +17,7 @@ import 'package:denial_flutter_sdk/tokens.dart';
 import 'package:denial_desktop/src/state/reference_shell_metrics.dart';
 import 'package:denial_desktop/src/widgets/osk/osk_denial_mark.dart';
 import 'package:denial_desktop/src/widgets/osk/osk_layouts.dart';
+import 'package:denial_desktop/src/widgets/osk/osk_memory.dart';
 
 enum ShellOskKeyAction { text, key, space, backspace, enter, replace }
 
@@ -182,6 +183,7 @@ class ShellOskPanel extends StatefulWidget {
     this.onKeyDown,
     this.onSwipeKey,
     this.autocorrect = true,
+    this.memory,
     this.showKeyPopup = true,
     this.split = true,
     this.height = 1.0,
@@ -233,6 +235,10 @@ class ShellOskPanel extends StatefulWidget {
 
   /// Replaces a mistyped word with its top correction on space or punctuation.
   final bool autocorrect;
+
+  /// The words the keyboard learned; without one the panel remembers them
+  /// while it lives.
+  final OskMemory? memory;
 
   /// Shows a key bubble above the finger while a key is pressed.
   final bool showKeyPopup;
@@ -357,9 +363,17 @@ class _Touch {
 
 /// A correction the next Backspace takes back.
 class _Autocorrection {
-  const _Autocorrection(this.typed, this.correction, this.separator);
+  const _Autocorrection(
+    this.typed,
+    this.correction,
+    this.separator, {
+    required this.spelling,
+  });
 
   final String typed;
+
+  /// [typed] as the user means it, without an automatic capital.
+  final String spelling;
   final String correction;
   final String separator;
 }
@@ -373,14 +387,25 @@ class _SwipedWord {
 }
 
 class _StripSuggestions {
-  const _StripSuggestions({required this.words, this.autoCommit = false});
+  const _StripSuggestions({
+    required this.words,
+    this.autoCommit = false,
+    this.forgetting,
+  });
 
-  const _StripSuggestions.empty() : words = const [], autoCommit = false;
+  const _StripSuggestions.empty()
+    : words = const [],
+      autoCommit = false,
+      forgetting = null;
 
   final List<String> words;
 
   /// True when Space or punctuation automatically commits [words.first].
   final bool autoCommit;
+
+  /// The learned word among [words] the user held: the strip asks whether to
+  /// forget it.
+  final String? forgetting;
 }
 
 /// Every row but the bottom one is this much taller than it.
@@ -463,7 +488,15 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
   final _wordTouches = <Offset>[];
   bool _wordManualCapital = false;
   Set<String> _languages = const {};
+
+  /// Words of this editor whose correction the user took back. The memory
+  /// keeps those that stayed.
   final _rejectedCorrections = <String>{};
+  final _ownMemory = OskMemory();
+
+  /// A correction the user took back, learned once they type on: a Backspace
+  /// more, and the word was mistyped after all.
+  String? _learning;
   _Autocorrection? _undo;
   _SwipedWord? _swiped;
   bool _autoSpace = false;
@@ -629,6 +662,7 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
             (before == _typed && atEmptyStart)) {
           final beforeShift = _shift;
           _typed = before;
+          _learning = null;
           _typedFromStart = input.textBeforeCursorAtStart;
           if (before.isNotEmpty) _typedSinceBegin = true;
           _undo = null;
@@ -691,6 +725,7 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     _swiped = null;
     _autoSpace = false;
     _rejectedCorrections.clear();
+    _learning = null;
     _lastOskEdit
       ..stop()
       ..reset();
@@ -776,6 +811,10 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
 
   void _remember(String text) {
     if (text.isNotEmpty) _typedSinceBegin = true;
+    if (_learning case final word?) {
+      _learning = null;
+      _memory.learn(word);
+    }
     _typed += text;
     if (_typed.length > 64) {
       _typed = _typed.substring(_typed.length - 32);
@@ -785,6 +824,7 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
 
   /// The cursor moved or text changed in a way the panel cannot follow.
   void _forgetTyped() {
+    _learning = null;
     _typed = '';
     _typedFromStart = false;
   }
@@ -833,6 +873,22 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     return input.contentPurpose == _ContentType.purposeNormal ||
         input.contentPurpose == _ContentType.purposeAlpha ||
         input.contentPurpose == _ContentType.purposeName;
+  }
+
+  OskMemory get _memory => widget.memory ?? _ownMemory;
+
+  /// The user wants [word] as it is. A learned word may still get its own
+  /// capitals.
+  bool _keeps(String word, String correction) =>
+      _rejectedCorrections.contains(word.toLowerCase()) ||
+      (_memory.knows(word) && correction.toLowerCase() != word.toLowerCase());
+
+  /// [word] without the capital only the keyboard gave it.
+  static String _spelling(String word, {required bool manualCapital}) {
+    final rest = word.substring(1);
+    return manualCapital || rest != rest.toLowerCase()
+        ? word
+        : word[0].toLowerCase() + rest;
   }
 
   /// A finger may swipe across the letters, with or without an editor:
@@ -968,8 +1024,10 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     }
     _prediction = prediction;
     final correction = prediction.correction;
-    final rejected = _rejectedCorrections.contains(word.toLowerCase());
-    final committed = _autocorrects && !rejected ? correction : null;
+    final committed =
+        _autocorrects && correction != null && !_keeps(word, correction)
+        ? correction
+        : null;
     _strip.value = _StripSuggestions(
       words: [
         committed ?? word,
@@ -992,12 +1050,13 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
         correction == null ||
         word.isEmpty ||
         word != _requestedWord ||
-        _rejectedCorrections.contains(word.toLowerCase())) {
+        _keeps(word, correction)) {
       return null;
     }
+    final spelling = _spelling(word, manualCapital: _wordManualCapital);
     widget.onKey?.call(ShellOskKeyIntent.replace(word, correction + separator));
     _replaceTyped(word, correction + separator);
-    return _Autocorrection(word, correction, separator);
+    return _Autocorrection(word, correction, separator, spelling: spelling);
   }
 
   void _pickSuggestion(String choice) {
@@ -1025,6 +1084,9 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     _update(() {
       if (choice == word) {
         _rejectedCorrections.add(word.toLowerCase());
+        if (_prediction?.correction != null) {
+          _memory.learn(_spelling(word, manualCapital: _wordManualCapital));
+        }
         widget.onKey?.call(const ShellOskKeyIntent.space());
       } else {
         widget.onKey?.call(ShellOskKeyIntent.replace(word, '$choice '));
@@ -1037,6 +1099,35 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
         _shiftAutomatic = false;
       }
     });
+  }
+
+  /// A long press on a learned word asks whether to forget it.
+  void _holdSuggestion(String word) {
+    if (!_memory.knows(word)) return;
+    widget.onKeyDown?.call();
+    _strip.value = _StripSuggestions(
+      words: _strip.value.words,
+      autoCommit: _strip.value.autoCommit,
+      forgetting: word,
+    );
+  }
+
+  /// Answers [_holdSuggestion]: [forget] takes the words out of the memory.
+  void _endForgetting([VoidCallback? forget]) {
+    widget.onKeyDown?.call();
+    final strip = _strip.value;
+    _strip.value = _StripSuggestions(
+      words: strip.words,
+      autoCommit: strip.autoCommit,
+    );
+    if (forget == null) return;
+    forget();
+    _rejectedCorrections.clear();
+    // The current word may be one of them.
+    if (_swiped == null) {
+      _requestedWord = null;
+      _wordChanged();
+    }
   }
 
   /// The layout's own accents first, then those of the languages
@@ -1537,9 +1628,13 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
       _rejectedCorrections.add(undo.typed.toLowerCase());
       _noteOskEdit();
       widget.onKey?.call(ShellOskKeyIntent.replace(corrected, typed));
-      _update(() => _replaceTyped(corrected, typed));
+      _update(() {
+        _replaceTyped(corrected, typed);
+        _learning = undo.spelling;
+      });
       return;
     }
+    _learning = null;
     _noteOskEdit();
     widget.onKey?.call(const ShellOskKeyIntent.backspace());
     _update(() {
@@ -1913,6 +2008,13 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
                 words: stripState.words,
                 autoCommit: stripState.autoCommit,
                 onSelected: _pickSuggestion,
+                onHeld: _holdSuggestion,
+                forgetting: stripState.forgetting,
+                onForget: () => _endForgetting(
+                  () => _memory.forget(stripState.forgetting!),
+                ),
+                onForgetAll: () => _endForgetting(_memory.forgetAllWords),
+                onKeep: _endForgetting,
                 shortcuts: shortcuts,
                 onShortcuts: _toggleShortcuts,
                 narrow: narrow,
@@ -3396,6 +3498,11 @@ class _SuggestionStrip extends StatelessWidget {
     required this.words,
     required this.autoCommit,
     required this.onSelected,
+    required this.onHeld,
+    required this.forgetting,
+    required this.onForget,
+    required this.onForgetAll,
+    required this.onKeep,
     required this.shortcuts,
     required this.onShortcuts,
     this.narrow = false,
@@ -3406,6 +3513,14 @@ class _SuggestionStrip extends StatelessWidget {
   final List<String> words;
   final bool autoCommit;
   final ValueChanged<String>? onSelected;
+  final ValueChanged<String> onHeld;
+
+  /// The learned word the strip asks about in place of the suggestions, and
+  /// the three answers.
+  final String? forgetting;
+  final VoidCallback onForget;
+  final VoidCallback onForgetAll;
+  final VoidCallback onKeep;
   final bool? shortcuts;
   final VoidCallback onShortcuts;
 
@@ -3420,6 +3535,7 @@ class _SuggestionStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shortcuts = this.shortcuts;
+    if (forgetting case final word?) return _question(context, word);
     if (words.isEmpty &&
         clipboardPreview != null &&
         clipboardPreview!.isNotEmpty &&
@@ -3473,6 +3589,9 @@ class _SuggestionStrip extends StatelessWidget {
               onTap: slots[index] == null || onSelected == null
                   ? null
                   : () => onSelected!(slots[index]!),
+              onLongPress: slots[index] == null
+                  ? null
+                  : () => onHeld(slots[index]!),
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -3504,6 +3623,42 @@ class _SuggestionStrip extends StatelessWidget {
             shown: shortcuts,
             onTap: onShortcuts,
           ),
+      ],
+    );
+  }
+
+  Widget _question(BuildContext context, String word) {
+    final l10n = context.l10n;
+    final style = ShellText.cardTitle.copyWith(
+      color: context.shellColors.panelText,
+      fontSize: narrow ? 17 : 19,
+      fontWeight: FontWeight.w500,
+      height: 1,
+    );
+    Widget answer(String label, VoidCallback onTap, {int flex = 1}) => Expanded(
+      flex: flex,
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, softWrap: false, style: style),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        answer(l10n.oskForgetWord(word), onForget, flex: 5),
+        answer(l10n.oskForgetAllWords, onForgetAll, flex: 4),
+        answer(l10n.commonCancel, onKeep, flex: 3),
       ],
     );
   }

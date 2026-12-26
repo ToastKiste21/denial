@@ -2183,6 +2183,18 @@ abstract class AppLocalizations {
   /// **'ESC'**
   String get oskEscapeKey;
 
+  /// On-screen keyboard: forgets every word the keyboard has learned. Short: it shares a row with oskForgetWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget all'**
+  String get oskForgetAllWords;
+
+  /// On-screen keyboard: forgets a word the keyboard has learned, after a long press on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget “{word}”'**
+  String oskForgetWord(String word);
+
   /// On-screen keyboard: accessible name of the Home key on the shortcut keys row.
   ///
   /// In en, this message translates to:

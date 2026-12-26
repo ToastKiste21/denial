@@ -1721,6 +1721,19 @@
   "@oskEscapeKey": {
     "description": "English UI text for oskEscapeKey."
   },
+  "oskForgetAllWords": "Forget all",
+  "@oskForgetAllWords": {
+    "description": "On-screen keyboard: forgets every word the keyboard has learned. Short: it shares a row with oskForgetWord."
+  },
+  "oskForgetWord": "Forget “{word}”",
+  "@oskForgetWord": {
+    "description": "On-screen keyboard: forgets a word the keyboard has learned, after a long press on it.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
   "oskHome": "Home",
   "@oskHome": {
     "description": "On-screen keyboard: accessible name of the Home key on the shortcut keys row."

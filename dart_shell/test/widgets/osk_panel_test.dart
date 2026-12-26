@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show UniqueKey;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/osk_fixtures.dart';
@@ -19,10 +20,7 @@ void main() {
     await phone.hold('s');
     await phone.type('nahme ');
     expect(phone.text, 'außerhalb regelmäßig maßnahme ');
-    expect(
-      phone.asked,
-      containsAll(['außerhalb', 'regelmäßig', 'maßnahme']),
-    );
+    expect(phone.asked, containsAll(['außerhalb', 'regelmäßig', 'maßnahme']));
     expect(phone.asked, isNot(contains('erhalb')));
   });
 
@@ -50,5 +48,102 @@ void main() {
     expect(phone.text, '€£–„“7');
     await phone.tap(r'$');
     expect(phone.text, r'€£–„“7$');
+  });
+
+  group('learned words', () {
+    const corrections = {'moin': 'moon', 'Moin': 'Moon'};
+
+    testWidgets('a correction taken back is not made again', (tester) async {
+      final phone = OskPhone(tester, corrections: corrections);
+      await phone.start();
+      await phone.type('moin ');
+      expect(phone.text, 'moon ');
+      await phone.tap('Backspace');
+      expect(phone.text, 'moin ');
+      expect(phone.memory.words, isEmpty);
+      await phone.type('a');
+      expect(phone.memory.words, ['moin']);
+
+      await phone.openEditor();
+      await phone.type('moin ');
+      expect(phone.text, 'moin ');
+
+      // A keyboard built anew, as after a restart.
+      await phone.show(key: UniqueKey());
+      phone.text = '';
+      await phone.type('moin ');
+      expect(phone.text, 'moin ');
+    });
+
+    testWidgets('a word deleted after all was a slip', (tester) async {
+      final phone = OskPhone(tester, corrections: corrections);
+      await phone.start();
+      await phone.type('moin ');
+      await phone.tap('Backspace');
+      await phone.tap('Backspace');
+      await phone.tap('Backspace');
+      await phone.type('n a');
+      expect(phone.memory.words, isEmpty);
+    });
+
+    testWidgets('a word picked over its correction is learned', (tester) async {
+      final phone = OskPhone(tester, corrections: corrections);
+      await phone.start();
+      await phone.type('moin');
+      await tester.tap(find.text('moin'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(phone.text, 'moin ');
+      expect(phone.memory.words, ['moin']);
+
+      // One that needed no correction has nothing to learn.
+      await phone.type('gut');
+      await tester.tap(find.text('gut'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(phone.memory.words, ['moin']);
+    });
+
+    testWidgets('nothing is learned in a secret field', (tester) async {
+      final phone = OskPhone(tester, corrections: corrections);
+      await phone.start();
+      for (final hint in [OskPhone.hidden, OskPhone.sensitive]) {
+        await phone.openEditor(hint: hint);
+        phone.asked.clear();
+        await phone.type('moin ');
+        await phone.tap('Backspace');
+        await phone.type('a');
+        expect(phone.asked, isEmpty);
+        expect(phone.memory.words, isEmpty);
+      }
+    });
+
+    testWidgets('holding a learned word forgets it', (tester) async {
+      final phone = OskPhone(tester, corrections: corrections);
+      phone.memory
+        ..learn('moin')
+        ..learn('Jannek');
+      await phone.start();
+      await phone.type('moin');
+      await tester.longPress(find.text('moin'));
+      await tester.pump();
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(phone.memory.words, ['moin', 'Jannek']);
+
+      await tester.longPress(find.text('moin'));
+      await tester.pump();
+      await tester.tap(find.text('Forget “moin”'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(phone.memory.words, ['Jannek']);
+      expect(phone.text, 'moin');
+      await phone.type(' ');
+      expect(phone.text, 'moon ');
+
+      await phone.type('jannek');
+      await tester.longPress(find.text('jannek'));
+      await tester.pump();
+      await tester.tap(find.text('Forget all'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(phone.memory.words, isEmpty);
+    });
   });
 }

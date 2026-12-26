@@ -9,13 +9,17 @@
 //! English is built in. Another language is on when its word list is
 //! installed as `denial/dictionaries/<language>.words.gz` in a data
 //! directory; an installed English list replaces the built-in one.
+//!
+//! The words the shell's keyboard learned count as words of a language of
+//! their own. The shell keeps them in `denial/keyboard/words` in the state
+//! directory, one a line; the thread reads the file again when it changed.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
-use denial_text_prediction::lexicon::{decode, key_char, typed_letters};
+use denial_text_prediction::lexicon::{decode, key_char, key_of, typed_letters};
 use denial_text_prediction::{
     KeyboardLayout, Lexicon, Point, Predictor, SwipeDecoder, SwipeLayout, SwipeSample,
     SwipeWorkspace, Tuning, Typed,
@@ -23,6 +27,7 @@ use denial_text_prediction::{
 use smithay::reexports::calloop::channel::{Channel, Sender, channel};
 use tracing::{info, warn};
 
+use super::atomic_file;
 use crate::wire::{TextPrediction, TextPredictionRequest};
 
 const DICTIONARY_DIRECTORY: &str = "denial/dictionaries";
@@ -30,6 +35,12 @@ const DICTIONARY_SUFFIX: &str = ".words.gz";
 const ENGLISH: &str = "en";
 /// Word lists past the predictor's limit are ignored.
 const MAX_LANGUAGES: usize = 8;
+const LEARNED_WORDS: &str = "denial/keyboard/words";
+/// The shell keeps 500 words.
+const LEARNED_MAX_BYTES: usize = 64 * 1024;
+const LEARNED_MAX_LETTERS: usize = 48;
+/// A learned word ranks with the common ones, below the most frequent.
+const LEARNED_FREQUENCY: u8 = 130;
 /// The layout touches are measured on; offsets come in key pitches, so only
 /// its proportions matter. These are the ones the tuning was fitted on.
 const LAYOUT_WIDTH: f32 = 632.0;
@@ -150,7 +161,7 @@ impl TextPredictionService {
             .name("denial-predict".to_owned())
             .spawn(move || {
                 crate::cpu_scheduling::normalize_current_worker("text-prediction");
-                serve(&worker_inbox, &answers);
+                serve(&worker_inbox, &answers, learned_words_path().as_deref());
             }) {
             Ok(handle) => {
                 *worker = WorkerState::Running(handle);
@@ -201,11 +212,16 @@ struct LoadedEngine {
     swipe: Option<(SwipeDecoder, SwipeWorkspace)>,
     languages: Vec<String>,
     requested_languages: Vec<String>,
+    learned: LearnedStamp,
     xkb_layout: String,
     xkb_variant: String,
 }
 
 impl LoadedEngine {
+    fn serves(&self, languages: &[String], learned: LearnedStamp) -> bool {
+        self.requested_languages == languages && self.learned == learned
+    }
+
     fn sync_layout(&mut self, layout: &str, variant: &str) {
         if self.xkb_layout == layout && self.xkb_variant == variant {
             return;
@@ -224,7 +240,42 @@ impl LoadedEngine {
     }
 }
 
-fn serve(inbox: &Shared, answers: &Sender<TextPrediction>) {
+/// Tells one state of the learned words from the next; None without any.
+type LearnedStamp = Option<(SystemTime, u64)>;
+
+fn learned_stamp(path: Option<&Path>) -> LearnedStamp {
+    let metadata = std::fs::symlink_metadata(path?).ok()?;
+    Some((metadata.modified().ok()?, metadata.len()))
+}
+
+/// The learned words as a word list. A line that is no word is left out: the
+/// user may have edited the file.
+fn learned_words(path: Option<&Path>) -> String {
+    let Some(path) = path else {
+        return String::new();
+    };
+    let text = match atomic_file::read_regular_file_bounded(path, LEARNED_MAX_BYTES) {
+        Ok(bytes) => String::from_utf8(bytes.unwrap_or_default()).unwrap_or_default(),
+        Err(error) => {
+            warn!(%error, "skipping the learned words");
+            return String::new();
+        }
+    };
+    let mut list = String::new();
+    for word in text.lines().map(str::trim) {
+        let letters = key_of(word).map_or(0, |key| key.len());
+        if (1..=LEARNED_MAX_LETTERS).contains(&letters) {
+            list.push_str(&format!("{word}\t{LEARNED_FREQUENCY}\n"));
+        }
+    }
+    list
+}
+
+fn learned_words_path() -> Option<PathBuf> {
+    atomic_file::xdg_dir("XDG_STATE_HOME", ".local/state").map(|state| state.join(LEARNED_WORDS))
+}
+
+fn serve(inbox: &Shared, answers: &Sender<TextPrediction>, learned: Option<&Path>) {
     let (inbox, wake) = &**inbox;
     let mut loaded: Option<LoadedEngine> = None;
     loop {
@@ -243,7 +294,7 @@ fn serve(inbox: &Shared, answers: &Sender<TextPrediction>) {
         let mut reused_swipe = None;
         if loaded
             .as_ref()
-            .is_some_and(|ready| ready.requested_languages != queued.languages)
+            .is_some_and(|ready| !ready.serves(&queued.languages, learned_stamp(learned)))
         {
             reused_swipe = loaded.take().and_then(|ready| ready.swipe);
         }
@@ -255,6 +306,7 @@ fn serve(inbox: &Shared, answers: &Sender<TextPrediction>) {
                     &queued.languages,
                     &queued.xkb_layout,
                     &queued.xkb_variant,
+                    learned,
                     reused_swipe.take(),
                 ) {
                     Ok(ready) => ready,
@@ -278,7 +330,7 @@ fn serve(inbox: &Shared, answers: &Sender<TextPrediction>) {
                     return;
                 }
                 if let Some(newer) = guard.queued.take() {
-                    if newer.languages != ready.requested_languages {
+                    if !ready.serves(&newer.languages, learned_stamp(learned)) {
                         queued = newer;
                         drop(guard);
                         let swipe = ready.swipe;
@@ -286,6 +338,7 @@ fn serve(inbox: &Shared, answers: &Sender<TextPrediction>) {
                             &queued.languages,
                             &queued.xkb_layout,
                             &queued.xkb_variant,
+                            learned,
                             swipe,
                         ) else {
                             return;
@@ -396,15 +449,19 @@ fn load(
     requested: &[String],
     xkb_layout: &str,
     xkb_variant: &str,
+    learned_path: Option<&Path>,
     reused_swipe: Option<(SwipeDecoder, SwipeWorkspace)>,
 ) -> Result<LoadedEngine, String> {
     let requested_languages = requested.to_vec();
+    // Before the words: a change meanwhile is seen with the next question.
+    let learned = learned_stamp(learned_path);
     if requested.is_empty() {
         return Ok(LoadedEngine {
             predictor: None,
             swipe: reused_swipe,
             languages: Vec::new(),
             requested_languages,
+            learned,
             xkb_layout: xkb_layout.to_owned(),
             xkb_variant: xkb_variant.to_owned(),
         });
@@ -442,9 +499,13 @@ fn load(
             swipe: reused_swipe,
             languages: Vec::new(),
             requested_languages,
+            learned,
             xkb_layout: xkb_layout.to_owned(),
             xkb_variant: xkb_variant.to_owned(),
         });
+    }
+    if texts.len() < MAX_LANGUAGES {
+        texts.push(learned_words(learned_path));
     }
     let lexicon = Lexicon::parse_all(&texts).map_err(|error| error.to_string())?;
     let layout = KeyboardLayout::for_xkb(xkb_layout, xkb_variant, LAYOUT_WIDTH, LAYOUT_ROW_HEIGHT);
@@ -469,6 +530,7 @@ fn load(
         swipe,
         languages,
         requested_languages,
+        learned,
         xkb_layout: xkb_layout.to_owned(),
         xkb_variant: xkb_variant.to_owned(),
     })
@@ -659,7 +721,7 @@ mod tests {
 
     #[test]
     fn swipe_request_decodes_word_through_bundled_model() {
-        let mut engine = load(&[ENGLISH.to_owned()], "us", "", None).expect("load engine");
+        let mut engine = load(&[ENGLISH.to_owned()], "us", "", None, None).expect("load engine");
         let swiper = denial_text_prediction::bench::Swiper {
             noise: 0.12,
             ..Default::default()
@@ -695,8 +757,50 @@ mod tests {
     }
 
     #[test]
+    fn learned_words_are_words_until_forgotten() {
+        let directory = std::env::temp_dir().join(format!("denial-learned-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("words");
+        let languages = [ENGLISH.to_owned()];
+        let correct = |engine: &LoadedEngine, word: &str| {
+            let request = TextPredictionRequest {
+                serial: 1,
+                word: word.into(),
+                touches: Vec::new(),
+                manual_capital: false,
+                swipe: Vec::new(),
+            };
+            answer(
+                engine.predictor.as_ref().unwrap(),
+                &engine.languages,
+                request,
+            )
+            .correction
+        };
+
+        let engine = load(&languages, "de", "", Some(&path), None).unwrap();
+        assert!(correct(&engine, "moin").is_some());
+        assert!(engine.serves(&languages, learned_stamp(Some(&path))));
+
+        // What is no word does not cost the ones that are.
+        std::fs::write(&path, "moin\n\nnot a word\n4711\nJannek\nGrüße\tx\n").unwrap();
+        assert!(!engine.serves(&languages, learned_stamp(Some(&path))));
+        let engine = load(&languages, "de", "", Some(&path), None).unwrap();
+        assert_eq!(engine.languages, languages);
+        assert_eq!(correct(&engine, "moin"), None);
+        assert_eq!(correct(&engine, "mion").as_deref(), Some("moin"));
+        assert_eq!(correct(&engine, "jannek").as_deref(), Some("Jannek"));
+
+        std::fs::remove_file(&path).unwrap();
+        assert!(!engine.serves(&languages, learned_stamp(Some(&path))));
+        let engine = load(&languages, "de", "", Some(&path), None).unwrap();
+        assert!(correct(&engine, "moin").is_some());
+        std::fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
     fn empty_language_list_disables_predictions_cleanly() {
-        let engine = load(&[], "us", "", None).expect("load empty engine");
+        let engine = load(&[], "us", "", None, None).expect("load empty engine");
         assert!(engine.predictor.is_none());
         assert!(engine.languages.is_empty());
     }

@@ -347,6 +347,8 @@
   "oskEnter": "Eingabetaste",
   "oskEscape": "Escape",
   "oskEscapeKey": "ESC",
+  "oskForgetAllWords": "Alle vergessen",
+  "oskForgetWord": "„{word}“ vergessen",
   "oskHome": "Pos 1",
   "oskHomeKey": "POS1",
   "oskLetters": "Buchstaben",

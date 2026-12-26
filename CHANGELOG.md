@@ -131,6 +131,11 @@ boundaries may change before 1.0.
   between them. A Camera that installs `org.denialwm.Camera.Locked.desktop`
   opens over the lock screen without unlocking, in a mode that shows only the
   photos it took itself; it closes when the phone unlocks or goes dark.
+- The software keyboard learns words: a correction taken back, or a word
+  picked over its correction, is not corrected again and is suggested. It
+  learns nothing in password and other sensitive fields. The words stay in
+  `~/.local/state/denial/keyboard`, which only the user can read; holding a
+  learned word above the keys forgets it, or all of them.
 
 ### Changed
 
@@ -184,6 +189,11 @@ boundaries may change before 1.0.
   there, and only while night light is on. It did nothing on them. Where not
   even the GPU can, its tile is gone. `color.outputs.get` says for each output
   where it happens (`night_light`), and so does `denialctl color`.
+- German words keep their ß: the software keyboard no longer corrects what
+  follows it ("außerhalb" became "außoberhalb"), and its word list has the
+  3626 words with ß that it lacked.
+- The software keyboard offers to paste only what a paste types, for two
+  minutes after the copy, and no longer an older text from the history.
 
 ## [0.6.12] - 2026-11-30
 

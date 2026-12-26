@@ -347,6 +347,8 @@
   "oskEnter": "Enter",
   "oskEscape": "Esc",
   "oskEscapeKey": "ESC",
+  "oskForgetAllWords": "全部忘记",
+  "oskForgetWord": "忘记“{word}”",
   "oskHome": "Home",
   "oskHomeKey": "HOME",
   "oskLetters": "字母",

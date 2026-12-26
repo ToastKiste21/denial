@@ -21,6 +21,7 @@ import '../input_deck/input_deck_touchpad.dart';
 import '../../features/mobile/mobile_selection_overlay_layer.dart'
     show mobileSelectionOverlayVisibleProvider;
 import 'osk_layouts.dart';
+import 'osk_memory.dart';
 import 'shell_osk_panel.dart';
 
 /// Connects [ShellOskPanel] to the compositor bridge, haptics, active layout,
@@ -77,6 +78,18 @@ class _ShellOskHostState extends ConsumerState<ShellOskHost> {
       );
     }
     return entry;
+  }
+
+  bool _shown = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The mobile sheet stays while hidden. A word may have been taken out of
+    // the memory since it last showed.
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_shown) ref.read(oskMemoryProvider).refresh();
+    _shown = shown;
   }
 
   @override
@@ -152,6 +165,7 @@ class _ShellOskHostState extends ConsumerState<ShellOskHost> {
       onKeyDown: vibrate ? haptics.tick : null,
       onSwipeKey: vibrate && swipeVibrate ? haptics.textureTick : null,
       autocorrect: osk.autocorrect,
+      memory: ref.watch(oskMemoryProvider),
       showKeyPopup: osk.keyPopup,
       split: shape.split,
       height: shape.height,
