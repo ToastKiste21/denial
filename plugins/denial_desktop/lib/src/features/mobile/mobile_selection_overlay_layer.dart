@@ -32,10 +32,19 @@ final mobileSelectionOverlayVisibleProvider =
     );
 
 class _MobileSelectionOverlayVisibleNotifier extends Notifier<bool> {
-  @override
-  bool build() => false;
+  Object? _shownBy;
 
-  void setVisible(bool visible) {
+  @override
+  bool build() {
+    _shownBy = null;
+    return false;
+  }
+
+  void setVisible(Object layer, bool visible) {
+    // A layer that goes away takes back only its own word, not that of the
+    // one that replaced it.
+    if (!ref.mounted || (!visible && !identical(_shownBy, layer))) return;
+    _shownBy = visible ? layer : null;
     if (state != visible) {
       state = visible;
     }
@@ -72,6 +81,7 @@ class _MobileSelectionOverlayLayerState
   static const double _enterTravel = 8.0;
 
   late final AnimationController _controller;
+  late final _MobileSelectionOverlayVisibleNotifier _visibility;
   late final Animation<double> _fade;
   late final Animation<double> _slide;
   late final Animation<double> _shadeProgress;
@@ -95,6 +105,7 @@ class _MobileSelectionOverlayLayerState
   @override
   void initState() {
     super.initState();
+    _visibility = ref.read(mobileSelectionOverlayVisibleProvider.notifier);
     _controller = MotionController(
       vsync: this,
       duration: Motion.scaled(const Duration(milliseconds: 170)),
@@ -139,6 +150,10 @@ class _MobileSelectionOverlayLayerState
     _controller
       ..removeListener(_onAnimationTick)
       ..dispose();
+    // The pill goes with the layer, as when the desktop view takes over. Not
+    // now: providers must not change while the tree is torn down.
+    final visibility = _visibility;
+    scheduleMicrotask(() => visibility.setVisible(this, false));
     super.dispose();
   }
 
@@ -274,10 +289,9 @@ class _MobileSelectionOverlayLayerState
   void _syncVisibility(bool visible, {required bool disableAnimations}) {
     if (visible == _targetVisible) return;
     _targetVisible = visible;
-    final notifier = ref.read(mobileSelectionOverlayVisibleProvider.notifier);
     Future<void>.microtask(() {
       if (mounted) {
-        notifier.setVisible(_targetVisible);
+        _visibility.setVisible(this, _targetVisible);
       }
     });
     if (visible && !_mountedPill) {
