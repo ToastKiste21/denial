@@ -106,6 +106,22 @@ void main() {
     expect(hidden, [1]);
   });
 
+  testWidgets('a slip aside keeps the banner, a swipe puts it away', (
+    tester,
+  ) async {
+    await show(tester, notificationEvent(1));
+    final card = find.text('Notification 1');
+    Future<void> drag(double distance) =>
+        tester.timedDrag(card, Offset(distance, 0), const Duration(seconds: 1));
+    // The view is 800 wide.
+    await drag(150);
+    await drag(-150);
+    expect(hidden, isEmpty);
+    await drag(300);
+    expect(hidden, [1]);
+    await show(tester, null);
+  });
+
   testWidgets('a toast stays as long as its sender says', (tester) async {
     await show(tester, toast);
     await tester.pump(const Duration(milliseconds: 2200));

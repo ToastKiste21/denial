@@ -85,7 +85,6 @@ class NotificationBannerLayer extends ConsumerWidget {
         previewMode: previewMode,
         interactive: !locked,
         onHide: controller.hideBanner,
-        onDismiss: controller.dismiss,
         onDefaultAction: (id) => openNotification(ref, id),
         onAction: controller.invokeAction,
       );

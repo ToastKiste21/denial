@@ -34,7 +34,6 @@ class MobileNotificationBannerView extends StatefulWidget {
     super.key,
     this.previewMode = NotificationPreviewMode.full,
     this.interactive = true,
-    this.onDismiss,
     this.onDefaultAction,
     this.onAction,
   });
@@ -43,7 +42,6 @@ class MobileNotificationBannerView extends StatefulWidget {
   final NotificationPreviewMode previewMode;
   final bool interactive;
   final ValueChanged<int> onHide;
-  final bool Function(int)? onDismiss;
   final bool Function(int)? onDefaultAction;
   final bool Function(int, String)? onAction;
 
@@ -202,11 +200,15 @@ class _MobileNotificationBannerViewState
               : null,
           onHorizontalDragEnd: interactive
               ? (event) {
-                  if (_horizontalDrag.abs() > 64 ||
+                  // Aside, as up, only puts the banner away: a tap that
+                  // slipped must not lose what it was about to open.
+                  final far = MediaQuery.sizeOf(context).width * 0.3;
+                  if (_horizontalDrag.abs() > far ||
                       (event.primaryVelocity ?? 0).abs() > 500) {
-                    widget.onDismiss?.call(notification.id);
+                    widget.onHide(notification.id);
+                  } else {
+                    _armTimeout();
                   }
-                  _armTimeout();
                 }
               : null,
           onHorizontalDragCancel: _armTimeout,
