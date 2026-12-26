@@ -227,15 +227,14 @@ class _FirstUserSetupState extends ConsumerState<_FirstUserSetup> {
 
   SetupLanguage _currentLanguage(BuildContext context) =>
       _language ??
-      (Localizations.localeOf(context).languageCode == 'zh'
-          ? SetupLanguage.simplifiedChinese
-          : SetupLanguage.english);
+      SetupLanguage.of(Localizations.localeOf(context).languageCode);
 
   void _chooseLanguage(SetupLanguage language) {
     setState(() => _language = language);
     ref.read(shellSettingsProvider.notifier).setLocalePreference(
       switch (language) {
         SetupLanguage.english => ShellLocalePreference.english,
+        SetupLanguage.german => ShellLocalePreference.german,
         SetupLanguage.simplifiedChinese =>
           ShellLocalePreference.simplifiedChinese,
       },
@@ -892,6 +891,12 @@ class _FirstUserSetupState extends ConsumerState<_FirstUserSetup> {
                     selected: language == SetupLanguage.english,
                     divider: true,
                     onTap: () => _chooseLanguage(SetupLanguage.english),
+                  ),
+                  _ChoiceRow(
+                    label: l10n.settingsLanguageGerman,
+                    selected: language == SetupLanguage.german,
+                    divider: true,
+                    onTap: () => _chooseLanguage(SetupLanguage.german),
                   ),
                   _ChoiceRow(
                     label: l10n.settingsLanguageSimplifiedChinese,

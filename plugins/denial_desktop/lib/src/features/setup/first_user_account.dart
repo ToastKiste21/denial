@@ -33,9 +33,16 @@ final firstUserHelperProvider = Provider<String?>((ref) {
 
 enum SetupLanguage {
   english('en'),
+  german('de'),
   simplifiedChinese('zh');
 
   const SetupLanguage(this.code);
+
+  /// The one setup starts with on a system in [languageCode].
+  static SetupLanguage of(String languageCode) => values.firstWhere(
+    (language) => language.code == languageCode,
+    orElse: () => english,
+  );
 
   /// What the helper takes.
   final String code;

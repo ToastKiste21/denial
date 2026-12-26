@@ -2690,6 +2690,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sprache der Denial-Oberfläche';
 
   @override
+  String get settingsLanguageGerman => 'Deutsch';
+
+  @override
   String get settingsLanguageSimplifiedChinese => '简体中文';
 
   @override

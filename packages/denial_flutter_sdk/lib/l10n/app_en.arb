@@ -3648,6 +3648,10 @@
   "@settingsLanguageSelectorSemantics": {
     "description": "Accessibility label for the interface language choices."
   },
+  "settingsLanguageGerman": "Deutsch",
+  "@settingsLanguageGerman": {
+    "description": "Self-name for the German language option."
+  },
   "settingsLanguageSimplifiedChinese": "简体中文",
   "@settingsLanguageSimplifiedChinese": {
     "description": "Self-name for the Simplified Chinese language option."

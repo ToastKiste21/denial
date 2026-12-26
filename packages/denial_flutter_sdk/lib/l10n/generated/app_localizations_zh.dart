@@ -2578,6 +2578,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguageSelectorSemantics => 'Denial 界面语言';
 
   @override
+  String get settingsLanguageGerman => 'Deutsch';
+
+  @override
   String get settingsLanguageSimplifiedChinese => '简体中文';
 
   @override

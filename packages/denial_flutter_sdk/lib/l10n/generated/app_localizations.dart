@@ -4822,6 +4822,12 @@ abstract class AppLocalizations {
   /// **'Denial interface language'**
   String get settingsLanguageSelectorSemantics;
 
+  /// Self-name for the German language option.
+  ///
+  /// In en, this message translates to:
+  /// **'Deutsch'**
+  String get settingsLanguageGerman;
+
   /// Self-name for the Simplified Chinese language option.
   ///
   /// In en, this message translates to:
