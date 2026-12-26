@@ -131,6 +131,9 @@ boundaries may change before 1.0.
 - The lock screen can show notifications as the app and their count alone
   (`notifications.lockPreview`, `count`): no title, text, sender or picture.
   It also shows the battery's percentage.
+- An app can mark a notification as sensitive, such as one with a one-time
+  code (`x-denial-sensitive`): the lock screen then names the app alone, also
+  where it shows the others in full.
 - The phone's power menu opens the emergency page and comes up over the lock
   screen, where it has no Lock and no Restart Denial.
 - A notification says where a screenshot was saved, or that it was not.

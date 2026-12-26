@@ -69,8 +69,10 @@ class LockCallBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(desktopNotificationsProvider);
-    final previewMode = notifications.lockPreview;
     final first = notifications.lockedBannerNotifications.firstOrNull;
+    final previewMode =
+        first?.lockPreview(notifications.lockPreview) ??
+        notifications.lockPreview;
     final call =
         visible &&
             previewMode != NotificationPreviewMode.hidden &&
@@ -131,7 +133,9 @@ class NotificationBannerLayer extends ConsumerWidget {
         notification: shadeVisible || notifications.isEmpty
             ? null
             : notifications.first,
-        previewMode: previewMode,
+        previewMode: locked && notifications.isNotEmpty
+            ? notifications.first.lockPreview(previewMode)
+            : previewMode,
         interactive: !locked,
         onHide: controller.hideBanner,
         onDefaultAction: (id) => openNotification(ref, id),
@@ -189,6 +193,7 @@ class NotificationBannerLayer extends ConsumerWidget {
                             child: NotificationBannerView(
                               notifications: notifications,
                               previewMode: previewMode,
+                              locked: locked,
                               interactive: !locked,
                               entryOffset: _notificationEntryOffset(
                                 placement.anchor,
@@ -219,6 +224,7 @@ class NotificationBannerView extends StatefulWidget {
     required this.notifications,
     super.key,
     this.previewMode = NotificationPreviewMode.full,
+    this.locked = false,
     this.interactive = true,
     this.entryOffset = const Offset(0, -1),
     this.onHide,
@@ -229,6 +235,9 @@ class NotificationBannerView extends StatefulWidget {
 
   final List<DesktopNotification> notifications;
   final NotificationPreviewMode previewMode;
+
+  /// Whether a locked screen shows them, which keeps the sensitive ones.
+  final bool locked;
   final bool interactive;
   final Offset entryOffset;
 
@@ -285,7 +294,9 @@ class _NotificationBannerViewState extends State<NotificationBannerView> {
             notification: entry.notification,
             visible: entry.visible,
             entryOffset: widget.entryOffset,
-            previewMode: widget.previewMode,
+            previewMode: widget.locked
+                ? entry.notification.lockPreview(widget.previewMode)
+                : widget.previewMode,
             interactive: widget.interactive && !entry.notification.toast,
             onDismiss: widget.onDismiss,
             onDefaultAction: widget.onDefaultAction,

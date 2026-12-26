@@ -118,6 +118,8 @@ pub(super) struct Notification {
     pub(super) messages: Vec<NotificationMessage>,
     /// `x-denial-clearable`: false keeps it until the app closes it.
     pub(super) clearable: bool,
+    /// `x-denial-sensitive`: a locked screen shows the app alone.
+    pub(super) sensitive: bool,
     /// The file the default action opens. Only Denial's own notifications
     /// have one: nothing a program sends sets it.
     pub(super) opens: Option<PathBuf>,
@@ -1020,6 +1022,7 @@ fn normalize_notification(
             .get("x-denial-clearable")
             .and_then(|value| bool::try_from(value).ok())
             .unwrap_or(true),
+        sensitive: hint_bool(hints, "x-denial-sensitive"),
         opens: None,
     }
 }

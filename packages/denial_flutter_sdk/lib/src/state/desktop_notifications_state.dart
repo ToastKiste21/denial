@@ -59,6 +59,13 @@ class DesktopNotificationGroup {
       members.any((record) => record.notification.clearable) ||
       (summary?.notification.clearable ?? false);
 
+  /// [DesktopNotification.lockPreview] for the one card of the whole group.
+  NotificationPreviewMode lockPreview(NotificationPreviewMode preview) =>
+      records.fold(
+        preview,
+        (preview, record) => record.notification.lockPreview(preview),
+      );
+
   /// Every notification of the group, summary included.
   Iterable<DesktopNotificationRecord> get records sync* {
     yield* members;

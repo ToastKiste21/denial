@@ -26,6 +26,7 @@ Other servers ignore them, so apps can send them everywhere.
 | `x-denial-time` | `x` | When it happened, in milliseconds since the epoch. Without it, arrival time. |
 | `x-denial-messages` | `a(ss)` | The latest messages of a conversation as (sender, text), oldest first. Denial keeps the last 5. |
 | `x-denial-clearable` | `b` | False: the user can't dismiss it and actions don't close it; it stays until the app closes it. Default true. |
+| `x-denial-sensitive` | `b` | True: what it says is for the owner alone, such as a one-time code. A locked screen shows the app and no text, title, sender, picture or button of it, also where the user chose to see notifications in full. Unlocked it is like any other. Default false. |
 
 Groups never cross apps: deniald scopes the group to `desktop-entry`, else
 the app name, else the D-Bus sender.
@@ -44,7 +45,8 @@ played.
 
 The user chooses whether the lock screen shows notifications in full, only
 each app with how many it has, or none. "Only each app" goes by
-`desktop-entry` and the app name, so give both.
+`desktop-entry` and the app name, so give both. One with `x-denial-sensitive`
+is shown like that even where the others show in full.
 
 ## Calls
 

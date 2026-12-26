@@ -233,6 +233,7 @@ class PinPadPhone {
     this.notifications = _Notifications.new,
     this.lockPreview = NotificationPreviewMode.full,
     PadBridge? bridge,
+    this.alone,
   }) : bridge = bridge ?? PadBridge(),
        authentication = PadAuthentication(
          promptAtOnce: promptAtOnce,
@@ -263,6 +264,9 @@ class PinPadPhone {
   final ShellTransparencyMode transparency;
   final PadAuthentication authentication;
   final PadBridge bridge;
+
+  /// Shown in place of the pads.
+  final Widget? alone;
   final PadDraws draws = PadDraws();
   final FakeEmergency emergency = FakeEmergency();
   late final SimPinPhone sim;
@@ -313,7 +317,7 @@ class PinPadPhone {
             data: ShellThemeData(transparencyMode: transparency),
             child: Directionality(
               textDirection: TextDirection.ltr,
-              child: _Phone(locked: locked),
+              child: _Phone(locked: locked, alone: alone),
             ),
           ),
         ),
@@ -406,9 +410,10 @@ class PinPadPhone {
 }
 
 class _Phone extends ConsumerWidget {
-  const _Phone({required this.locked});
+  const _Phone({required this.locked, this.alone});
 
   final bool locked;
+  final Widget? alone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -418,7 +423,9 @@ class _Phone extends ConsumerWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (locked)
+        if (alone case final alone?)
+          alone
+        else if (locked)
           const LockScreenLayer(unlockProgress: kAlwaysDismissedAnimation)
         else ...const [SimPinSheet(), UserVerificationSheet()],
         const EmergencyOverlay(),

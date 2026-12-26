@@ -1082,6 +1082,8 @@ table DesktopNotification {
   // False for notifications the user can't dismiss; they leave only when the
   // app closes them.
   clearable:bool = true;
+  // Its text is not for others: a locked screen shows the app alone.
+  sensitive:bool;
 }
 
 table DesktopNotificationEvent {

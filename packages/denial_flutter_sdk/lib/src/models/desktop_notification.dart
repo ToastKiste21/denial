@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'notification_policy.dart';
+
 enum DesktopNotificationEventKind { added, replaced, closed }
 
 enum DesktopNotificationUrgency { low, normal, critical }
@@ -71,6 +73,7 @@ class DesktopNotification {
     this.timeMs = 0,
     this.messages = const [],
     this.clearable = true,
+    this.sensitive = false,
   });
 
   final int id;
@@ -125,6 +128,16 @@ class DesktopNotification {
 
   /// False when the user can't dismiss it; it leaves when its app closes it.
   final bool clearable;
+
+  /// What it says is for the owner alone, such as a one-time code.
+  final bool sensitive;
+
+  /// How much of it a locked screen shows where [preview] is the user's
+  /// choice: of a sensitive one its app at most.
+  NotificationPreviewMode lockPreview(NotificationPreviewMode preview) =>
+      sensitive && preview == NotificationPreviewMode.full
+      ? NotificationPreviewMode.count
+      : preview;
 
   /// Ongoing notifications belong in history, without a heads-up banner.
   /// A call or alarm that rings has one whatever its sender says: Android
@@ -217,7 +230,7 @@ class DesktopNotificationEvent {
       ..writeln(
         '  flags: resident=${value.resident}, transient=${value.transient}, '
         'suppressSound=${value.suppressSound}, actionIcons=${value.actionIcons}, '
-        'clearable=${value.clearable}',
+        'clearable=${value.clearable}, sensitive=${value.sensitive}',
       );
     if (value.actions.isEmpty) {
       output.writeln('  actions: none');

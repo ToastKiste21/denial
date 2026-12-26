@@ -1194,7 +1194,7 @@ class _LockNotifications extends ConsumerWidget {
                           notification: group.newest.notification,
                           group: group,
                           interactive: false,
-                          previewMode: preview,
+                          previewMode: group.lockPreview(preview),
                           groupedBackdrop: true,
                           fade: fade,
                         ),

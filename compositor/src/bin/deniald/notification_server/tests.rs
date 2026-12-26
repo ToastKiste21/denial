@@ -267,6 +267,15 @@ fn time_comes_from_the_sender_or_arrival() {
 }
 
 #[test]
+fn only_the_sender_makes_a_notification_sensitive() {
+    assert!(!hinted("Bank", Vec::new()).sensitive);
+    for sensitive in [true, false] {
+        let hints = vec![("x-denial-sensitive", OwnedValue::from(sensitive))];
+        assert_eq!(hinted("Bank", hints).sensitive, sensitive);
+    }
+}
+
+#[test]
 fn only_the_latest_messages_are_kept() {
     let messages = (0..7)
         .map(|index| (format!("sender {index}"), format!("text {index}")))

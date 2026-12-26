@@ -2262,6 +2262,7 @@ fn encode_notification<'a>(
             time_ms: notification.time_ms,
             messages: Some(messages),
             clearable: notification.clearable,
+            sensitive: notification.sensitive,
         },
     )
 }

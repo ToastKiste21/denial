@@ -12,6 +12,7 @@ DesktopNotificationEvent notificationEvent(
   String groupKey = '',
   bool groupSummary = false,
   bool clearable = true,
+  bool sensitive = false,
   String category = '',
   String body = '',
   String? summary,
@@ -51,6 +52,7 @@ DesktopNotificationEvent notificationEvent(
     groupKey: groupKey,
     groupSummary: groupSummary,
     clearable: clearable,
+    sensitive: sensitive,
   ),
 );
 

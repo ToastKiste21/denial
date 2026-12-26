@@ -296,7 +296,9 @@ class _MobileNotificationHistoryState
                           key: key,
                           record: group.newest,
                           group: group,
-                          preview: preview,
+                          preview: locked
+                              ? group.lockPreview(preview)
+                              : preview,
                           interactive: !locked,
                           onDismiss: () =>
                               controller.dismissGroupFromHistory(group.key),
@@ -307,7 +309,9 @@ class _MobileNotificationHistoryState
                       NotificationRow(:final record) => _HistoryNotification(
                         key: key,
                         record: record,
-                        preview: preview,
+                        preview: locked
+                            ? record.notification.lockPreview(preview)
+                            : preview,
                         interactive: !locked,
                         onDismiss: () => controller.dismissFromHistory(
                           record.notification.id,

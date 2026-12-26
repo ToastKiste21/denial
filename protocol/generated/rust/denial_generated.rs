@@ -12952,6 +12952,7 @@ impl<'a> DesktopNotification<'a> {
   pub const VT_TIME_MS: flatbuffers::VOffsetT = 58;
   pub const VT_MESSAGES: flatbuffers::VOffsetT = 60;
   pub const VT_CLEARABLE: flatbuffers::VOffsetT = 62;
+  pub const VT_SENSITIVE: flatbuffers::VOffsetT = 64;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -12983,6 +12984,7 @@ impl<'a> DesktopNotification<'a> {
     if let Some(x) = args.app_name { builder.add_app_name(x); }
     if let Some(x) = args.sender { builder.add_sender(x); }
     builder.add_id(args.id);
+    builder.add_sensitive(args.sensitive);
     builder.add_clearable(args.clearable);
     builder.add_group_summary(args.group_summary);
     builder.add_alert(args.alert);
@@ -13207,6 +13209,13 @@ impl<'a> DesktopNotification<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<bool>(DesktopNotification::VT_CLEARABLE, Some(true)).unwrap()}
   }
+  #[inline]
+  pub fn sensitive(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(DesktopNotification::VT_SENSITIVE, Some(false)).unwrap()}
+  }
 }
 
 impl flatbuffers::Verifiable for DesktopNotification<'_> {
@@ -13246,6 +13255,7 @@ impl flatbuffers::Verifiable for DesktopNotification<'_> {
      .visit_field::<i64>("time_ms", Self::VT_TIME_MS, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<DesktopNotificationMessage>>>>("messages", Self::VT_MESSAGES, false)?
      .visit_field::<bool>("clearable", Self::VT_CLEARABLE, false)?
+     .visit_field::<bool>("sensitive", Self::VT_SENSITIVE, false)?
      .finish();
     Ok(())
   }
@@ -13281,6 +13291,7 @@ pub struct DesktopNotificationArgs<'a> {
     pub time_ms: i64,
     pub messages: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<DesktopNotificationMessage<'a>>>>>,
     pub clearable: bool,
+    pub sensitive: bool,
 }
 impl<'a> Default for DesktopNotificationArgs<'a> {
   #[inline]
@@ -13316,6 +13327,7 @@ impl<'a> Default for DesktopNotificationArgs<'a> {
       time_ms: 0,
       messages: None,
       clearable: true,
+      sensitive: false,
     }
   }
 }
@@ -13446,6 +13458,10 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> DesktopNotificationBuilder<'a, 
     self.fbb_.push_slot::<bool>(DesktopNotification::VT_CLEARABLE, clearable, true);
   }
   #[inline]
+  pub fn add_sensitive(&mut self, sensitive: bool) {
+    self.fbb_.push_slot::<bool>(DesktopNotification::VT_SENSITIVE, sensitive, false);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> DesktopNotificationBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     DesktopNotificationBuilder {
@@ -13493,6 +13509,7 @@ impl core::fmt::Debug for DesktopNotification<'_> {
       ds.field("time_ms", &self.time_ms());
       ds.field("messages", &self.messages());
       ds.field("clearable", &self.clearable());
+      ds.field("sensitive", &self.sensitive());
       ds.finish()
   }
 }

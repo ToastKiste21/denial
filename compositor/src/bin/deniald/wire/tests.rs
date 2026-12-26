@@ -3309,3 +3309,24 @@ fn mobile_split_requests_and_divider_snapshots_round_trip() {
     assert!(cleared_snap.split_dividers_included());
     assert_eq!(cleared_snap.split_dividers().unwrap().len(), 0);
 }
+
+#[test]
+fn a_notification_tells_the_shell_that_it_is_sensitive() {
+    let mut bridge = bridge();
+    for sensitive in [true, false] {
+        let event = NotificationEvent {
+            kind: NotificationEventKind::Added,
+            notification: Some(Notification {
+                id: 3,
+                sensitive,
+                ..Notification::own("x-denial.test", "Summary", String::new())
+            }),
+            notification_id: 3,
+            close_reason: 0,
+        };
+        let bytes = bridge.encode_notification_event(&event).unwrap();
+        let envelope = fb::root_as_envelope(bytes).unwrap();
+        let sent = envelope.payload_as_desktop_notification_event().unwrap();
+        assert_eq!(sent.notification().unwrap().sensitive(), sensitive);
+    }
+}

@@ -2186,6 +2186,7 @@ class DenialWireCodec {
         timeMs: source.timeMs,
         messages: List<model.DesktopNotificationMessage>.unmodifiable(messages),
         clearable: source.clearable,
+        sensitive: source.sensitive,
       ),
     );
   }

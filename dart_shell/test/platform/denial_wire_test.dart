@@ -33,6 +33,7 @@ void main() {
         imagePath: values[7],
         soundName: values[8],
         soundFile: values[9],
+        sensitive: true,
       ),
     ).toBytes();
     final notification = DenialWireCodec()
@@ -50,6 +51,7 @@ void main() {
       notification.soundName,
       notification.soundFile,
     ], values);
+    expect(notification.sensitive, isTrue);
   });
 
   test(
