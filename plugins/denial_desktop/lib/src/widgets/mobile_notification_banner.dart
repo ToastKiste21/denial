@@ -64,7 +64,10 @@ class _MobileNotificationBannerViewState
         notification.bannerDuration == null) {
       return;
     }
-    _timeout = Timer(const Duration(seconds: 5), () {
+    final time = notification.toast
+        ? notification.bannerDuration!
+        : const Duration(seconds: 5);
+    _timeout = Timer(time, () {
       if (mounted) widget.onHide(notification.id);
     });
   }
@@ -139,7 +142,8 @@ class _MobileNotificationBannerViewState
   }
 
   Widget _card(DesktopNotification notification) {
-    final interactive = widget.interactive;
+    // Taps on a toast reach the app below it.
+    final interactive = widget.interactive && !notification.toast;
     final card = RepaintBoundary(
       child: Semantics(
         onDismiss: interactive ? () => widget.onHide(notification.id) : null,

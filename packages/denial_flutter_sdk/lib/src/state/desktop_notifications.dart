@@ -222,7 +222,7 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
         ? state.bannerQueue.where((id) {
             final notification = state.active[id];
             return notification != null &&
-                notification.urgency == DesktopNotificationUrgency.critical;
+                notification.showsBanner(doNotDisturb: true);
           })
         : state.bannerQueue;
     state = state.copyWith(
@@ -307,12 +307,13 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
   }
 
   /// Whether [event] just raised a banner, rather than adding to history or
-  /// updating one in silence.
+  /// updating one in silence. A toast lights and sounds nothing.
   bool _popsUp(DesktopNotificationEvent event) {
     final notification = event.notification;
     return event.kind != DesktopNotificationEventKind.closed &&
         notification != null &&
         notification.alert &&
+        !notification.toast &&
         !notification.historyOnly &&
         state.bannerQueue.contains(notification.id);
   }

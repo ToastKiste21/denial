@@ -12,6 +12,7 @@ DesktopNotificationEvent notificationEvent(
   String groupKey = '',
   bool groupSummary = false,
   bool clearable = true,
+  String category = '',
   DesktopNotificationUrgency urgency = DesktopNotificationUrgency.normal,
   DesktopNotificationEventKind kind = DesktopNotificationEventKind.added,
 }) => DesktopNotificationEvent(
@@ -27,7 +28,7 @@ DesktopNotificationEvent notificationEvent(
     body: '',
     actions: const [],
     urgency: urgency,
-    category: '',
+    category: category,
     desktopEntry: desktopEntry,
     imagePath: '',
     imageData: null,

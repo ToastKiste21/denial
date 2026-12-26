@@ -144,6 +144,27 @@ class DesktopNotification {
   /// Someone has to answer now. It shows until it is answered or gone.
   bool get ringing => incomingCall || ringingAlarm;
 
+  /// A few words an app shows for a moment, such as "Copied":
+  /// `x-denial.toast`. It takes no taps, never lights the screen and is
+  /// never on the lock screen, for it can hold a code.
+  bool get toast => category == 'x-denial.toast';
+
+  /// Whether it has a banner. Do not disturb leaves the critical ones, and
+  /// toasts, which answer what the user just did.
+  bool showsBanner({required bool doNotDisturb}) =>
+      !historyOnly &&
+      (!doNotDisturb ||
+          toast ||
+          urgency == DesktopNotificationUrgency.critical);
+
+  /// Where its banner queues: a call that rings before an alarm that does,
+  /// and both before the rest, so nothing slides over their buttons.
+  int get bannerRank => incomingCall
+      ? 0
+      : ringingAlarm
+      ? 1
+      : 2;
+
   /// A tap opens something: the default action, else the desktop entry's app.
   bool get opensApp =>
       desktopEntry.isNotEmpty ||

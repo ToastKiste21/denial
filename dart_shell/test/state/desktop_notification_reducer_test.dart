@@ -113,6 +113,120 @@ void main() {
     expect(state.bannerQueue, [6, 5, 3, 2]);
   });
 
+  test('nothing takes the banner of a ringing call', () {
+    final reducer = DesktopNotificationReducer();
+    var state = const DesktopNotificationsState();
+    DesktopNotificationsState apply(DesktopNotificationEvent event) =>
+        state = reducer.apply(state, event).state;
+    List<int> shown() => [
+      for (final notification in state.bannerNotifications) notification.id,
+    ];
+    DesktopNotificationEvent call(
+      int id, {
+      DesktopNotificationEventKind kind = DesktopNotificationEventKind.added,
+    }) => notificationEvent(
+      id,
+      kind: kind,
+      groupKey: 'chat',
+      category: 'call.incoming',
+      urgency: DesktopNotificationUrgency.critical,
+    );
+    DesktopNotificationEvent toast(int id) => notificationEvent(
+      id,
+      groupKey: 'chat',
+      category: 'x-denial.toast',
+      transient: true,
+      timeout: 2000,
+    );
+
+    // Neither a toast nor a message without a group of its own, nor another
+    // app: they wait behind it and leave it standing.
+    apply(call(1));
+    apply(toast(2));
+    expect(shown(), [1, 2]);
+    apply(closeNotification(2, reason: 1));
+    expect(shown(), [1]);
+    apply(notificationEvent(3, groupKey: 'chat'));
+    expect(shown(), [1, 3]);
+    apply(notificationEvent(4, groupKey: 'mail'));
+    expect(shown(), [1, 4, 3]);
+
+    // Not even a second call, or the first one ringing on.
+    apply(call(5));
+    expect(shown(), [1, 5, 4]);
+    apply(call(1, kind: DesktopNotificationEventKind.replaced));
+    apply(call(5, kind: DesktopNotificationEventKind.replaced));
+    expect(shown(), [1, 5, 4]);
+    apply(closeNotification(5));
+
+    // Answered or gone, it leaves; the others have their turn.
+    apply(closeNotification(1));
+    expect(shown(), [4, 3]);
+    apply(closeNotification(4));
+    expect(shown(), [3]);
+  });
+
+  test('a call goes before an alarm, and a full queue keeps both', () {
+    final reducer = DesktopNotificationReducer();
+    var state = const DesktopNotificationsState();
+    void ring(int id, String category) => state = reducer
+        .apply(
+          state,
+          notificationEvent(
+            id,
+            category: category,
+            urgency: DesktopNotificationUrgency.critical,
+          ),
+        )
+        .state;
+
+    ring(1, 'alarm.ringing');
+    ring(2, 'call.incoming');
+    for (var id = 3; id < 40; id++) {
+      state = reducer.apply(state, notificationEvent(id)).state;
+    }
+    expect(state.bannerQueue, hasLength(24));
+    expect(state.bannerQueue.take(3), [2, 1, 39]);
+  });
+
+  test('a toast takes no banner and shows whatever is quiet', () {
+    final reducer = DesktopNotificationReducer();
+    var state = const DesktopNotificationsState(doNotDisturb: true);
+    DesktopNotificationsState apply(DesktopNotificationEvent event) =>
+        state = reducer.apply(state, event).state;
+    List<int> shown() => [
+      for (final notification in state.bannerNotifications) notification.id,
+    ];
+    DesktopNotificationEvent toast(int id) => notificationEvent(
+      id,
+      groupKey: 'chat',
+      category: 'x-denial.toast',
+      transient: true,
+      timeout: 2000,
+    );
+
+    apply(notificationEvent(1, groupKey: 'chat'));
+    apply(toast(2));
+    expect(shown(), [2]);
+    expect(state.history.map((record) => record.notification.id), [1]);
+
+    // It can hold a code: never on the lock screen.
+    expect(state.lockedBannerNotifications, isEmpty);
+
+    // Its app's message comes back once it is gone.
+    state = const DesktopNotificationsState();
+    apply(notificationEvent(3, groupKey: 'chat'));
+    apply(toast(4));
+    expect(shown(), [4, 3]);
+    expect(state.lockedBannerNotifications.map((shown) => shown.id), [3]);
+    apply(closeNotification(4, reason: 1));
+    expect(shown(), [3]);
+    // A message leaves a toast its time.
+    apply(toast(5));
+    apply(notificationEvent(6, groupKey: 'chat'));
+    expect(shown(), [6, 5]);
+  });
+
   test('groups stack from two members, newest first', () {
     final reducer = DesktopNotificationReducer();
     var state = const DesktopNotificationsState();

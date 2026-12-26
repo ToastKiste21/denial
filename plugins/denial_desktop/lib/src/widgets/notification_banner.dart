@@ -70,6 +70,8 @@ class NotificationBannerLayer extends ConsumerWidget {
     final notifications =
         locked && previewMode == NotificationPreviewMode.hidden
         ? const <DesktopNotification>[]
+        : locked
+        ? notificationState.lockedBannerNotifications
         : notificationState.bannerNotifications;
     final controller = ref.read(desktopNotificationsProvider.notifier);
     if (mobile) {
@@ -236,7 +238,7 @@ class _NotificationBannerViewState extends State<NotificationBannerView> {
             visible: entry.visible,
             entryOffset: widget.entryOffset,
             previewMode: widget.previewMode,
-            interactive: widget.interactive,
+            interactive: widget.interactive && !entry.notification.toast,
             onDismiss: widget.onDismiss,
             onDefaultAction: widget.onDefaultAction,
             onAction: widget.onAction,

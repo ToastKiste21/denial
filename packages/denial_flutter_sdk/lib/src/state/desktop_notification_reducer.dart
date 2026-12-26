@@ -1,5 +1,7 @@
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../models/desktop_notification.dart';
 import 'desktop_notifications_state.dart';
 
@@ -45,25 +47,39 @@ final class DesktopNotificationReducer {
       pending = _removePending(pending, id);
 
       // A quiet update leaves a showing banner in place, with the new content.
-      // An alert takes over its group's banner: one banner per group.
-      final showBanner =
-          !notification.historyOnly &&
-          (!state.doNotDisturb ||
-              notification.urgency == DesktopNotificationUrgency.critical);
-      if (!showBanner) {
+      // An alert takes over its group's banner: one banner per group. What
+      // rings and toasts stand apart from their group.
+      if (!notification.showsBanner(doNotDisturb: state.doNotDisturb)) {
         banners = _removeBanner(banners, id);
       } else if (notification.alert) {
         final group = notification.groupingKey;
-        bool sameGroup(int other) =>
-            other != id && active[other]?.groupingKey == group;
-        final index = banners.indexOf(id);
-        if (index != 0 ||
-            banners.length > maxBannerQueue ||
-            banners.any(sameGroup)) {
-          final updated = List<int>.of(banners)
-            ..removeWhere((other) => other == id || sameGroup(other));
-          updated.insert(0, id);
-          if (updated.length > maxBannerQueue) updated.length = maxBannerQueue;
+        bool apart(DesktopNotification it) => it.ringing || it.toast;
+        bool sameGroup(int other) {
+          final shown = active[other];
+          return other != id &&
+              shown != null &&
+              !apart(notification) &&
+              !apart(shown) &&
+              shown.groupingKey == group;
+        }
+
+        final updated = List<int>.of(banners)
+          ..removeWhere((other) => other == id || sameGroup(other));
+        final rank = notification.bannerRank;
+        // The newest comes first, except that what rings stays where it is
+        // while others start to.
+        var place = updated.indexWhere((other) {
+          final otherRank = active[other]?.bannerRank ?? rank;
+          return notification.ringing ? otherRank > rank : otherRank >= rank;
+        });
+        if (place < 0) place = updated.length;
+        if (notification.ringing) {
+          final kept = banners.indexOf(id);
+          if (kept >= 0 && kept < place) place = kept;
+        }
+        updated.insert(place, id);
+        if (updated.length > maxBannerQueue) updated.length = maxBannerQueue;
+        if (!listEquals(updated, banners)) {
           banners = UnmodifiableListView(updated);
         }
       }

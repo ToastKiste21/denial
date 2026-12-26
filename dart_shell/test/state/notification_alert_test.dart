@@ -181,7 +181,7 @@ void main() {
     ring();
     final alarm = id;
     post();
-    expect(shown(), [id, alarm]);
+    expect(shown(), [alarm, id]);
     container.read(shellSettingsProvider.notifier).setDoNotDisturb(true);
     await Future<void>.delayed(Duration.zero);
     expect(shown(), [alarm]);
@@ -228,6 +228,21 @@ void main() {
     expect(alerts.given, isEmpty);
     post(category: 'x-denial.screenshot');
     expect(alerts.given, hasLength(1));
+  });
+
+  test('a toast lights and sounds nothing', () async {
+    for (final doNotDisturb in [false, true]) {
+      await start(
+        ShellNotificationSettings(wakeScreen: true, doNotDisturb: doNotDisturb),
+      );
+      post(category: 'x-denial.toast');
+      expect(
+        container.read(desktopNotificationsProvider).bannerNotification?.id,
+        id,
+      );
+      expect(bridge.lit, 0);
+      expect(alerts.given, isEmpty);
+    }
   });
 
   test('the choices of the user are kept', () async {

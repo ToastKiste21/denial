@@ -80,7 +80,6 @@ class DesktopNotificationsState {
   });
 
   static const int maxVisibleBanners = 3;
-  static const bool criticalBypassesDoNotDisturb = true;
 
   final Map<int, DesktopNotification> active;
   final List<DesktopNotificationRecord> history;
@@ -90,18 +89,20 @@ class DesktopNotificationsState {
   final NotificationPreviewMode lockPreview;
   final DesktopNotificationEvent? lastEvent;
 
-  List<DesktopNotification> get bannerNotifications {
+  List<DesktopNotification> get bannerNotifications => _banners();
+
+  /// The banners a lock screen may show.
+  List<DesktopNotification> get lockedBannerNotifications =>
+      _banners(locked: true);
+
+  List<DesktopNotification> _banners({bool locked = false}) {
     final visible = <DesktopNotification>[];
     for (final id in bannerQueue) {
       final notification = active[id];
       if (notification == null ||
-          notification.historyOnly ||
-          pendingDismissals.contains(id)) {
-        continue;
-      }
-      if (doNotDisturb &&
-          !(criticalBypassesDoNotDisturb &&
-              notification.urgency == DesktopNotificationUrgency.critical)) {
+          pendingDismissals.contains(id) ||
+          (locked && notification.toast) ||
+          !notification.showsBanner(doNotDisturb: doNotDisturb)) {
         continue;
       }
       visible.add(notification);
