@@ -981,6 +981,7 @@ impl Session<'_, '_> {
     }
 
     fn shutdown(&mut self, restore_framebuffer: bool) -> Result<(), Box<dyn Error>> {
+        shutdown_watch::step("pictures and gamma");
         if let Some(frontend) = self.events.wayland.as_mut() {
             frontend.queue_persistence_widget_snapshots(Instant::now(), true);
             let _ = frontend.process_widget_snapshots(self.renderer, true);
@@ -1002,11 +1003,15 @@ impl Session<'_, '_> {
                 warn!(%error, "could not restore DRM gamma state during shutdown");
             }
         }
+        shutdown_watch::step("page flips");
         self.quiesce_flutter_page_flips(restore_framebuffer);
+        shutdown_watch::step("display commits");
         self.scheduler.shutdown_volition();
+        shutdown_watch::step("Flutter engine");
         self.flutter
             .shutdown()
             .map_err(|error| format!("Flutter engine shutdown failed: {error}"))?;
+        shutdown_watch::step("session state");
         Ok(())
     }
 
@@ -1368,6 +1373,9 @@ pub(super) fn run_flutter_event_loop(
     // unnecessary and dangerous here: an atomic commit can wait forever on a
     // fence owned by the compositor which is currently tearing down. Finite
     // KMS tests still restore their captured state after a successful drain.
+    if duration.is_none() {
+        shutdown_watch::start();
+    }
     session.shutdown(duration.is_none())?;
 
     let elapsed = started.elapsed();

@@ -124,6 +124,8 @@ mod session_end;
 mod settings;
 #[path = "deniald/settings_watch.rs"]
 mod settings_watch;
+#[path = "deniald/shutdown_watch.rs"]
+mod shutdown_watch;
 #[path = "deniald/sleep_transition.rs"]
 mod sleep_transition;
 #[path = "deniald/startup.rs"]

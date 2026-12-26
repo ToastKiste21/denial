@@ -1039,6 +1039,9 @@ pub(super) fn run(options: Options) -> Result<(), Box<dyn Error>> {
     let mut restore_failures = restore.failures;
     restore_failures.extend(gamma_restore_failures);
 
+    if systemd_environment_restore.is_some() {
+        shutdown_watch::step("graphical-session target");
+    }
     if let Some(restore) = systemd_environment_restore.as_ref()
         && let Err(error) = stop_systemd_graphical_session(restore)
     {

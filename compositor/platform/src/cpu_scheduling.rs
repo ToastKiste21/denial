@@ -808,6 +808,7 @@ pub fn normalize_current_worker(role: &'static str) {
             | "clipboard-dnd"
             | "cpu-hints"
             | "priority-restore"
+            | "shutdown-watch"
     ));
     if let Err(error) = normalize_current_thread() {
         warn!(
