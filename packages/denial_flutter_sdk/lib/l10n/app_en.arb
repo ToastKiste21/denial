@@ -1189,6 +1189,15 @@
   "@lockMetricUnavailable": {
     "description": "English UI text for lockMetricUnavailable."
   },
+  "lockNextAlarm": "Alarm {time}",
+  "@lockNextAlarm": {
+    "description": "A line over the date on the phone's lock screen, and the status bar mark's accessible label: when the clock app's next alarm rings, within a day.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "lockOnScreenKeyboard": "On-screen keyboard",
   "@lockOnScreenKeyboard": {
     "description": "English UI text for lockOnScreenKeyboard."

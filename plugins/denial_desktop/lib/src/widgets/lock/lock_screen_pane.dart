@@ -1063,6 +1063,8 @@ class _LiveLockClockBlock extends ConsumerWidget {
             ),
           )
         : HomeWeatherInfo.unavailable;
+    // Every layer keeps its place, also those that do not paint it.
+    final alarm = desktop ? null : ref.watch(upcomingAlarmProvider);
     return _LockClockBlock(
       clock: HomeClockInfo(
         now: now,
@@ -1076,7 +1078,11 @@ class _LiveLockClockBlock extends ConsumerWidget {
       scale: scale,
       scaleAlignment: scaleAlignment,
       showSystemStatus: showSystemStatus,
-      caption: caption,
+      caption:
+          caption ??
+          (alarm == null
+              ? null
+              : context.l10n.lockNextAlarm(localizedTime(context, alarm))),
       block: block,
       parts: parts,
     );

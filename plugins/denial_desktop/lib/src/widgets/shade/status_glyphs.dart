@@ -917,10 +917,37 @@ class StatusCluster extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _AlarmMark(color: color, scale: scale),
         MobileConnectivityMarks(color: color, scale: scale),
         SizedBox(width: StatusRowMetrics(scale).groupGap),
         BatteryMark(status: battery, scale: scale, color: color),
       ],
+    );
+  }
+}
+
+/// An alarm clock while an alarm rings within a day.
+class _AlarmMark extends LiveGatedConsumerWidget {
+  const _AlarmMark({this.color, required this.scale});
+
+  final Color? color;
+  final double scale;
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final alarm = ref.watch(upcomingAlarmProvider);
+    if (alarm == null) return const SizedBox.shrink();
+    final metrics = StatusRowMetrics(scale);
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: metrics.groupGap),
+      child: Semantics(
+        label: context.l10n.lockNextAlarm(localizedTime(context, alarm)),
+        child: _IconGlyph(
+          icon: Icons.alarm_rounded,
+          metrics: metrics,
+          color: color ?? context.shellColors.textPrimary,
+        ),
+      ),
     );
   }
 }
@@ -1080,7 +1107,7 @@ class MobileConnectivityMarks extends LiveGatedConsumerWidget {
   }
 }
 
-/// The airplane or the hotspot, its ink as tall as the other marks.
+/// The airplane, the hotspot or the alarm clock, its ink as tall as the other marks.
 class _IconGlyph extends StatelessWidget {
   const _IconGlyph({
     required this.icon,

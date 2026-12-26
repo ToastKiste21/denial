@@ -857,6 +857,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockMetricUnavailable => '--';
 
   @override
+  String lockNextAlarm(String time) {
+    return 'Alarm $time';
+  }
+
+  @override
   String get lockOnScreenKeyboard => 'On-screen keyboard';
 
   @override

@@ -1549,6 +1549,12 @@ abstract class AppLocalizations {
   /// **'--'**
   String get lockMetricUnavailable;
 
+  /// A line over the date on the phone's lock screen, and the status bar mark's accessible label: when the clock app's next alarm rings, within a day.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm {time}'**
+  String lockNextAlarm(String time);
+
   /// English UI text for lockOnScreenKeyboard.
   ///
   /// In en, this message translates to:

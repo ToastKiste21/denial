@@ -821,6 +821,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lockMetricUnavailable => '--';
 
   @override
+  String lockNextAlarm(String time) {
+    return '闹钟 $time';
+  }
+
+  @override
   String get lockOnScreenKeyboard => '屏幕键盘';
 
   @override

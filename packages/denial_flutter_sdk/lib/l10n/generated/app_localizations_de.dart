@@ -858,6 +858,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lockMetricUnavailable => '--';
 
   @override
+  String lockNextAlarm(String time) {
+    return 'Wecker $time';
+  }
+
+  @override
   String get lockOnScreenKeyboard => 'Bildschirmtastatur';
 
   @override

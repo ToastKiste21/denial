@@ -71,6 +71,48 @@ class _ConnectedWifi extends NetworkConnectivityController {
 }
 
 void main() {
+  testWidgets('an alarm within a day shows in the status row', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final alarms = StreamController<DateTime?>();
+    addTearDown(() => unawaited(alarms.close()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          networkConnectivityProvider.overrideWith(_ConnectedWifi.new),
+          mobileNetworkProvider.overrideWith((ref) => const Stream.empty()),
+          nextAlarmProvider.overrideWith((ref) => alarms.stream),
+          clockProvider.overrideWith(
+            (ref) => Stream.value(DateTime(2026, 1, 1, 22)),
+          ),
+        ],
+        child: const DenialLocalizationScope(
+          locale: Locale('en'),
+          twentyFourHourClock: true,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: StatusCluster(battery: BatteryStatus.unknown)),
+          ),
+        ),
+      ),
+    );
+    Future<void> next(DateTime? alarm) async {
+      alarms.add(alarm);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+    }
+
+    final label = find.bySemanticsLabel('Alarm 06:45');
+    expect(label, findsNothing);
+    await next(DateTime(2026, 1, 2, 6, 45));
+    expect(label, findsOneWidget);
+    await next(DateTime(2026, 1, 3, 6, 45));
+    expect(label, findsNothing);
+    await next(null);
+    expect(label, findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('the hotspot shows for as long as it is on', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(

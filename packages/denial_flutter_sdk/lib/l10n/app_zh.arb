@@ -242,6 +242,7 @@
   "lockKeyboardSpace": "空格",
   "lockKeyboardSymbols": "符号",
   "lockMetricUnavailable": "--",
+  "lockNextAlarm": "闹钟 {time}",
   "lockOnScreenKeyboard": "屏幕键盘",
   "lockPamVerified": "身份已验证",
   "lockPasswordObscured": "密码，已隐藏",

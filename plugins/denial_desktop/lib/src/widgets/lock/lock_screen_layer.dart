@@ -41,7 +41,8 @@ import 'package:denial_flutter_sdk/system_services.dart'
         emergencyCallsTestedProvider,
         hapticsServiceProvider,
         mediaPlaybackProvider,
-        mobileNetworkProvider;
+        mobileNetworkProvider,
+        upcomingAlarmProvider;
 import 'package:denial_flutter_sdk/motion.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:denial_flutter_sdk/glass_configuration.dart';

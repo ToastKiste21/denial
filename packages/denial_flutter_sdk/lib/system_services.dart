@@ -135,5 +135,11 @@ export 'src/services/hotspot_service.dart'
         HotspotSnapshot,
         hotspotConnectionUuid,
         hotspotServiceProvider;
+export 'src/services/next_alarm_service.dart'
+    show
+        nextAlarmOf,
+        nextAlarmProvider,
+        NextAlarmService,
+        upcomingAlarmProvider;
 export 'src/services/nfc_service.dart'
     show NfcFault, NfcPhase, NfcReading, NfcService, nfcServiceProvider;

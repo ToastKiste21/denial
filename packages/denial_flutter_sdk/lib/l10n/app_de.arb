@@ -242,6 +242,7 @@
   "lockKeyboardSpace": "Leertaste",
   "lockKeyboardSymbols": "Symbole",
   "lockMetricUnavailable": "--",
+  "lockNextAlarm": "Wecker {time}",
   "lockOnScreenKeyboard": "Bildschirmtastatur",
   "lockPamVerified": "Identität bestätigt",
   "lockPasswordObscured": "Passwort, verdeckt",
