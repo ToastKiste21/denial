@@ -20,11 +20,11 @@ pub(crate) enum HeldVolumeKey {
     Shutter { camera: WlSurface, entered: bool },
 }
 
-/// Whether the camera in front takes the volume keys. During a call and on a
+/// Whether the camera's viewfinder in front takes the volume keys. During a call and on a
 /// dark screen they stay the volume, and so they do under a page that hides
 /// the camera.
-const fn is_shutter(camera_in_front: bool, call: bool, dark: bool, page: bool) -> bool {
-    camera_in_front && !call && !dark && !page
+const fn is_shutter(viewfinder: bool, call: bool, dark: bool, page: bool) -> bool {
+    viewfinder && !call && !dark && !page
 }
 
 /// True when the key goes nowhere else.
@@ -50,7 +50,7 @@ pub(super) fn take(
         let camera = state
             .wayland
             .as_ref()
-            .and_then(|frontend| frontend.camera_in_front());
+            .and_then(|frontend| frontend.viewfinder_in_front());
         if !is_shutter(
             camera.is_some(),
             !state.call_notifications.is_empty(),
