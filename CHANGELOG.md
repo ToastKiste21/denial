@@ -13,6 +13,22 @@ boundaries may change before 1.0.
   these keys come first.
 - When the settings file cannot be read, Denial starts with the settings of
   the last start that could, says so, and keeps a copy of the file beside it.
+- `accessibility.reduceMotion` in the settings (off by default) cuts the
+  shell's movements short and takes their bounce away.
+  `accessibility.longerHints` (off by default) keeps the phone's volume bar
+  for 4 seconds instead of 1.5.
+- A media player that starts pauses the ones that play, be they programs or
+  Android apps, but not during a call or an alarm.
+  `sound.pauseOtherMedia` in the settings turns it off. With several
+  players the phone's media card has a button to the next one, and for a
+  podcast or a video it jumps 10 seconds back and 30 ahead.
+- The search of the phone's app drawer also finds pages of Settings,
+  contacts and files by their name. A phone that was never set up starts
+  with the drawer on.
+- The phone says when its modem failed, and that emergency calls do not
+  work either.
+- The last battery warning comes at 4% and says that the device turns off.
+  From 10% on, a warning names an alarm of the next twelve hours.
 - On the phone the volume keys snooze a ringing alarm, and are the camera's
   shutter while the camera is in front; the power key snoozes an alarm too.
 - The next alarm of the coming day stands on the phone's lock screen, and an
@@ -151,6 +167,10 @@ boundaries may change before 1.0.
 - An app that keeps the screen on no longer keeps the phone's lock screen lit:
   it goes dark as if untouched, while the phone still stays awake. That goes
   for a navigation app under the lock screen too.
+- The buttons of a notification on the phone are larger and further apart.
+- The on-screen keyboard puts quotation marks and brackets around a word:
+  no space after an opening one, none before a closing one, and the word
+  after an opening one still gets its capital.
 - An untouched lock screen on the phone goes dark after 15 seconds, or sooner
   if the display timeout is shorter; a timeout of never still means never. A
   call, a ringing alarm and the lock

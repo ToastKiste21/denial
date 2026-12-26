@@ -23,6 +23,11 @@ pass their tests on a PC, but nobody has used them for real yet:
   clock's alarm lighting it after the power key, also with do not disturb.
 - **The notification about an unreadable settings file.**
 - **A ringing call of an Android app**, whose banner should stay.
+- **Reduced motion** and the volume bar's longer stay.
+- **One media player at a time**, between a program and an Android app, and
+  the media card's jumps and its button to the next player.
+- **The drawer's search** in Settings, contacts and files.
+- **The notification of a failed modem**, and the battery's last warning.
 
 `UNTESTED.md` in denial-apps, at the commit `settings/SOURCE_LOCK.json` names,
 lists the same for Settings and Camera.
