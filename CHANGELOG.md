@@ -131,6 +131,10 @@ boundaries may change before 1.0.
   between them. A Camera that installs `org.denialwm.Camera.Locked.desktop`
   opens over the lock screen without unlocking, in a mode that shows only the
   photos it took itself; it closes when the phone unlocks or goes dark.
+- The software keyboard has an emoji layer, by a key beside the comma on the
+  numbers page: a tab for each group and one for the emoji typed last. It
+  types € £ ¥ § ° „ “ ‚ ‘ – … • × from the second page of signs, and a long
+  press on a sign offers its relatives.
 - The software keyboard learns words: a correction taken back, or a word
   picked over its correction, is not corrected again and is suggested. It
   learns nothing in password and other sensitive fields. The words stay in

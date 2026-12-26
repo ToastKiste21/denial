@@ -2153,6 +2153,78 @@ abstract class AppLocalizations {
   /// **'DEL'**
   String get oskDeleteKey;
 
+  /// On-screen keyboard: name of the key that opens the emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get oskEmoji;
+
+  /// On-screen keyboard: a group of emoji, such as balls and medals.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get oskEmojiActivities;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Flags'**
+  String get oskEmojiFlags;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get oskEmojiFood;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals and nature'**
+  String get oskEmojiNature;
+
+  /// On-screen keyboard: in place of the recently used emoji while there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'The emoji you type show up here'**
+  String get oskEmojiNoneYet;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Objects'**
+  String get oskEmojiObjects;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get oskEmojiPeople;
+
+  /// On-screen keyboard: the emoji typed last.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently used'**
+  String get oskEmojiRecent;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Smileys'**
+  String get oskEmojiSmileys;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols'**
+  String get oskEmojiSymbols;
+
+  /// On-screen keyboard: a group of emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel and places'**
+  String get oskEmojiTravel;
+
   /// On-screen keyboard: accessible name of the End key on the shortcut keys row.
   ///
   /// In en, this message translates to:

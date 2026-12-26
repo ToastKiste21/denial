@@ -1701,6 +1701,54 @@
   "@oskDeleteKey": {
     "description": "On-screen keyboard: cap of the Delete key on the shortcut keys row; as short as the other caps."
   },
+  "oskEmoji": "Emoji",
+  "@oskEmoji": {
+    "description": "On-screen keyboard: name of the key that opens the emoji."
+  },
+  "oskEmojiActivities": "Activities",
+  "@oskEmojiActivities": {
+    "description": "On-screen keyboard: a group of emoji, such as balls and medals."
+  },
+  "oskEmojiFlags": "Flags",
+  "@oskEmojiFlags": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiFood": "Food and drink",
+  "@oskEmojiFood": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiNature": "Animals and nature",
+  "@oskEmojiNature": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiNoneYet": "The emoji you type show up here",
+  "@oskEmojiNoneYet": {
+    "description": "On-screen keyboard: in place of the recently used emoji while there are none."
+  },
+  "oskEmojiObjects": "Objects",
+  "@oskEmojiObjects": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiPeople": "People",
+  "@oskEmojiPeople": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiRecent": "Recently used",
+  "@oskEmojiRecent": {
+    "description": "On-screen keyboard: the emoji typed last."
+  },
+  "oskEmojiSmileys": "Smileys",
+  "@oskEmojiSmileys": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiSymbols": "Symbols",
+  "@oskEmojiSymbols": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
+  "oskEmojiTravel": "Travel and places",
+  "@oskEmojiTravel": {
+    "description": "On-screen keyboard: a group of emoji."
+  },
   "oskEnd": "End",
   "@oskEnd": {
     "description": "On-screen keyboard: accessible name of the End key on the shortcut keys row."

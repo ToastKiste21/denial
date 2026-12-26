@@ -146,4 +146,66 @@ void main() {
       expect(phone.memory.words, isEmpty);
     });
   });
+
+  testWidgets('a secret field neither notes nor shows the emoji typed', (
+    tester,
+  ) async {
+    final phone = OskPhone(tester);
+    phone.memory.usedEmoji('🐵');
+    await phone.start();
+    for (final hint in [OskPhone.hidden, OskPhone.sensitive]) {
+      await phone.openEditor(hint: hint);
+      await phone.tap('Numbers and symbols');
+      await phone.tap('Emoji');
+      await phone.tap('Recently used');
+      expect(find.text('🐵'), findsNothing);
+      await phone.tap('Smileys');
+      await tester.tap(find.text('😀'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(phone.text, '😀');
+      expect(phone.memory.recentEmoji, ['🐵']);
+    }
+  });
+
+  testWidgets('emoji by group, and the ones typed last', (tester) async {
+    final phone = OskPhone(tester);
+    await phone.start();
+    await phone.tap('Numbers and symbols');
+    await phone.tap('Emoji');
+    // With none typed yet it opens on the smileys.
+    await tester.tap(find.text('😀'));
+    await phone.tap('Animals and nature');
+    await tester.tap(find.text('🐵'));
+    await tester.tap(find.text('🐵'));
+    expect(phone.text, '😀🐵🐵');
+    expect(phone.intents.last.text, '🐵');
+    await phone.tap('Recently used');
+    expect(find.text('😀'), findsOneWidget);
+    expect(phone.memory.recentEmoji, ['🐵', '😀']);
+
+    // The bottom row stays the keyboard's own.
+    await phone.tap('Backspace');
+    await phone.tap('Space');
+    expect(phone.text, '😀🐵 ');
+    expect(find.text('🐵'), findsOneWidget);
+    await phone.tap('Letters');
+    expect(find.text('🐵'), findsNothing);
+    await phone.type('a');
+    expect(phone.text, '😀🐵 a');
+  });
+
+  testWidgets('a Backspace takes an emoji whole', (tester) async {
+    final phone = OskPhone(tester);
+    await phone.start();
+    await phone.type('gut');
+    await phone.tap('Numbers and symbols');
+    await phone.tap('Emoji');
+    await phone.tap('Flags');
+    await tester.tap(find.text('🏴‍☠️'));
+    await phone.tap('Backspace');
+    await phone.tap('Letters');
+    // The keyboard knows the word before the emoji again.
+    await phone.type('e');
+    expect(phone.asked.last, 'gute');
+  });
 }

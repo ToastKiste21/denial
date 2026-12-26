@@ -1204,6 +1204,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oskDeleteKey => 'DEL';
 
   @override
+  String get oskEmoji => 'Emoji';
+
+  @override
+  String get oskEmojiActivities => 'Activities';
+
+  @override
+  String get oskEmojiFlags => 'Flags';
+
+  @override
+  String get oskEmojiFood => 'Food and drink';
+
+  @override
+  String get oskEmojiNature => 'Animals and nature';
+
+  @override
+  String get oskEmojiNoneYet => 'The emoji you type show up here';
+
+  @override
+  String get oskEmojiObjects => 'Objects';
+
+  @override
+  String get oskEmojiPeople => 'People';
+
+  @override
+  String get oskEmojiRecent => 'Recently used';
+
+  @override
+  String get oskEmojiSmileys => 'Smileys';
+
+  @override
+  String get oskEmojiSymbols => 'Symbols';
+
+  @override
+  String get oskEmojiTravel => 'Travel and places';
+
+  @override
   String get oskEnd => 'End';
 
   @override

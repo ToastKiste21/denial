@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:denial_desktop/src/widgets/osk/osk_emoji.dart';
 import 'package:denial_desktop/src/widgets/osk/osk_memory.dart';
 import 'package:test/test.dart';
 
@@ -88,4 +89,13 @@ void main() {
       expect(memory.words, ['moin']);
     },
   );
+
+  test('every group has emoji and none twice', () {
+    final all = [for (final group in OskEmojiGroup.values) ...group.emoji];
+    expect(all.toSet(), hasLength(all.length));
+    expect(all, isNot(contains('')));
+    for (final group in OskEmojiGroup.values) {
+      expect(group.emoji, isNotEmpty);
+    }
+  });
 }

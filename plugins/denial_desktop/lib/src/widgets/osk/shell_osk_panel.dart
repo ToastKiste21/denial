@@ -16,6 +16,7 @@ import 'package:denial_flutter_sdk/tokens.dart';
 
 import 'package:denial_desktop/src/state/reference_shell_metrics.dart';
 import 'package:denial_desktop/src/widgets/osk/osk_denial_mark.dart';
+import 'package:denial_desktop/src/widgets/osk/osk_emoji_board.dart';
 import 'package:denial_desktop/src/widgets/osk/osk_layouts.dart';
 import 'package:denial_desktop/src/widgets/osk/osk_memory.dart';
 
@@ -236,8 +237,8 @@ class ShellOskPanel extends StatefulWidget {
   /// Replaces a mistyped word with its top correction on space or punctuation.
   final bool autocorrect;
 
-  /// The words the keyboard learned; without one the panel remembers them
-  /// while it lives.
+  /// The words the keyboard learned and the emoji typed last; without one the
+  /// panel remembers them while it lives.
   final OskMemory? memory;
 
   /// Shows a key bubble above the finger while a key is pressed.
@@ -331,6 +332,7 @@ abstract final class _ContentType {
   static const purposeAlpha = 1;
   static const purposeName = 7;
   static const numericPurposes = {2, 3, 4, 9};
+  static const secretPurposes = {8, 9};
 }
 
 class _Touch {
@@ -877,6 +879,17 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
 
   OskMemory get _memory => widget.memory ?? _ownMemory;
 
+  /// The editor holds a secret, or text it wants kept nowhere.
+  bool get _secret {
+    final input = _input;
+    return input != null &&
+        input.active &&
+        (input.contentHint &
+                    (_ContentType.hintHidden | _ContentType.hintSensitive) !=
+                0 ||
+            _ContentType.secretPurposes.contains(input.contentPurpose));
+  }
+
   /// The user wants [word] as it is. A learned word may still get its own
   /// capitals.
   bool _keeps(String word, String correction) =>
@@ -1128,6 +1141,14 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
       _requestedWord = null;
       _wordChanged();
     }
+  }
+
+  void _typeEmoji(String emoji) {
+    widget.onKeyDown?.call();
+    _noteOskEdit();
+    widget.onKey?.call(ShellOskKeyIntent.text(emoji));
+    _update(() => _remember(emoji));
+    if (!_secret) _memory.usedEmoji(emoji);
   }
 
   /// The layout's own accents first, then those of the languages
@@ -1510,6 +1531,8 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
         _setLayer(_OskLayer.symbols);
       case _OskControl.letters:
         _setLayer(_OskLayer.letters);
+      case _OskControl.emoji:
+        _setLayer(_OskLayer.emoji);
       case _OskControl.space:
         _sendTyped(const ShellOskKeyIntent.space(), ' ');
       case _OskControl.backspace:
@@ -1592,12 +1615,22 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     });
   }
 
-  static String _dropLastCodePoint(String text) {
+  /// What a Backspace leaves of [text]: an emoji goes whole, a mark on a
+  /// letter alone.
+  static String _dropLast(String text) {
     if (text.isEmpty) return text;
+    final character = text.characters.last;
+    if (_emoji.hasMatch(character)) {
+      return text.substring(0, text.length - character.length);
+    }
     final last = text.codeUnitAt(text.length - 1);
     final drop = text.length >= 2 && last >= 0xDC00 && last <= 0xDFFF ? 2 : 1;
     return text.substring(0, text.length - drop);
   }
+
+  // The lint does not know the property; the engine does.
+  // ignore: valid_regexps
+  static final _emoji = RegExp(r'\p{Emoji_Presentation}|\uFE0F', unicode: true);
 
   void _backspace() {
     if (_ctrlArmed || _altArmed || _superArmed) {
@@ -1639,7 +1672,7 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     widget.onKey?.call(const ShellOskKeyIntent.backspace());
     _update(() {
       if (_typed.isNotEmpty) {
-        _typed = _dropLastCodePoint(_typed);
+        _typed = _dropLast(_typed);
       } else if (!_typedSinceBegin) {
         // Backspace before anything was known in this session deletes
         // pre-existing text before our buffer, unless the editor confirms
@@ -1703,7 +1736,8 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     }
     _OskLayer? nextLayer;
     if (intent.action == ShellOskKeyAction.space &&
-        _layer != _OskLayer.letters) {
+        _layer != _OskLayer.letters &&
+        _layer != _OskLayer.emoji) {
       nextLayer = _isNumericEditor ? _OskLayer.numbers : _OskLayer.letters;
     }
     _sendSeparator(intent, text, nextLayer: nextLayer);
@@ -1750,6 +1784,7 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     _OskLayer.letters => _letterRows,
     _OskLayer.numbers => _numberRows,
     _OskLayer.symbols => _extraSymbolRows,
+    _OskLayer.emoji => _emojiRows,
   };
 
   void _toggleShortcuts() {
@@ -1767,12 +1802,15 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
         ? null
         : _strip;
     final view = MediaQuery.sizeOf(context);
-    final split =
+    final emoji = _layer == _OskLayer.emoji;
+    final splits =
         !deck && ReferenceShellMetrics.oskSplit(view, split: widget.split);
+    // The emoji take the middle of a split board too.
+    final split = splits && !emoji;
     final atSides =
         !deck &&
         ReferenceShellMetrics.oskShortcutsAtSides(view, split: widget.split);
-    final shortcutRow = !deck && widget.shortcuts && !atSides && !split;
+    final shortcutRow = !deck && widget.shortcuts && !atSides && !splits;
     _ctrlOnSymbols = !deck && !atSides && !shortcutRow && !split;
 
     return LayoutBuilder(
@@ -1899,7 +1937,9 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
                 suggestions,
                 height: stripHeight,
                 deck: deck,
-                shortcuts: (deck || atSides || split) ? null : widget.shortcuts,
+                shortcuts: (deck || atSides || splits)
+                    ? null
+                    : widget.shortcuts,
                 narrow: split,
               );
         final stripRect = geometry.split?.strip;
@@ -1939,6 +1979,18 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
                     ),
                   ),
                 ),
+                if (emoji)
+                  Positioned.fromRect(
+                    rect: geometry.aboveBottomRow(
+                      rowHeight: rowHeight,
+                      rowGap: rowGap,
+                    ),
+                    child: OskEmojiBoard(
+                      recent: () => _secret ? const [] : _memory.recentEmoji,
+                      onEmoji: _typeEmoji,
+                      onTab: widget.onKeyDown,
+                    ),
+                  ),
                 if (strip != null && stripRect != null)
                   Positioned.fromRect(rect: stripRect, child: strip),
                 if (geometry.split?.touchpad case final touchpadRect?)
@@ -2795,6 +2847,20 @@ class _OskGeometry {
     return Offset(
       row.leftEnd + across * (row.rightStart - split.shift - row.leftEnd),
       position.dy,
+    );
+  }
+
+  /// Where the rows above the bottom one stand, for a layer that puts
+  /// something else there.
+  Rect aboveBottomRow({required double rowHeight, required double rowGap}) {
+    final bottom = rows.last;
+    final height = (rowHeight * _tallRow + rowGap) * (rows.length - 1) - rowGap;
+    final end = bottom.first.rect.top - rowGap;
+    return Rect.fromLTRB(
+      bottom.first.rect.left,
+      math.max(0.0, end - height),
+      bottom.last.rect.right,
+      end,
     );
   }
 
@@ -3898,13 +3964,14 @@ class _ShortcutsToggle extends StatelessWidget {
   }
 }
 
-enum _OskLayer { letters, numbers, symbols }
+enum _OskLayer { letters, numbers, symbols, emoji }
 
 enum _OskControl {
   shift,
   symbols,
   extraSymbols,
   letters,
+  emoji,
   space,
   backspace,
   enter,
@@ -4095,6 +4162,7 @@ class _OskKeySpec {
       _OskControl.symbols => l10n.oskNumbersAndSymbols,
       _OskControl.extraSymbols => l10n.oskMoreSymbols,
       _OskControl.letters => l10n.oskLetters,
+      _OskControl.emoji => l10n.oskEmoji,
       _OskControl.space => l10n.oskSpace,
       _OskControl.backspace => l10n.oskBackspace,
       _OskControl.enter => l10n.oskEnter,
@@ -4276,6 +4344,38 @@ const _languageBottomRow = _OskRowData([
   ),
 ]);
 
+const _emojiKey = _OskKeySpec.control(
+  _OskControl.emoji,
+  icon: Icons.emoji_emotions_rounded,
+  flex: 10,
+);
+
+/// The emoji fill the three rows over the bottom one.
+const _emojiRows = [
+  _OskRowData([]),
+  _OskRowData([]),
+  _OskRowData([]),
+  _OskRowData([
+    _OskKeySpec.control(_OskControl.letters, flex: 17),
+    _OskKeySpec.control(_OskControl.symbols, flex: 14),
+    _OskKeySpec.control(
+      _OskControl.space,
+      icon: Icons.space_bar_rounded,
+      flex: 38,
+    ),
+    _OskKeySpec.control(
+      _OskControl.backspace,
+      icon: Icons.backspace_rounded,
+      flex: 14,
+    ),
+    _OskKeySpec.control(
+      _OskControl.enter,
+      icon: Icons.keyboard_return_rounded,
+      flex: 17,
+    ),
+  ]),
+];
+
 const _numberRows = [
   _OskRowData([
     _OskKeySpec.text('1'),
@@ -4319,11 +4419,12 @@ const _numberRows = [
   ]),
   _OskRowData([
     _OskKeySpec.control(_OskControl.letters, flex: 17),
+    _emojiKey,
     _OskKeySpec.text(',', flex: 10),
     _OskKeySpec.control(
       _OskControl.space,
       icon: Icons.space_bar_rounded,
-      flex: 46,
+      flex: 36,
     ),
     _OskKeySpec.text('.', flex: 10),
     _OskKeySpec.control(

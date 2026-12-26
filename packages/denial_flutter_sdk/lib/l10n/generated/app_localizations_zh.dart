@@ -1164,6 +1164,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get oskDeleteKey => 'DEL';
 
   @override
+  String get oskEmoji => '表情符号';
+
+  @override
+  String get oskEmojiActivities => '活动';
+
+  @override
+  String get oskEmojiFlags => '旗帜';
+
+  @override
+  String get oskEmojiFood => '食物和饮料';
+
+  @override
+  String get oskEmojiNature => '动物和自然';
+
+  @override
+  String get oskEmojiNoneYet => '你输入的表情符号会显示在这里';
+
+  @override
+  String get oskEmojiObjects => '物品';
+
+  @override
+  String get oskEmojiPeople => '人物';
+
+  @override
+  String get oskEmojiRecent => '最近使用';
+
+  @override
+  String get oskEmojiSmileys => '笑脸';
+
+  @override
+  String get oskEmojiSymbols => '符号';
+
+  @override
+  String get oskEmojiTravel => '旅行和地点';
+
+  @override
   String get oskEnd => 'End';
 
   @override
