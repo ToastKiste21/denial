@@ -272,3 +272,69 @@ fn the_users_level_carries_into_other_light() {
     light.lux = 50_000.0;
     assert_eq!(light.level(), 1.0);
 }
+
+#[test]
+fn a_fade_in_the_dark_writes_each_value_once() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    const MAXIMUM: u32 = 1444;
+    struct Panel {
+        level: f64,
+        written: Rc<RefCell<Vec<u32>>>,
+    }
+    impl BrightnessProvider for Panel {
+        fn name(&self) -> &'static str {
+            "test"
+        }
+        fn controls(&mut self, _connector: &str) -> bool {
+            true
+        }
+        fn read(&mut self, _connector: &str) -> Result<f64, String> {
+            Ok(self.level)
+        }
+        fn raw_for_level(&mut self, _connector: &str, level: f64) -> Option<u32> {
+            Some(raw_level(level, MAXIMUM))
+        }
+        fn set(&mut self, _connector: &str, level: f64) -> Result<(), String> {
+            self.level = level;
+            self.written.borrow_mut().push(raw_level(level, MAXIMUM));
+            Ok(())
+        }
+    }
+
+    let written = Rc::new(RefCell::new(Vec::new()));
+    let level = |raw: u32| f64::from(raw) / f64::from(MAXIMUM);
+    let mut followed = FollowedLight {
+        lux: 10.0,
+        preference: 1.0,
+    };
+    followed.prefer(level(80));
+    let mut providers = BrightnessProviders {
+        providers: vec![Box::new(Panel {
+            level: level(94),
+            written: Rc::clone(&written),
+        })],
+        desired: HashMap::new(),
+        failure_latched: HashMap::new(),
+        dimmed: HashMap::new(),
+        light: HashMap::from([("DSI-1".to_owned(), followed)]),
+    };
+    let (tx, _rx) = std::sync::mpsc::sync_channel(8);
+    let events = SystemControlEventSender::new(tx, Arc::new(AtomicBool::new(false)));
+    let (_commands, received) = std::sync::mpsc::channel();
+
+    assert!(providers.follow_light(
+        "DSI-1",
+        1,
+        Some(10.0),
+        &received,
+        &mut VecDeque::new(),
+        &events,
+    ));
+    let written = written.borrow();
+    assert_eq!(written.first(), Some(&94));
+    assert_eq!(written.last(), Some(&80));
+    // Fifteen values lie on the way, and the last one goes out again.
+    assert!(written.len() <= 16, "{written:?}");
+}

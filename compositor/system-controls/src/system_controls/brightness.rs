@@ -5,6 +5,10 @@ trait BrightnessProvider {
     fn controls(&mut self, connector: &str) -> bool;
     fn read(&mut self, connector: &str) -> Result<f64, String>;
     fn set(&mut self, connector: &str, level: f64) -> Result<(), String>;
+    /// The value `level` is written as, where the panel has few of them.
+    fn raw_for_level(&mut self, _connector: &str, _level: f64) -> Option<u32> {
+        None
+    }
 
     /// The level a raw backlight code is, where the provider has codes.
     fn level_for_raw(&mut self, _connector: &str, _raw: u32) -> Option<f64> {
@@ -256,16 +260,25 @@ impl BrightnessProviders {
             };
             let duration = if to > from { BRIGHTEN } else { DARKEN };
             let start = Instant::now();
+            // The value this fade wrote last. In the dark most steps come to
+            // the same one, and each write wakes whoever watches the panel.
+            let mut written = None;
             loop {
                 let progress = (start.elapsed().as_secs_f64() / duration.as_secs_f64()).min(1.0);
                 let level = perceptual_mix(from, to, ease_in_out_cubic(progress));
-                if let Err(error) = self.providers[index].set(connector, level) {
+                let provider = &mut self.providers[index];
+                let raw = provider.raw_for_level(connector, level);
+                // The first and the last step always go out.
+                if (progress >= 1.0 || raw.is_none() || raw != written)
+                    && let Err(error) = provider.set(connector, level)
+                {
                     self.log_failure_once(
                         connector,
                         &format!("following the light failed: {error}"),
                     );
                     return true;
                 }
+                written = raw;
                 if progress >= 1.0 {
                     self.desired.insert(connector.to_owned(), to);
                     let _ = events.try_send(SystemControlEvent::BrightnessLevel {
@@ -458,6 +471,10 @@ impl BrightnessProvider for BacklightWorker {
         Some(f64::from(raw.min(maximum)) / f64::from(maximum))
     }
 
+    fn raw_for_level(&mut self, connector: &str, level: f64) -> Option<u32> {
+        Some(raw_level(level, self.display(connector)?.maximum))
+    }
+
     fn set(&mut self, connector: &str, level: f64) -> Result<(), String> {
         let (name, maximum, path) = {
             let display = self
@@ -465,7 +482,7 @@ impl BrightnessProvider for BacklightWorker {
                 .ok_or_else(|| "output is not associated with a backlight device".to_owned())?;
             (display.name.clone(), display.maximum, display.path.clone())
         };
-        let value = (level.clamp(0.0, 1.0) * f64::from(maximum)).round() as u32;
+        let value = raw_level(level, maximum);
         // A seatd session may already have access through a udev rule or run
         // as root without logind. Use that existing permission; otherwise let
         // logind authorize the request for the active session as before.
@@ -491,6 +508,10 @@ impl BrightnessProvider for BacklightWorker {
             .map_err(|error| format!("logind SetBrightness failed: {error}"))?;
         Ok(())
     }
+}
+
+fn raw_level(level: f64, maximum: u32) -> u32 {
+    (level.clamp(0.0, 1.0) * f64::from(maximum)).round() as u32
 }
 
 /// Mixes two levels evenly to the eye: lightness goes about as the cube root
