@@ -106,10 +106,12 @@ class NotificationCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (stack != null && fullPreview) ...[
+        // A phone's card also says whose it is and since when, except the
+        // banner, which has only just come.
+        if (fullPreview && (stack != null || (mobile && !announce))) ...[
           _NotificationGroupHeader(
             notification: notification,
-            count: stack.members.length,
+            count: stack?.members.length,
             mobile: mobile,
           ),
           SizedBox(
@@ -524,16 +526,19 @@ class _NotificationGroupHeader extends StatelessWidget {
   });
 
   final DesktopNotification notification;
-  final int count;
+
+  /// Null for a notification on its own.
+  final int? count;
   final bool mobile;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final header = l10n.notificationGroupHeader(
-      notificationAppName(notification, l10n),
-      count,
-    );
+    final appName = notificationAppName(notification, l10n);
+    final header = switch (count) {
+      final count? => l10n.notificationGroupHeader(appName, count),
+      null => appName,
+    };
     final time = notification.timeMs > 0
         ? _notificationTime(
             context,
