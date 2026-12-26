@@ -177,6 +177,10 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
   Timer? _silence;
   Timer? _idle;
   bool _asking = false;
+
+  /// Counts the asks. One that was taken back meanwhile is not the current
+  /// one any more, and whatever still comes of it changes nothing.
+  int _ask = 0;
   bool _awake = false;
 
   @override
@@ -361,6 +365,7 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
   Future<void> _place(String number) async {
     if (_asking) return;
     _asking = true;
+    final ask = ++_ask;
     state = state.copyWith(
       dialler: false,
       asking: state.trouble != EmergencyTrouble.starting,
@@ -369,6 +374,7 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
     _silence?.cancel();
     try {
       final followed = await _service.dial(number);
+      if (ask != _ask) return;
       _wanted = null;
       _waiting?.cancel();
       _waiting = null;
@@ -395,13 +401,13 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
         });
       }
     } on EmergencyCallsUnsupported {
-      if (ref.mounted) _giveUp(EmergencyTrouble.unsupported);
+      if (ref.mounted && ask == _ask) _giveUp(EmergencyTrouble.unsupported);
     } on Object {
       // Nobody there, no answer or a refusal: dmail that is not up yet, too
       // old or stuck. It is asked again until the time is over.
-      if (ref.mounted) _noService(number);
+      if (ref.mounted && ask == _ask) _noService(number);
     } finally {
-      _asking = false;
+      if (ask == _ask) _asking = false;
     }
     if (ref.mounted) _settle();
   }
@@ -451,6 +457,10 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
   /// Hangs up, and tries no more.
   void end() {
     if (!state.underWay) return;
+    // An ask still on its way must not start the call again when it fails,
+    // nor hold up the next press of the call button.
+    _ask++;
+    _asking = false;
     if (_wanted != null) {
       _wanted = null;
       _waiting?.cancel();

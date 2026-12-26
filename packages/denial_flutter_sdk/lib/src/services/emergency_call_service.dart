@@ -202,7 +202,15 @@ class EmergencyCallService {
   bool _disposed = false;
   bool _again = false;
   Future<void>? _reading;
+  Timer? _retry;
+
+  /// How often someone hung up, for a [dial] still on its way.
+  int _ends = 0;
+
+  /// Whether the screen should stay on, and the cookie while it does.
+  bool _wantsAwake = false;
   int? _awake;
+  Future<void>? _awaking;
 
   EmergencyCallSnapshot current = const EmergencyCallSnapshot();
   Stream<EmergencyCallSnapshot> get snapshots => _snapshots.stream;
@@ -241,6 +249,8 @@ class EmergencyCallService {
 
   Future<void> refresh() {
     if (_disposed) return Future.value();
+    _retry?.cancel();
+    _retry = null;
     if (_reading != null) {
       _again = true;
       return _reading!;
@@ -261,16 +271,26 @@ class EmergencyCallService {
     try {
       const patience = Duration(seconds: 5);
       if (await bus.nameHasOwner(dmailName).timeout(patience)) {
-        final all = await _dmail(
-          bus,
-        ).getAllProperties(_emergency).timeout(patience);
+        final all = await _dmail(bus)
+            .getAllProperties(_emergency)
+            .timeout(patience);
         final calls = await _dmail(bus)
             .getProperty(_voice, 'Calls', signature: DBusSignature('a(ysssx)'))
             .timeout(patience);
         next = readEmergencyCall(all['Status'], all['Numbers'], calls);
       }
-    } on Object {
-      // Gone in between, or an older dmail without emergency calls.
+    } on Object catch (error) {
+      if (!_nobodyThere(error)) {
+        // dmail is there and busy: a call it carries goes on, so what is
+        // known stays until it answers.
+        if (!_disposed) {
+          _retry = Timer(
+            const Duration(seconds: 1),
+            () => unawaited(refresh()),
+          );
+        }
+        return;
+      }
       next = const EmergencyCallSnapshot();
     }
     if (!_disposed && next != current) {
@@ -279,15 +299,32 @@ class EmergencyCallService {
     }
   }
 
+  /// Whether `error` says that no dmail with emergency calls is there: gone in
+  /// between, an older one, or no bus. Anything else may pass.
+  static bool _nobodyThere(Object error) => switch (error) {
+    DBusServiceUnknownException() ||
+    DBusUnknownObjectException() ||
+    DBusUnknownInterfaceException() ||
+    DBusUnknownMethodException() ||
+    DBusUnknownPropertyException() ||
+    DBusClosedException() => true,
+    DBusErrorException(errorName: final name) =>
+      name == 'org.freedesktop.DBus.Error.NameHasNoOwner',
+    _ => false,
+  };
+
   /// Calls `number`. Throws [EmergencyServiceMissing] when there is nobody to
   /// ask, and whatever dmail answers when it refuses. A dmail from before
   /// `Emergency1` gets an ordinary call to try: then this is false, nothing
   /// here follows the call, and the calls app shows it.
   Future<bool> dial(String number) async {
+    final ends = _ends;
     try {
       await _ask('Dial', [DBusString(number)]);
       return true;
     } on EmergencyCallsUnsupported {
+      // Hung up meanwhile: no ordinary call after that.
+      if (ends != _ends) rethrow;
       try {
         await _dmail(_system!)
             .callMethod(_voice, 'Dial', [
@@ -302,14 +339,22 @@ class EmergencyCallService {
   }
 
   /// Hangs up and stops trying.
-  Future<void> end() => _ask('End', const []);
+  Future<void> end() {
+    _ends++;
+    return _ask('End', const []);
+  }
 
   Future<void> _ask(String method, List<DBusValue> values) async {
     final bus = _system;
     if (bus == null) throw const EmergencyServiceMissing();
     try {
       await _dmail(bus)
-          .callMethod(_emergency, method, values, replySignature: DBusSignature(''))
+          .callMethod(
+            _emergency,
+            method,
+            values,
+            replySignature: DBusSignature(''),
+          )
           .timeout(const Duration(seconds: 5));
     } on DBusServiceUnknownException {
       throw const EmergencyServiceMissing();
@@ -327,7 +372,9 @@ class EmergencyCallService {
     final bus = _system;
     if (bus == null) throw const EmergencyServiceMissing();
     await _dmail(bus)
-        .callMethod(_voice, method, [DBusByte(id)], replySignature: DBusSignature(''))
+        .callMethod(_voice, method, [
+          DBusByte(id),
+        ], replySignature: DBusSignature(''))
         .timeout(const Duration(seconds: 15));
   }
 
@@ -338,10 +385,10 @@ class EmergencyCallService {
     if (bus == null) return false;
     try {
       await DBusRemoteObject(
-        bus,
-        name: 'org.callaudio',
-        path: DBusObjectPath('/org/callaudio'),
-      )
+            bus,
+            name: 'org.callaudio',
+            path: DBusObjectPath('/org/callaudio'),
+          )
           .setProperty('org.callaudio.CallAudio1', 'Speaker', DBusBoolean(on))
           .timeout(const Duration(seconds: 5));
       return true;
@@ -350,39 +397,50 @@ class EmergencyCallService {
     }
   }
 
-  /// Keeps the screen on while a call is under way, as apps do.
-  Future<void> keepAwake(bool awake) async {
+  /// Keeps the screen on while a call is under way, as apps do. The last word
+  /// counts, also when it comes before the screen saver answered the one
+  /// before.
+  Future<void> keepAwake(bool awake) {
+    _wantsAwake = awake;
+    if (_awaking case final awaking?) return awaking;
     final bus = _session;
-    if (bus == null) return;
+    if (bus == null || awake == (_awake != null)) return Future.value();
+    return _awaking = _followAwake(bus);
+  }
+
+  Future<void> _followAwake(DBusClient bus) async {
     final screen = DBusRemoteObject(
       bus,
       name: 'org.freedesktop.ScreenSaver',
       path: DBusObjectPath('/org/freedesktop/ScreenSaver'),
     );
     try {
-      if (awake && _awake == null) {
-        final reply = await screen.callMethod(
-          'org.freedesktop.ScreenSaver',
-          'Inhibit',
-          const [DBusString('Denial'), DBusString('emergency call')],
-          replySignature: DBusSignature('u'),
-        );
-        _awake = reply.returnValues.single.asUint32();
-      } else if (!awake) {
-        final cookie = _awake;
-        _awake = null;
-        if (cookie == null) return;
-        await screen.callMethod('org.freedesktop.ScreenSaver', 'UnInhibit', [
-          DBusUint32(cookie),
-        ], replySignature: DBusSignature(''));
+      while (_wantsAwake != (_awake != null)) {
+        if (_awake case final cookie?) {
+          _awake = null;
+          await screen.callMethod('org.freedesktop.ScreenSaver', 'UnInhibit', [
+            DBusUint32(cookie),
+          ], replySignature: DBusSignature(''));
+        } else {
+          final reply = await screen.callMethod(
+            'org.freedesktop.ScreenSaver',
+            'Inhibit',
+            const [DBusString('Denial'), DBusString('emergency call')],
+            replySignature: DBusSignature('u'),
+          );
+          _awake = reply.returnValues.single.asUint32();
+        }
       }
     } on Object {
       // The screen may go dark then; the call goes on.
+    } finally {
+      _awaking = null;
     }
   }
 
   Future<void> dispose() async {
     _disposed = true;
+    _retry?.cancel();
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dbus/dbus.dart';
@@ -21,6 +22,10 @@ class FakeDmail extends DBusObject {
   String sound = 'unproven';
   int attempt = 0;
   List<DBusValue> voice = const [];
+
+  /// dmail is there, but too busy to answer a read in time.
+  bool busy = false;
+  int reads = 0;
   DBusMethodResponse Function(DBusMethodCall call)? answer;
 
   DBusStruct get status => DBusStruct([
@@ -45,13 +50,18 @@ class FakeDmail extends DBusObject {
   DBusArray get _calls => DBusArray(DBusSignature('(ysssx)'), voice);
 
   @override
-  Future<DBusMethodResponse> getAllProperties(String interface) async =>
-      interface == iface && emergency
-      ? DBusGetAllPropertiesResponse({
-          'Status': status,
-          'Numbers': DBusArray.string(const ['112', '110', '911']),
-        })
-      : DBusMethodErrorResponse.unknownInterface();
+  Future<DBusMethodResponse> getAllProperties(String interface) async {
+    reads++;
+    if (busy) {
+      return DBusMethodErrorResponse('org.freedesktop.DBus.Error.NoReply');
+    }
+    return interface == iface && emergency
+        ? DBusGetAllPropertiesResponse({
+            'Status': status,
+            'Numbers': DBusArray.string(const ['112', '110', '911']),
+          })
+        : DBusMethodErrorResponse.unknownInterface();
+  }
 
   @override
   Future<DBusMethodResponse> getProperty(String interface, String name) async =>
@@ -175,6 +185,42 @@ void main() {
     await until((now) => !now.service);
   });
 
+  test('a call goes on while dmail is too busy to answer', () async {
+    final dmail = await appear();
+    await service.start();
+    dmail.number = '112';
+    await dmail.say('connected');
+    await until((now) => now.phase == EmergencyCallPhase.connected);
+    final seen = <EmergencyCallPhase>[];
+    final listening = service.snapshots.listen((now) => seen.add(now.phase));
+    dmail.busy = true;
+    final reads = dmail.reads;
+    await service.refresh();
+    expect(dmail.reads, greaterThan(reads));
+    expect(service.current.phase, EmergencyCallPhase.connected);
+    // Asked again by itself: no signal says that it is over.
+    dmail
+      ..busy = false
+      ..state = 'ended';
+    await until((now) => now.phase == EmergencyCallPhase.ended);
+    expect(seen, [EmergencyCallPhase.ended]);
+    // Gone is gone, call or not.
+    await bus.releaseName(dmailName);
+    await until((now) => !now.service);
+    await listening.cancel();
+  });
+
+  test('hung up, an older dmail gets no ordinary call either', () async {
+    final dmail = await appear(FakeDmail(emergency: false));
+    final dialled = expectLater(
+      service.dial('112'),
+      throwsA(isA<EmergencyCallsUnsupported>()),
+    );
+    await expectLater(service.end(), throwsA(isA<EmergencyCallsUnsupported>()));
+    await dialled;
+    expect(dmail.calls, isEmpty);
+  });
+
   test('sees the control centre call back', () async {
     final dmail = await appear();
     await service.start();
@@ -203,7 +249,8 @@ void main() {
     expect(service.current.service, isFalse);
     expect(await service.dial('112'), isFalse);
     expect(dmail.calls, ['Voice1.Dial 112']);
-    dmail.answer = (_) => DBusMethodErrorResponse('org.dmail.Error.NotSupported');
+    dmail.answer = (_) =>
+        DBusMethodErrorResponse('org.dmail.Error.NotSupported');
     await expectLater(
       service.dial('112'),
       throwsA(isA<EmergencyCallsUnsupported>()),
@@ -220,6 +267,20 @@ void main() {
     await service.keepAwake(false);
     await service.keepAwake(false);
     expect(asked, ['Inhibit', 'UnInhibit 7']);
+  });
+
+  test('lets the screen go that it was still asking for', () async {
+    final asked = <String>[];
+    await bus.registerObject(_Screen(asked));
+    await bus.requestName('org.freedesktop.ScreenSaver');
+    final on = service.keepAwake(true);
+    final off = service.keepAwake(false);
+    await Future.wait([on, off]);
+    expect(asked, ['Inhibit', 'UnInhibit 7']);
+    unawaited(service.keepAwake(true));
+    unawaited(service.keepAwake(false));
+    await service.keepAwake(true);
+    expect(asked, ['Inhibit', 'UnInhibit 7', 'Inhibit']);
   });
 }
 
