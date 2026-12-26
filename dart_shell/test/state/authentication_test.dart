@@ -50,6 +50,78 @@ void main() {
     expect(service.beginCount, 1);
   });
 
+  test('a result nobody judged goes with the next attempt', () {
+    final service = _FakeAuthenticationService();
+    addTearDown(service.dispose);
+    final container = ProviderContainer.test(
+      overrides: [authenticationServiceProvider.overrideWithValue(service)],
+    );
+    final controller = container.read(authenticationProvider.notifier);
+    AuthenticationUnjudged? unjudged() =>
+        container.read(authenticationProvider).resultUnjudged;
+
+    service.emit(_state(locked: true, available: true));
+    service.emit(
+      _result(
+        locked: true,
+        available: true,
+        attemptId: 5,
+        message: 'Please wait before trying again.',
+        unjudged: AuthenticationUnjudged.waiting,
+      ),
+    );
+    expect(container.read(authenticationProvider).locked, isTrue);
+    expect(unjudged(), AuthenticationUnjudged.waiting);
+    // It stays while the lock screen follows the cooldown.
+    service.emit(_state(locked: true, available: true));
+    expect(unjudged(), AuthenticationUnjudged.waiting);
+    controller.begin();
+    expect(unjudged(), isNull);
+    service.emit(
+      _result(
+        locked: true,
+        available: true,
+        attemptId: 6,
+        message: 'Authentication failed. Try again.',
+      ),
+    );
+    expect(unjudged(), isNull);
+    expect(container.read(authenticationProvider).resultIsError, isTrue);
+  });
+
+  testWidgets('a long cooldown is asked for again as its text changes', (
+    tester,
+  ) async {
+    final service = _FakeAuthenticationService();
+    addTearDown(service.dispose);
+    final container = ProviderContainer(
+      overrides: [authenticationServiceProvider.overrideWithValue(service)],
+    );
+    container.read(authenticationProvider);
+    await tester.pump();
+    Future<int> asked(int cooldownMs, Duration after) async {
+      final before = service.synchronizeCount;
+      service.emit(
+        _result(
+          locked: true,
+          available: true,
+          attemptId: 5,
+          message: 'Please wait before trying again.',
+          cooldownMs: cooldownMs,
+        ),
+      );
+      await tester.pump(after);
+      return service.synchronizeCount - before;
+    }
+
+    expect(await asked(610000, const Duration(seconds: 9)), 0);
+    expect(await asked(610000, const Duration(seconds: 11)), 1);
+    expect(await asked(25000, const Duration(seconds: 4)), 0);
+    expect(await asked(25000, const Duration(seconds: 6)), 1);
+    expect(await asked(750, const Duration(seconds: 1)), 1);
+    container.dispose();
+  });
+
   test('credential packets size the PIN without touching lock state', () {
     final service = _FakeAuthenticationService();
     addTearDown(service.dispose);
@@ -359,6 +431,7 @@ AuthenticationPacket _result({
   int cooldownMs = 0,
   bool success = false,
   bool cancelled = false,
+  AuthenticationUnjudged? unjudged,
 }) {
   return AuthenticationPacket(
     kind: AuthenticationPacketKind.result,
@@ -371,6 +444,7 @@ AuthenticationPacket _result({
     payload: message,
     success: success,
     cancelled: cancelled,
+    unjudged: unjudged,
   );
 }
 

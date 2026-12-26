@@ -1597,6 +1597,18 @@ abstract class AppLocalizations {
   /// **'Press Enter to unlock'**
   String get lockPressEnter;
 
+  /// Lock screen: how long until the next PIN or password is taken, when more than a minute.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {minutes} min'**
+  String lockRetryInMinutes(int minutes);
+
+  /// Lock screen: the PIN could not be checked, which does not mean that it was wrong. How long to wait may follow on a second line.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN check is not answering'**
+  String get lockCheckUnanswered;
+
   /// English UI text for lockRetryInSeconds.
   ///
   /// In en, this message translates to:

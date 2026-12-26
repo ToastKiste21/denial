@@ -55,6 +55,7 @@ class AuthenticationState {
     required this.prompt,
     required this.resultMessage,
     required this.resultIsError,
+    this.resultUnjudged,
     this.fingerprintRejected = false,
     this.pinLength = 0,
     this.fingerprintReader = false,
@@ -78,6 +79,7 @@ class AuthenticationState {
       prompt = null,
       resultMessage = null,
       resultIsError = false,
+      resultUnjudged = null,
       fingerprintRejected = false,
       pinLength = 0,
       fingerprintReader = false,
@@ -99,6 +101,10 @@ class AuthenticationState {
   final AuthenticationPrompt? prompt;
   final String? resultMessage;
   final bool resultIsError;
+
+  /// Set when the last attempt failed without its credential being found
+  /// wrong.
+  final AuthenticationUnjudged? resultUnjudged;
   final bool fingerprintRejected;
 
   /// Digits in the configured lock PIN, or 0 when the password is the only
@@ -155,6 +161,7 @@ class AuthenticationState {
     String? resultMessage,
     bool clearResultMessage = false,
     bool? resultIsError,
+    AuthenticationUnjudged? resultUnjudged,
     bool? fingerprintRejected,
     int? pinLength,
     bool? fingerprintReader,
@@ -182,6 +189,10 @@ class AuthenticationState {
           ? null
           : (resultMessage ?? this.resultMessage),
       resultIsError: resultIsError ?? this.resultIsError,
+      // It belongs to the result, and goes with it.
+      resultUnjudged: resultIsError != null || clearResultMessage
+          ? resultUnjudged
+          : (resultUnjudged ?? this.resultUnjudged),
       fingerprintRejected: fingerprintRejected ?? this.fingerprintRejected,
       pinLength: pinLength ?? this.pinLength,
       fingerprintReader: fingerprintReader ?? this.fingerprintReader,
@@ -329,6 +340,7 @@ class AuthenticationController extends Notifier<AuthenticationState>
     String? resultMessage = state.resultMessage;
     var clearResult = false;
     var resultIsError = state.resultIsError;
+    var resultUnjudged = state.resultUnjudged;
 
     if (packet.kind == AuthenticationPacketKind.prompt) {
       prompt = AuthenticationPrompt(
@@ -341,12 +353,14 @@ class AuthenticationController extends Notifier<AuthenticationState>
       if (packet.promptStyle == AuthenticationPromptStyle.error) {
         resultMessage = packet.payload;
         resultIsError = true;
+        resultUnjudged = null;
       }
     } else if (packet.kind == AuthenticationPacketKind.result) {
       clearPrompt = true;
       resultMessage = packet.cancelled ? null : packet.payload;
       clearResult = packet.cancelled || packet.success;
       resultIsError = !packet.success && !packet.cancelled;
+      resultUnjudged = resultIsError ? packet.unjudged : null;
     }
 
     state = state.copyWith(
@@ -370,6 +384,7 @@ class AuthenticationController extends Notifier<AuthenticationState>
       resultMessage: resultMessage,
       clearResultMessage: clearResult,
       resultIsError: resultIsError,
+      resultUnjudged: resultUnjudged,
     );
     _scheduleCooldownSync(cooldown);
   }
@@ -442,8 +457,16 @@ class AuthenticationController extends Notifier<AuthenticationState>
     if (cooldown <= Duration.zero) {
       return;
     }
+    // The lock screen says how long is left. That is asked for again each
+    // minute, then every ten seconds: a text that changes more often would
+    // be read out without end.
+    final step = cooldown > const Duration(minutes: 1)
+        ? Duration.microsecondsPerMinute
+        : 10 * Duration.microsecondsPerSecond;
+    final part = cooldown.inMicroseconds % step;
+    final next = Duration(microseconds: part == 0 ? step : part);
     final generation = _buildGeneration;
-    _cooldownTimer = Timer(cooldown + const Duration(milliseconds: 20), () {
+    _cooldownTimer = Timer(next + const Duration(milliseconds: 20), () {
       if (isBuildGenerationActive(generation)) {
         _service.synchronize();
       }

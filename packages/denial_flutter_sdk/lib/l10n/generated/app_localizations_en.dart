@@ -885,6 +885,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockPressEnter => 'Press Enter to unlock';
 
   @override
+  String lockRetryInMinutes(int minutes) {
+    return 'Try again in $minutes min';
+  }
+
+  @override
+  String get lockCheckUnanswered => 'PIN check is not answering';
+
+  @override
   String lockRetryInSeconds(int seconds) {
     return 'Try again in $seconds s';
   }

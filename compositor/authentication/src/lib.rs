@@ -77,6 +77,11 @@ const STATE_BUSY: u8 = 1 << 2;
 const STATE_RATE_LIMITED: u8 = 1 << 3;
 const RESULT_SUCCESS: u8 = 1 << 4;
 const RESULT_CANCELLED: u8 = 1 << 5;
+/// With neither of the above: the credential was not found wrong, its
+/// service only takes none until the cooldown is over.
+const RESULT_WAITING: u8 = 1 << 6;
+/// Likewise, but the check itself failed.
+const RESULT_UNANSWERED: u8 = 1 << 7;
 const PROMPT_STYLE_SHIFT: u8 = 4;
 
 #[derive(Debug, Eq, PartialEq)]
@@ -319,6 +324,9 @@ enum BackendResult {
     Failure,
     Cancelled,
     Error,
+    /// The service that checks the credential takes none for this long; it
+    /// did not look at this one.
+    Throttled(Duration),
 }
 
 trait AuthenticationBackend: Send {
@@ -831,13 +839,29 @@ struct AuthenticationSnapshot {
     status_message: String,
 }
 
+/// Why a refused attempt says nothing about the credential.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Unjudged {
+    Waiting,
+    Unanswered,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum AuthenticationEventKind {
     State,
-    Prompt { style: PromptStyle, sequence: u32 },
-    Result { success: bool, cancelled: bool },
+    Prompt {
+        style: PromptStyle,
+        sequence: u32,
+    },
+    Result {
+        success: bool,
+        cancelled: bool,
+        unjudged: Option<Unjudged>,
+    },
     FingerprintFeedback,
-    Credential { pin_length: u32 },
+    Credential {
+        pin_length: u32,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -878,13 +902,22 @@ impl AuthenticationEvent {
                 flags |= (style as u8) << PROMPT_STYLE_SHIFT;
                 (KIND_PROMPT, sequence, self.message.as_str())
             }
-            AuthenticationEventKind::Result { success, cancelled } => {
+            AuthenticationEventKind::Result {
+                success,
+                cancelled,
+                unjudged,
+            } => {
                 if success {
                     flags |= RESULT_SUCCESS;
                 }
                 if cancelled {
                     flags |= RESULT_CANCELLED;
                 }
+                flags |= match unjudged {
+                    Some(Unjudged::Waiting) => RESULT_WAITING,
+                    Some(Unjudged::Unanswered) => RESULT_UNANSWERED,
+                    None => 0,
+                };
                 (KIND_RESULT, self.state.cooldown_ms, self.message.as_str())
             }
         };
@@ -1465,6 +1498,7 @@ impl AuthenticationController {
                     kind: AuthenticationEventKind::Result {
                         success: false,
                         cancelled: false,
+                        unjudged: Some(Unjudged::Unanswered),
                     },
                     state: snapshot_locked(&self.shared, &state, now),
                     message: state.unavailable_reason.clone(),
@@ -1474,6 +1508,7 @@ impl AuthenticationController {
                     kind: AuthenticationEventKind::Result {
                         success: false,
                         cancelled: false,
+                        unjudged: Some(Unjudged::Waiting),
                     },
                     state: snapshot_locked(&self.shared, &state, now),
                     message: "Please wait before trying again.".into(),
@@ -1698,15 +1733,12 @@ fn run_authentication_worker(
         };
         let cancellation_shared = Arc::clone(shared);
         let cancelled = move || authentication_cancelled(&cancellation_shared, work.generation);
-        let mut wait = None;
         let result = if home_key::locked() {
             // The home and its PIN record unlock with the PIN alone.
             if work.password_only {
                 BackendResult::Error
             } else {
-                let (result, throttled) = unlock_home(backend, &mut conversation, &cancelled);
-                wait = throttled;
-                result
+                unlock_home(backend, &mut conversation, &cancelled)
             }
         } else {
             match pin.as_ref().filter(|_| !work.password_only) {
@@ -1741,6 +1773,7 @@ fn run_authentication_worker(
                 // The record in the home is readable from now on.
                 state.credential_refresh = true;
             }
+            let mut unjudged = None;
             let message = if success {
                 shared.locked.store(false, Ordering::Release);
                 state.lock_epoch = state.lock_epoch.wrapping_add(1);
@@ -1751,19 +1784,33 @@ fn run_authentication_worker(
             } else if was_cancelled {
                 "Authentication cancelled".into()
             } else {
-                state.failure_count = state.failure_count.saturating_add(1);
-                let cooldown = cooldown_for(state.failure_count).max(wait.unwrap_or_default());
-                state.cooldown_until = Some(Instant::now() + cooldown);
-                if result == BackendResult::Failure {
-                    "Authentication failed. Try again.".into()
+                // A credential nobody looked at is no failed attempt, but its
+                // service's wait holds, and never less than Denial's own.
+                let wait = if let BackendResult::Throttled(wait) = result {
+                    wait
                 } else {
-                    "System authentication could not complete.".into()
+                    state.failure_count = state.failure_count.saturating_add(1);
+                    Duration::ZERO
+                };
+                let cooldown = cooldown_for(state.failure_count).max(wait);
+                state.cooldown_until = state.cooldown_until.max(Some(Instant::now() + cooldown));
+                match result {
+                    BackendResult::Failure => "Authentication failed. Try again.".into(),
+                    BackendResult::Throttled(_) => {
+                        unjudged = Some(Unjudged::Waiting);
+                        "Please wait before trying again.".into()
+                    }
+                    _ => {
+                        unjudged = Some(Unjudged::Unanswered);
+                        "System authentication could not complete.".into()
+                    }
                 }
             };
             shared.push_event(AuthenticationEvent {
                 kind: AuthenticationEventKind::Result {
                     success,
                     cancelled: was_cancelled,
+                    unjudged,
                 },
                 state: snapshot_locked(shared, &state, Instant::now()),
                 message,
@@ -1796,19 +1843,18 @@ fn credential_free(shared: &SharedAuthentication, store: Option<&pin::PinStore>)
 }
 
 /// The first unlock after boot: the PIN unlocks the encrypted home, then
-/// PAM's account policy runs as it does for every PIN. Also the wait the
-/// encryption service imposes after wrong PINs.
+/// PAM's account policy runs as it does for every PIN.
 fn unlock_home(
     backend: &dyn AuthenticationBackend,
     conversation: &mut dyn FnMut(PromptStyle, &str) -> Option<SecureString>,
     cancelled: &dyn Fn() -> bool,
-) -> (BackendResult, Option<Duration>) {
+) -> BackendResult {
     let Some(mut response) = conversation(PromptStyle::Pin, "PIN") else {
-        return (BackendResult::Cancelled, None);
+        return BackendResult::Cancelled;
     };
     let unlocked = home_key::unlock(response.as_bytes());
     response.clear();
-    let result = match unlocked {
+    match unlocked {
         Ok(()) if cancelled() => BackendResult::Cancelled,
         Ok(()) => match backend.validate_account() {
             Ok(()) => BackendResult::Success,
@@ -1819,17 +1865,13 @@ fn unlock_home(
         },
         Err(home_key::Failure::Rejected) => BackendResult::Failure,
         Err(home_key::Failure::Throttled(ms)) => {
-            return (
-                BackendResult::Failure,
-                Some(Duration::from_millis(u64::from(ms))),
-            );
+            BackendResult::Throttled(Duration::from_millis(u64::from(ms)))
         }
         Err(error) => {
             warn!(%error, "could not unlock the encrypted home");
             BackendResult::Error
         }
-    };
-    (result, None)
+    }
 }
 
 /// The length of the session user's lock PIN, 0 without one, for a sheet

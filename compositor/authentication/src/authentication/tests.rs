@@ -196,7 +196,8 @@ fn failure_stays_locked_and_immediate_retry_is_rate_limited() {
             event.kind,
             AuthenticationEventKind::Result {
                 success: false,
-                cancelled: false
+                cancelled: false,
+                unjudged: None,
             }
         )
     });
@@ -422,9 +423,9 @@ fn pin_store_round_trips_private_records_and_rejects_bad_pins() {
     assert_eq!(mode & 0o777, 0o600);
     let record = store.load().unwrap().expect("saved record");
     assert_eq!(record.length(), 6);
-    assert!(record.verify(b"482916"));
-    assert!(!record.verify(b"482917"));
-    assert!(!record.verify(b"4829160"));
+    assert_eq!(record.verify(b"482916"), pin::Verdict::Right);
+    assert_eq!(record.verify(b"482917"), pin::Verdict::Wrong);
+    assert_eq!(record.verify(b"4829160"), pin::Verdict::Wrong);
     store.clear().unwrap();
     assert!(store.load().unwrap().is_none());
     store.clear().unwrap();
@@ -513,7 +514,8 @@ fn pin_unlocks_without_the_password_backend_and_password_stays_available() {
         result.kind,
         AuthenticationEventKind::Result {
             success: true,
-            cancelled: false
+            cancelled: false,
+            unjudged: None,
         }
     );
     assert!(!controller.locked());
@@ -560,7 +562,8 @@ fn wrong_pin_fails_and_rate_limits_like_a_wrong_password() {
         result.kind,
         AuthenticationEventKind::Result {
             success: false,
-            cancelled: false
+            cancelled: false,
+            unjudged: None,
         }
     );
     assert!(result.state.locked);
@@ -721,7 +724,8 @@ fn only_a_pin_that_unlocks_is_passed_on() {
             result.kind,
             AuthenticationEventKind::Result {
                 success: unlocks,
-                cancelled: false
+                cancelled: false,
+                unjudged: None,
             }
         );
     }
@@ -729,4 +733,124 @@ fn only_a_pin_that_unlocks_is_passed_on() {
     drop(controller);
     assert_eq!(*pins.lock().unwrap(), [b"2580".to_vec()]);
     remove_pin_store(&store);
+}
+
+/// Types `pin` at the lock screen and gives the attempt's result.
+fn try_pin(controller: &AuthenticationController, pin: &[u8]) -> AuthenticationEvent {
+    controller.begin(false);
+    let prompt = wait_for_event(controller, |event| {
+        matches!(event.kind, AuthenticationEventKind::Prompt { .. })
+    });
+    let AuthenticationEventKind::Prompt { sequence, .. } = prompt.kind else {
+        unreachable!();
+    };
+    assert!(controller.respond(prompt.state.attempt_id, sequence, SecureString::new(pin)));
+    wait_for_event(controller, |event| {
+        matches!(event.kind, AuthenticationEventKind::Result { .. })
+    })
+}
+
+fn native_pin_controller(name: &str, handle: &[u8]) -> (pin::PinStore, AuthenticationController) {
+    let store = temporary_pin_store(name);
+    let credential = gatekeeper::Credential {
+        uid: gatekeeper::UID,
+        sid: 7,
+        handle: handle.to_vec(),
+    };
+    std::fs::create_dir_all(store.path().parent().unwrap()).unwrap();
+    std::fs::write(
+        store.path(),
+        serde_json::json!({"version": 2, "length": 6, "gatekeeper": credential.encode()})
+            .to_string(),
+    )
+    .unwrap();
+    let controller = AuthenticationController::with_backend(
+        Box::new(FakeBackend {
+            result: BackendResult::Success,
+            calls: Arc::new(AtomicUsize::new(0)),
+        }),
+        Some(store.clone()),
+        false,
+    )
+    .unwrap();
+    controller.lock();
+    (store, controller)
+}
+
+#[test]
+fn a_pin_typed_while_the_provider_waits_is_not_a_wrong_one() {
+    use gatekeeper::tests::script;
+    let handle = b"waits";
+    let (store, controller) = native_pin_controller("waits", handle);
+    for _ in 0..5 {
+        script(handle, Err(gatekeeper::Failure::Rejected));
+        lock_unpoisoned(&controller.shared.state).cooldown_until = None;
+        let result = try_pin(&controller, b"000000");
+        assert_eq!(result.encode()[7] & (RESULT_WAITING | RESULT_UNANSWERED), 0);
+    }
+
+    // The provider's wait is the one shown, and counts as no attempt.
+    script(handle, Err(gatekeeper::Failure::Throttled(45_000)));
+    lock_unpoisoned(&controller.shared.state).cooldown_until = None;
+    let result = try_pin(&controller, b"482916");
+    assert_eq!(
+        result.kind,
+        AuthenticationEventKind::Result {
+            success: false,
+            cancelled: false,
+            unjudged: Some(Unjudged::Waiting),
+        }
+    );
+    assert_eq!(result.encode()[7] & RESULT_WAITING, RESULT_WAITING);
+    assert!(result.state.locked);
+    assert!((44_000..=45_000).contains(&result.state.cooldown_ms));
+    assert_eq!(lock_unpoisoned(&controller.shared.state).failure_count, 5);
+
+    // A shorter one than Denial's own does not shorten that.
+    script(handle, Err(gatekeeper::Failure::Throttled(1)));
+    lock_unpoisoned(&controller.shared.state).cooldown_until = None;
+    let result = try_pin(&controller, b"482916");
+    assert!((11_000..=12_000).contains(&result.state.cooldown_ms));
+
+    // Until it is over the next attempt does not even begin.
+    controller.begin(false);
+    let result = wait_for_event(&controller, |event| {
+        matches!(event.kind, AuthenticationEventKind::Result { .. })
+    });
+    assert_eq!(result.encode()[7] & RESULT_WAITING, RESULT_WAITING);
+    assert!(controller.locked());
+
+    script(handle, Ok(vec![0; 69]));
+    lock_unpoisoned(&controller.shared.state).cooldown_until = None;
+    let result = try_pin(&controller, b"482916");
+    assert!(matches!(
+        result.kind,
+        AuthenticationEventKind::Result { success: true, .. }
+    ));
+    assert!(!controller.locked());
+    remove_pin_store(&store);
+}
+
+#[test]
+fn a_provider_that_does_not_answer_never_unlocks_nor_blames_the_pin() {
+    use gatekeeper::tests::script;
+    for (at, failure) in [
+        gatekeeper::Failure::Unavailable,
+        gatekeeper::Failure::Protocol,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let handle = [b'n', at as u8];
+        let (store, controller) = native_pin_controller("silent", &handle);
+        script(&handle, Err(failure));
+        let result = try_pin(&controller, b"482916");
+        assert_eq!(result.encode()[7] & RESULT_UNANSWERED, RESULT_UNANSWERED);
+        assert_eq!(result.encode()[7] & (RESULT_SUCCESS | RESULT_WAITING), 0);
+        assert!(controller.locked() && controller.security_gate_locked());
+        // The wait grows as it does after a wrong PIN.
+        assert!(result.state.cooldown_ms > 0);
+        assert_eq!(lock_unpoisoned(&controller.shared.state).failure_count, 1);
+        remove_pin_store(&store);
+    }
 }

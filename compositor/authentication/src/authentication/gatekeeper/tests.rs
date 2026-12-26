@@ -1,5 +1,22 @@
 use super::*;
 use std::io::Cursor;
+
+/// Answers for credentials by their handle, in place of the provider's
+/// socket, which only root may serve.
+static SCRIPT: Mutex<Vec<(Vec<u8>, Result<Vec<u8>, Failure>)>> = Mutex::new(Vec::new());
+
+pub(crate) fn script(handle: &[u8], answer: Result<Vec<u8>, Failure>) {
+    lock_unpoisoned(&SCRIPT).push((handle.to_vec(), answer));
+}
+
+pub(super) fn scripted(credential: &Credential) -> Option<Result<Vec<u8>, Failure>> {
+    let mut script = lock_unpoisoned(&SCRIPT);
+    let next = script
+        .iter()
+        .position(|(handle, _)| *handle == credential.handle)?;
+    Some(script.remove(next).1)
+}
+
 struct Duplex {
     response: Cursor<Vec<u8>>,
     request: Vec<u8>,

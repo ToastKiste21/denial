@@ -60,6 +60,9 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
   bool _pendingSubmit = false;
   bool _wrong = false;
 
+  /// The last PIN went unchecked.
+  bool _unanswered = false;
+
   @override
   void initState() {
     super.initState();
@@ -133,6 +136,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       _digits.add(0x30 + digit);
       _filled = _digits.length;
       _wrong = false;
+      _unanswered = false;
     });
     // A failed attempt ends deniald's prompt; the next digit opens another.
     if (!state.busy) {
@@ -191,6 +195,15 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
     if (!state.resultIsError || state.resultMessage == null) {
       // Cancelled or timed out: start over quietly.
       setState(() => _filled = 0);
+      renewPinPad();
+      return;
+    }
+    if (state.resultUnjudged case final unjudged?) {
+      // Nobody found the PIN wrong. The cooldown says how long to wait.
+      setState(() {
+        _filled = 0;
+        _unanswered = unjudged == AuthenticationUnjudged.unanswered;
+      });
       renewPinPad();
       return;
     }
@@ -256,14 +269,16 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
           : player;
     }
     final opens = _opens;
-    final cooldownSeconds = (authentication.cooldown.inMilliseconds / 1000)
-        .ceil()
-        .clamp(1, 30);
-    final (message, messageColor) = authentication.rateLimited
+    final retry = lockRetryText(l10n, authentication.cooldown);
+    final (message, messageColor) = _unanswered
         ? (
-            l10n.lockRetryInSeconds(cooldownSeconds),
+            authentication.rateLimited
+                ? '${l10n.lockCheckUnanswered}\n$retry'
+                : l10n.lockCheckUnanswered,
             ShellTelemetryColors.warning,
           )
+        : authentication.rateLimited
+        ? (retry, ShellTelemetryColors.warning)
         : _wrong
         ? (l10n.lockWrongPin, ShellTelemetryColors.danger)
         : !authentication.available
@@ -295,6 +310,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       error: _wrong,
       message: message,
       messageColor: messageColor,
+      messageLines: _unanswered ? 2 : 1,
       enabled: _acceptsInput(authentication),
       order: pinPadOrder,
       onDigit: _press,
@@ -577,10 +593,7 @@ class _PinStageFrame extends StatelessWidget {
                             child: Wrap(
                               alignment: WrapAlignment.center,
                               crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                const _EmergencyLink(),
-                                ?link,
-                              ],
+                              children: [const _EmergencyLink(), ?link],
                             ),
                           ),
                           SizedBox(height: compact ? 4 : 10),

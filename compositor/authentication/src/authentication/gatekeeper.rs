@@ -303,6 +303,10 @@ pub(super) fn verify(
     password: &[u8],
     challenge: u64,
 ) -> Result<Vec<u8>, Failure> {
+    #[cfg(test)]
+    if let Some(answer) = tests::scripted(current) {
+        return answer;
+    }
     call(3, Some(current), challenge, password, &[]).map(|(_, data)| data)
 }
 
@@ -455,4 +459,4 @@ fn answer(
 
 #[cfg(test)]
 #[path = "gatekeeper/tests.rs"]
-mod tests;
+pub(super) mod tests;

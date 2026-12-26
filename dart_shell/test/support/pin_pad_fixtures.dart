@@ -92,6 +92,19 @@ class PadAuthentication extends AuthenticationController {
     resultIsError: true,
   );
 
+  /// The PIN was not found wrong; [left] is what deniald makes it wait.
+  void leaveUnjudged(AuthenticationUnjudged unjudged, Duration left) =>
+      state = state.copyWith(
+        busy: false,
+        clearPrompt: true,
+        cooldown: left,
+        resultMessage: 'unjudged ${sent.length}',
+        resultIsError: true,
+        resultUnjudged: unjudged,
+      );
+
+  void endCooldown() => state = state.copyWith(cooldown: Duration.zero);
+
   /// The attempt ends without an answer, as after deniald's time limit.
   void expire() => state = state.copyWith(
     busy: false,

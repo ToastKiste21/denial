@@ -180,7 +180,8 @@ fn screen_off_match_unlocks_with_the_wake_frame() {
         event.kind,
         AuthenticationEventKind::Result {
             success: true,
-            cancelled: false
+            cancelled: false,
+            unjudged: None,
         }
     );
     controller.advance_fingerprint_unlock(presented + Duration::from_secs(2), true);

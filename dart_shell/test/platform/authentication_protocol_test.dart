@@ -32,6 +32,21 @@ void main() {
     expect(decoded.argument, 7);
   });
 
+  test('tells a refused credential from one nobody judged', () {
+    AuthenticationUnjudged? unjudged(AuthenticationPacketKind kind, int flags) {
+      final packet = _eventPacket(kind, flags: flags, payload: '');
+      return AuthenticationProtocol.decode(ByteData.sublistView(packet))!
+          .unjudged;
+    }
+
+    const result = AuthenticationPacketKind.result;
+    expect(unjudged(result, 1), isNull);
+    expect(unjudged(result, 1 | 1 << 6), AuthenticationUnjudged.waiting);
+    expect(unjudged(result, 1 | 1 << 7), AuthenticationUnjudged.unanswered);
+    // A prompt keeps its style in these bits.
+    expect(unjudged(AuthenticationPacketKind.prompt, 4 << 4), isNull);
+  });
+
   test('retains malformed UTF-8 replacement and rejects embedded NUL', () {
     final packet = _eventPacket(
       AuthenticationPacketKind.prompt,

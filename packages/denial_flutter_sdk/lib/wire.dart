@@ -187,6 +187,7 @@ export 'src/platform/authentication_protocol.dart'
         AuthenticationPacketKind,
         AuthenticationPromptStyle,
         AuthenticationProtocol,
+        AuthenticationUnjudged,
         authenticationHeaderBytes,
         authenticationMaxPacketBytes,
         authenticationMaxPayloadBytes,

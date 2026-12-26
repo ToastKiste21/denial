@@ -77,6 +77,7 @@ import '../../state/phone_desk.dart';
 import '../../state/pin_pad_order.dart';
 import '../../state/reference_shell_controller.dart';
 import '../../state/sim_pin_entry.dart';
+import 'lock_retry_text.dart';
 import 'pin_pad_shuffle.dart';
 
 part 'emergency_page.dart';

@@ -250,6 +250,8 @@
   "lockPerformanceStatusLabel": "Leistungsstatus des Desktops",
   "lockPleaseWait": "Bitte warten …",
   "lockPressEnter": "Mit Eingabetaste entsperren",
+  "lockRetryInMinutes": "Neuer Versuch in {minutes} min",
+  "lockCheckUnanswered": "PIN-Prüfung antwortet nicht",
   "lockRetryInSeconds": "Neuer Versuch in {seconds} s",
   "lockScreenSemanticsLabel": "Desktop-Sperrbildschirm",
   "lockShowOnScreenKeyboard": "Bildschirmtastatur einblenden",

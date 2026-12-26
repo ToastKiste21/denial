@@ -1234,6 +1234,19 @@
   "@lockPressEnter": {
     "description": "English UI text for lockPressEnter."
   },
+  "lockRetryInMinutes": "Try again in {minutes} min",
+  "@lockRetryInMinutes": {
+    "description": "Lock screen: how long until the next PIN or password is taken, when more than a minute.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "lockCheckUnanswered": "PIN check is not answering",
+  "@lockCheckUnanswered": {
+    "description": "Lock screen: the PIN could not be checked, which does not mean that it was wrong. How long to wait may follow on a second line."
+  },
   "lockRetryInSeconds": "Try again in {seconds} s",
   "@lockRetryInSeconds": {
     "description": "English UI text for lockRetryInSeconds.",

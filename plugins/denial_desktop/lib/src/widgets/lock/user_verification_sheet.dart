@@ -333,11 +333,11 @@ class _UserVerificationSheetState extends ConsumerState<UserVerificationSheet>
         ? request.title
         : l10n.userVerificationTitle;
     final waiting = _waiting;
-    final seconds = waiting
-        ? (_retryAt!.difference(DateTime.now()).inMilliseconds / 1000).ceil()
-        : 0;
     final (message, messageColor) = waiting
-        ? (l10n.lockRetryInSeconds(seconds), ShellTelemetryColors.warning)
+        ? (
+            lockRetryText(l10n, _retryAt!.difference(DateTime.now())),
+            ShellTelemetryColors.warning,
+          )
         : _wrong
         ? (
             _usePassword

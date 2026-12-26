@@ -2,12 +2,14 @@ import 'dart:async' show Timer;
 import 'dart:io' show File;
 
 import 'package:denial_flutter_sdk/localization.dart';
+import 'package:denial_flutter_sdk/platform.dart' show AuthenticationUnjudged;
 import 'package:denial_flutter_sdk/shell.dart' show EncryptedHome;
 import 'package:denial_flutter_sdk/state.dart';
 import 'package:denial_flutter_sdk/tokens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'lock_retry_text.dart';
 import 'lock_screen_layer.dart' show PinKeypad;
 import 'pin_pad_shuffle.dart';
 
@@ -148,16 +150,22 @@ class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock>
       child: Builder(
         builder: (context) {
           final l10n = context.l10n;
-          final cooldown = authentication.cooldown.inSeconds;
           final failed =
               authentication.resultIsError &&
               authentication.resultMessage != null;
+          final wrong = failed && authentication.resultUnjudged == null;
+          final unanswered =
+              failed &&
+              authentication.resultUnjudged ==
+                  AuthenticationUnjudged.unanswered;
           final (message, color) = authentication.rateLimited
               ? (
-                  l10n.lockRetryInSeconds(cooldown < 1 ? 1 : cooldown),
+                  lockRetryText(l10n, authentication.cooldown),
                   ShellTelemetryColors.danger,
                 )
-              : failed && _digits.isEmpty
+              : unanswered && _digits.isEmpty
+              ? (l10n.lockCheckUnanswered, ShellTelemetryColors.danger)
+              : wrong && _digits.isEmpty
               ? (l10n.lockWrongPin, ShellTelemetryColors.danger)
               : (l10n.lockPinAfterRestart, ShellMediaColors.lightForeground);
           return ColoredBox(
@@ -203,7 +211,7 @@ class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock>
                       filled: _digits.length,
                       ink: ShellMediaColors.lightForeground,
                       deleteLabel: l10n.lockPinDelete,
-                      error: failed && _digits.isEmpty,
+                      error: wrong && _digits.isEmpty,
                       enabled: _pending == null && !authentication.rateLimited,
                       order: pinPadOrder,
                       onDigit: (digit) => _digit(digit, length),

@@ -68,6 +68,15 @@ enum AuthenticationPromptStyle {
   }
 }
 
+/// Why an attempt that failed says nothing about the credential.
+enum AuthenticationUnjudged {
+  /// The service that checks it takes none until the cooldown is over.
+  waiting,
+
+  /// The check itself failed.
+  unanswered,
+}
+
 class AuthenticationPacket {
   const AuthenticationPacket({
     required this.kind,
@@ -81,6 +90,7 @@ class AuthenticationPacket {
     this.promptStyle,
     this.success = false,
     this.cancelled = false,
+    this.unjudged,
   });
 
   final AuthenticationPacketKind kind;
@@ -94,6 +104,9 @@ class AuthenticationPacket {
   final AuthenticationPromptStyle? promptStyle;
   final bool success;
   final bool cancelled;
+
+  /// Only in a result that is neither a success nor cancelled.
+  final AuthenticationUnjudged? unjudged;
 }
 
 abstract final class AuthenticationProtocol {
@@ -106,6 +119,8 @@ abstract final class AuthenticationProtocol {
   static const int _stateRateLimited = 1 << 3;
   static const int _resultSuccess = 1 << 4;
   static const int _resultCancelled = 1 << 5;
+  static const int _resultWaiting = 1 << 6;
+  static const int _resultUnanswered = 1 << 7;
   static const int _promptStyleShift = 4;
 
   static AuthenticationPacket? decode(ByteData? data) {
@@ -143,6 +158,7 @@ abstract final class AuthenticationProtocol {
         return null;
       }
     }
+    final result = kind == AuthenticationPacketKind.result;
     return AuthenticationPacket(
       kind: kind,
       locked: flags & _stateLocked != 0,
@@ -155,6 +171,11 @@ abstract final class AuthenticationProtocol {
       promptStyle: promptStyle,
       success: flags & _resultSuccess != 0,
       cancelled: flags & _resultCancelled != 0,
+      unjudged: result && flags & _resultWaiting != 0
+          ? AuthenticationUnjudged.waiting
+          : result && flags & _resultUnanswered != 0
+          ? AuthenticationUnjudged.unanswered
+          : null,
     );
   }
 

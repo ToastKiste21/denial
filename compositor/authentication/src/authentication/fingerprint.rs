@@ -802,6 +802,7 @@ pub(super) fn advance_pending_unlock(
         kind: AuthenticationEventKind::Result {
             success: true,
             cancelled: false,
+            unjudged: None,
         },
         state: snapshot_locked(shared, &state, Instant::now()),
         message: "Fingerprint recognized".into(),

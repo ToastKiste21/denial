@@ -849,6 +849,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lockPressEnter => '按 Enter 解锁';
 
   @override
+  String lockRetryInMinutes(int minutes) {
+    return '请在 $minutes 分钟后重试';
+  }
+
+  @override
+  String get lockCheckUnanswered => 'PIN 码验证没有响应';
+
+  @override
   String lockRetryInSeconds(int seconds) {
     return '请在 $seconds 秒后重试';
   }

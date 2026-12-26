@@ -41,10 +41,6 @@ class _LockAuthenticationPanel extends StatelessWidget {
         state.available && state.busy && (prompt?.requiresResponse ?? false);
     final canBegin =
         state.available && state.locked && !state.busy && !state.rateLimited;
-    final cooldownSeconds = (state.cooldown.inMilliseconds / 1000).ceil().clamp(
-      1,
-      30,
-    );
     final theme = ShellTheme.of(context);
     final accent = theme.accentPalette;
     final size = MediaQuery.sizeOf(context);
@@ -173,7 +169,7 @@ class _LockAuthenticationPanel extends StatelessWidget {
                         Semantics(
                           liveRegion: true,
                           child: Text(
-                            l10n.lockRetryInSeconds(cooldownSeconds),
+                            lockRetryText(l10n, state.cooldown),
                             textAlign: TextAlign.center,
                             style: ShellText.base.copyWith(
                               color: context.shellColors.performanceWarning,
@@ -351,10 +347,6 @@ class _MobileLockAuthenticationPanel extends StatelessWidget {
         state.statusMessage ??
         (error ? promptLabel : null) ??
         (!canRespond && state.busy ? l10n.lockWaitingForAuthentication : null);
-    final cooldownSeconds = (state.cooldown.inMilliseconds / 1000).ceil().clamp(
-      1,
-      30,
-    );
     final accent = ShellTheme.of(context).accentPalette;
     final size = MediaQuery.sizeOf(context);
 
@@ -440,7 +432,7 @@ class _MobileLockAuthenticationPanel extends StatelessWidget {
                           Semantics(
                             liveRegion: true,
                             child: Text(
-                              l10n.lockRetryInSeconds(cooldownSeconds),
+                              lockRetryText(l10n, state.cooldown),
                               style: ShellText.base.copyWith(
                                 color: context.shellColors.performanceWarning,
                                 fontSize: 12,

@@ -8,6 +8,7 @@ import 'package:denial_desktop/src/widgets/lock/lock_screen_layer.dart';
 import 'package:denial_flutter_sdk/environment.dart';
 import 'package:denial_flutter_sdk/glass_configuration.dart';
 import 'package:denial_flutter_sdk/localization.dart';
+import 'package:denial_flutter_sdk/platform.dart' show AuthenticationUnjudged;
 import 'package:denial_flutter_sdk/rendering.dart' show FadeSnapshot;
 import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/state.dart' show authenticationProvider;
@@ -208,6 +209,55 @@ void main() {
         expect(PinPadPhone.dots(0), findsOne);
         expect(phone.digits, order);
       }
+      await phone.close();
+    });
+
+    testWidgets('never calls a PIN wrong that waited for its check', (
+      tester,
+    ) async {
+      final phone = await pad(tester);
+      await phone.tapAll(usual);
+      phone.authentication.leaveUnjudged(
+        AuthenticationUnjudged.waiting,
+        const Duration(minutes: 7, seconds: 5),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(words.lockWrongPin), findsNothing);
+      expect(find.text('Try again in 8 min'), findsOneWidget);
+      expect(PinPadPhone.dots(0), findsOne);
+      // No key works before the wait is over, and no PIN is sent.
+      await phone.tapAll(usual);
+      expect(phone.authentication.sent, hasLength(1));
+      phone.authentication.endCooldown();
+      await phone.settle();
+      expect(find.text(words.lockWrongPin), findsNothing);
+      await phone.tapAll(usual);
+      expect(phone.authentication.sent, hasLength(2));
+      await phone.close();
+    });
+
+    testWidgets('says when the check of the PIN did not answer', (
+      tester,
+    ) async {
+      final phone = await pad(tester);
+      await phone.tapAll(usual);
+      phone.authentication.leaveUnjudged(
+        AuthenticationUnjudged.unanswered,
+        const Duration(seconds: 45),
+      );
+      await phone.settle();
+      expect(find.text(words.lockWrongPin), findsNothing);
+      expect(
+        find.text('${words.lockCheckUnanswered}\nTry again in 45 s'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      phone.authentication.endCooldown();
+      await phone.settle();
+      expect(find.text(words.lockCheckUnanswered), findsOneWidget);
+      await phone.tap(1);
+      expect(find.text(words.lockCheckUnanswered), findsNothing);
       await phone.close();
     });
 
@@ -705,6 +755,29 @@ void main() {
       await phone.tapAll(order);
       expect(authentication.sent.last, order.join());
       expect(container.exists(shellSettingsProvider), isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('never calls a PIN wrong that nobody judged', (tester) async {
+      final phone = PinPadPhone(tester, shuffled: false);
+      final (_, authentication, _) = await unlock(
+        tester,
+        publish(tester, shuffled: false),
+      );
+      for (final (unjudged, text) in [
+        (AuthenticationUnjudged.waiting, words.lockPinAfterRestart),
+        (AuthenticationUnjudged.unanswered, words.lockCheckUnanswered),
+      ]) {
+        await phone.tapAll(usual);
+        authentication.leaveUnjudged(unjudged, const Duration(minutes: 2));
+        await tester.pump();
+        expect(find.text('Try again in 2 min'), findsOneWidget);
+        authentication.endCooldown();
+        await tester.pump();
+        expect(find.text(words.lockWrongPin), findsNothing);
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(authentication.sent, hasLength(2));
       await tester.pumpWidget(const SizedBox());
     });
 

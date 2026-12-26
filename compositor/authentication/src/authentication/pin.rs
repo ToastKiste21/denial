@@ -54,28 +54,52 @@ pub(super) struct PinRecord {
     enabled: bool,
 }
 
+/// What a typed PIN came to. Only `Right` unlocks; the last two say nothing
+/// about the PIN, because nobody compared it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Verdict {
+    Right,
+    Wrong,
+    /// The provider takes no PIN for this long.
+    Wait(Duration),
+    /// The provider did not answer, or not in a way that can be trusted.
+    Unanswered,
+}
+
 impl PinRecord {
     pub(super) fn length(&self) -> u32 {
         self.length
     }
 
-    pub(super) fn verify(&self, pin: &[u8]) -> bool {
+    pub(super) fn verify(&self, pin: &[u8]) -> Verdict {
         // Wrong lengths are rejected without hashing; the length is not secret
         // because the lock screen draws one slot per digit.
         if pin.len() != self.length as usize || !valid_pin(pin) {
-            return false;
+            return Verdict::Wrong;
         }
         if let Some(credential) = &self.native {
             return match gatekeeper::verify(credential, pin, 0) {
                 Ok(mut token) => {
                     erase_bytes(&mut token);
-                    true
+                    Verdict::Right
                 }
-                Err(_) => false,
+                Err(gatekeeper::Failure::Rejected) => Verdict::Wrong,
+                Err(gatekeeper::Failure::Throttled(ms)) => {
+                    Verdict::Wait(Duration::from_millis(u64::from(ms)))
+                }
+                Err(error) => {
+                    warn!(%error, "the PIN provider did not check the lock PIN");
+                    Verdict::Unanswered
+                }
             };
         }
-        PasswordHash::new(&self.hash)
-            .is_ok_and(|hash| Argon2::default().verify_password(pin, &hash).is_ok())
+        let matched = PasswordHash::new(&self.hash)
+            .is_ok_and(|hash| Argon2::default().verify_password(pin, &hash).is_ok());
+        if matched {
+            Verdict::Right
+        } else {
+            Verdict::Wrong
+        }
     }
 }
 
@@ -408,8 +432,8 @@ pub(super) fn authenticate(
     let Some(mut response) = conversation(PromptStyle::Pin, "PIN") else {
         return BackendResult::Cancelled;
     };
-    let matched = record.verify(response.as_bytes());
-    if matched && record.native.is_none() && gatekeeper::enabled() {
+    let verdict = record.verify(response.as_bytes());
+    if verdict == Verdict::Right && record.native.is_none() && gatekeeper::enabled() {
         if let Some(store) = store {
             store.move_to_provider(response.as_bytes());
         }
@@ -418,8 +442,11 @@ pub(super) fn authenticate(
     if cancelled() {
         return BackendResult::Cancelled;
     }
-    if !matched {
-        return BackendResult::Failure;
+    match verdict {
+        Verdict::Right => {}
+        Verdict::Wrong => return BackendResult::Failure,
+        Verdict::Wait(wait) => return BackendResult::Throttled(wait),
+        Verdict::Unanswered => return BackendResult::Error,
     }
     match backend.validate_account() {
         Ok(()) => BackendResult::Success,
@@ -636,11 +663,13 @@ pub(super) fn check_event(
             Err(error) => return Err(error.into()),
         });
     }
-    Ok(if record.is_some_and(|r| r.verify(pin.as_bytes())) {
-        json!({"event": "confirmed"})
-    } else {
-        json!({"event": "wrong-pin"})
-    })
+    Ok(
+        if record.is_some_and(|r| r.verify(pin.as_bytes()) == Verdict::Right) {
+            json!({"event": "confirmed"})
+        } else {
+            json!({"event": "wrong-pin"})
+        },
+    )
 }
 
 fn save_event(store: &PinStore, pin: &SecureString) -> io::Result<Value> {

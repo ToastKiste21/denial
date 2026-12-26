@@ -23,7 +23,8 @@ export 'src/platform/authentication_protocol.dart'
     show
         AuthenticationPacket,
         AuthenticationPacketKind,
-        AuthenticationPromptStyle;
+        AuthenticationPromptStyle,
+        AuthenticationUnjudged;
 export 'src/services/authentication_service.dart'
     show AuthenticationService, NativeAuthenticationService;
 export 'src/services/battery_notification_service.dart'

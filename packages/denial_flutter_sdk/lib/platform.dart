@@ -8,7 +8,7 @@ export 'src/platform/bridge/input_method_panel_client.dart'
     show DenialInputMethod, DenialInputMethodPanel;
 
 export 'src/platform/authentication_protocol.dart'
-    show AuthenticationPromptStyle;
+    show AuthenticationPromptStyle, AuthenticationUnjudged;
 export 'src/platform/denial_bridge.dart'
     show DenialBridge, DenialOutputControlException;
 export 'src/platform/bridge/user_verification_client.dart'
