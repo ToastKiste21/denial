@@ -2549,6 +2549,12 @@ abstract class AppLocalizations {
   /// **'Airplane mode'**
   String get quickSettingsAirplaneMode;
 
+  /// Under the airplane mode tile, in place of On: the modem did not turn its radio off. Short, it has about 18 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Cellular may be on'**
+  String get airplaneModeCellularMayBeOn;
+
   /// Quick settings tile switching the flashlight; a long press opens its brightness.
   ///
   /// In en, this message translates to:

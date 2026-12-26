@@ -1426,6 +1426,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickSettingsAirplaneMode => 'Airplane mode';
 
   @override
+  String get airplaneModeCellularMayBeOn => 'Cellular may be on';
+
+  @override
   String get quickSettingsFlashlight => 'Flashlight';
 
   @override

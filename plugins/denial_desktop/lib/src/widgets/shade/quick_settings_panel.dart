@@ -1776,14 +1776,22 @@ class _AirplaneModeQuickTile extends LiveGatedConsumerWidget {
   Widget buildLive(BuildContext context, WidgetRef ref) {
     final airplaneMode = ref.watch(
       airplaneModeProvider.select(
-        (state) => (enabled: state.enabled, busy: state.busy),
+        (state) => (
+          enabled: state.enabled,
+          busy: state.busy,
+          cellularMayBeOn: state.cellularMayBeOn,
+        ),
       ),
     );
     final l10n = context.l10n;
     return QuickTile(
       icon: Icons.airplanemode_active_rounded,
       title: l10n.quickSettingsAirplaneMode,
-      subtitle: airplaneMode.enabled ? l10n.commonOn : l10n.commonOff,
+      subtitle: !airplaneMode.enabled
+          ? l10n.commonOff
+          : airplaneMode.cellularMayBeOn
+          ? l10n.airplaneModeCellularMayBeOn
+          : l10n.commonOn,
       active: airplaneMode.enabled,
       enabled: !airplaneMode.busy,
       busy: airplaneMode.busy,

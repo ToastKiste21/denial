@@ -2010,6 +2010,10 @@
   "@quickSettingsAirplaneMode": {
     "description": "Quick settings tile, and the status bar mark's accessible label, for airplane mode: every radio off."
   },
+  "airplaneModeCellularMayBeOn": "Cellular may be on",
+  "@airplaneModeCellularMayBeOn": {
+    "description": "Under the airplane mode tile, in place of On: the modem did not turn its radio off. Short, it has about 18 characters."
+  },
   "quickSettingsFlashlight": "Flashlight",
   "@quickSettingsFlashlight": {
     "description": "Quick settings tile switching the flashlight; a long press opens its brightness."

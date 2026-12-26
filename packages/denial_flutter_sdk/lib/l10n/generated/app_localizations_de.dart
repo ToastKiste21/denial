@@ -1430,6 +1430,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quickSettingsAirplaneMode => 'Flugmodus';
 
   @override
+  String get airplaneModeCellularMayBeOn => 'Mobilfunk evtl. an';
+
+  @override
   String get quickSettingsFlashlight => 'Taschenlampe';
 
   @override

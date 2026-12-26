@@ -1380,6 +1380,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickSettingsAirplaneMode => '飞行模式';
 
   @override
+  String get airplaneModeCellularMayBeOn => '移动网络可能仍开启';
+
+  @override
   String get quickSettingsFlashlight => '手电筒';
 
   @override

@@ -408,6 +408,7 @@
   "powerWattsDecimal": "{watts} W",
   "rotateScreen": "Bildschirm drehen",
   "quickSettingsAirplaneMode": "Flugmodus",
+  "airplaneModeCellularMayBeOn": "Mobilfunk evtl. an",
   "quickSettingsFlashlight": "Taschenlampe",
   "quickSettingsAutoRotate": "Autom. drehen",
   "quickSettingsScreenRecording": "Bildschirmvideo",
