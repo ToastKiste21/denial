@@ -799,8 +799,11 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
 
   // Words.
 
+  /// ß is a letter without a capital to tell it by.
   static bool _isWordCharacter(String character) =>
-      character == "'" || character.toLowerCase() != character.toUpperCase();
+      character == "'" ||
+      character == 'ß' ||
+      character.toLowerCase() != character.toUpperCase();
 
   /// The word just before the cursor.
   String get _word {
