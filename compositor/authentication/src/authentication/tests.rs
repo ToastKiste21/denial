@@ -660,6 +660,8 @@ fn a_session_started_unlocked_allows_fingerprints_at_once() {
 /// Records the PINs passed on, and how the session stood then.
 struct KeyringBackend {
     pins: Arc<Mutex<Vec<Vec<u8>>>>,
+    /// Held by a test whose keyring hangs.
+    hangs: Arc<Mutex<()>>,
 }
 
 impl AuthenticationBackend for KeyringBackend {
@@ -684,12 +686,12 @@ impl AuthenticationBackend for KeyringBackend {
         BackendResult::Failure
     }
 
-    fn takes_pins(&self) -> bool {
-        true
-    }
-
-    fn pass_on_pin(&self, _username: &str, pin: &SecureString) {
-        self.pins.lock().unwrap().push(pin.as_bytes().to_vec());
+    fn pin_receiver(&self) -> Option<PinReceiver> {
+        let (pins, hangs) = (Arc::clone(&self.pins), Arc::clone(&self.hangs));
+        Some(Arc::new(move |_, pin| {
+            pins.lock().unwrap().push(pin.as_bytes().to_vec());
+            drop(hangs.lock());
+        }))
     }
 }
 
@@ -701,6 +703,7 @@ fn only_a_pin_that_unlocks_is_passed_on() {
     let controller = AuthenticationController::with_backend(
         Box::new(KeyringBackend {
             pins: Arc::clone(&pins),
+            hangs: Arc::default(),
         }),
         Some(store.clone()),
         true,
@@ -729,9 +732,49 @@ fn only_a_pin_that_unlocks_is_passed_on() {
             }
         );
     }
-    // Dropping the controller joins its worker.
+    wait_for_pins(&pins, 1);
     drop(controller);
     assert_eq!(*pins.lock().unwrap(), [b"2580".to_vec()]);
+    remove_pin_store(&store);
+}
+
+/// The PIN is passed on by a thread of its own.
+fn wait_for_pins(pins: &Mutex<Vec<Vec<u8>>>, count: usize) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while pins.lock().unwrap().len() < count && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn a_keyring_that_hangs_does_not_keep_the_next_unlock_waiting() {
+    let store = temporary_pin_store("hanging-keyring");
+    write_quick_record(&store, "2580");
+    let pins = Arc::new(Mutex::new(Vec::new()));
+    let hangs = Arc::new(Mutex::new(()));
+    let hanging = hangs.lock().unwrap();
+    let controller = AuthenticationController::with_backend(
+        Box::new(KeyringBackend {
+            pins: Arc::clone(&pins),
+            hangs: Arc::clone(&hangs),
+        }),
+        Some(store.clone()),
+        true,
+    )
+    .unwrap();
+    for _ in 0..2 {
+        controller.lock();
+        let result = try_pin(&controller, b"2580");
+        assert!(matches!(
+            result.kind,
+            AuthenticationEventKind::Result { success: true, .. }
+        ));
+        wait_for_pins(&pins, 1);
+    }
+    // Ends although the keyring still hangs, and only one PIN waits for it.
+    drop(controller);
+    assert_eq!(pins.lock().unwrap().len(), 1);
+    drop(hanging);
     remove_pin_store(&store);
 }
 

@@ -333,6 +333,10 @@ enum BackendResult {
     Throttled(Duration),
 }
 
+/// Gives a user's PIN that unlocked the session to the PAM modules set up for
+/// it, such as a keyring's. Their answer changes nothing here.
+type PinReceiver = Arc<dyn Fn(&str, &SecureString) + Send + Sync>;
+
 trait AuthenticationBackend: Send {
     fn available(&self) -> bool;
     fn unavailable_reason(&self) -> String;
@@ -344,13 +348,11 @@ trait AuthenticationBackend: Send {
         conversation: &mut dyn FnMut(PromptStyle, &str) -> Option<SecureString>,
         cancelled: &dyn Fn() -> bool,
     ) -> BackendResult;
-    /// Whether [`Self::pass_on_pin`] has anyone to pass a PIN to.
-    fn takes_pins(&self) -> bool {
-        false
+    /// Who gets a PIN that unlocked the session, if anyone. It may take
+    /// forever, so it runs on a thread of its own.
+    fn pin_receiver(&self) -> Option<PinReceiver> {
+        None
     }
-    /// Gives a PIN that unlocked the session to the PAM modules set up for
-    /// it, such as a keyring's. Their answer changes nothing here.
-    fn pass_on_pin(&self, _username: &str, _pin: &SecureString) {}
 }
 
 struct UnavailableBackend {
@@ -449,27 +451,6 @@ impl PamApi {
             })
         }
     }
-}
-
-struct PamBackend {
-    api: PamApi,
-    service: CString,
-}
-
-/// The PAM service that gets the PIN once it unlocked the session. PINs are
-/// checked outside PAM, so a module that opens the user's keyring with what
-/// they typed never sees one otherwise. Denial ships no such service: an
-/// administrator adds it.
-const PIN_SERVICE: &CStr = c"denial-pin";
-
-impl PamBackend {
-    fn load() -> Result<Self, String> {
-        let service = configured_pam_service();
-        Ok(Self {
-            api: PamApi::load()?,
-            service: CString::new(service).expect("validated PAM service contains no NUL"),
-        })
-    }
 
     /// Runs `service`'s authentication, then its account policy if asked.
     /// None where PAM could not start.
@@ -487,22 +468,44 @@ impl PamBackend {
         let mut handle = ptr::null_mut();
         // SAFETY: service, username, adapter and handle out-pointer remain live for pam_start.
         let mut result =
-            unsafe { (self.api.start)(service.as_ptr(), username.as_ptr(), &adapter, &mut handle) };
+            unsafe { (self.start)(service.as_ptr(), username.as_ptr(), &adapter, &mut handle) };
         if result != PAM_SUCCESS || handle.is_null() {
             return None;
         }
         // SAFETY: handle is live until pam_end, which balances the successful
         // pam_start exactly once.
         unsafe {
-            (self.api.fail_delay)(handle, 0);
-            (self.api.set_item)(handle, PAM_TTY, c"denial".as_ptr().cast());
-            result = (self.api.authenticate)(handle, PAM_DISALLOW_NULL_AUTHTOK);
+            (self.fail_delay)(handle, 0);
+            (self.set_item)(handle, PAM_TTY, c"denial".as_ptr().cast());
+            result = (self.authenticate)(handle, PAM_DISALLOW_NULL_AUTHTOK);
             if account_policy && result == PAM_SUCCESS {
-                result = (self.api.account_management)(handle, PAM_SILENT);
+                result = (self.account_management)(handle, PAM_SILENT);
             }
-            (self.api.end)(handle, result);
+            (self.end)(handle, result);
         }
         Some(result)
+    }
+}
+
+struct PamBackend {
+    /// Shared with a PIN receiver that may outlive the backend.
+    api: Arc<PamApi>,
+    service: CString,
+}
+
+/// The PAM service that gets the PIN once it unlocked the session. PINs are
+/// checked outside PAM, so a module that opens the user's keyring with what
+/// they typed never sees one otherwise. Denial ships no such service: an
+/// administrator adds it.
+const PIN_SERVICE: &CStr = c"denial-pin";
+
+impl PamBackend {
+    fn load() -> Result<Self, String> {
+        let service = configured_pam_service();
+        Ok(Self {
+            api: Arc::new(PamApi::load()?),
+            service: CString::new(service).expect("validated PAM service contains no NUL"),
+        })
     }
 }
 
@@ -734,7 +737,9 @@ impl AuthenticationBackend for PamBackend {
             conversation,
             cancelled,
         };
-        let result = self.run_authentication(&self.service, &username, true, &mut context);
+        let result = self
+            .api
+            .run_authentication(&self.service, &username, true, &mut context);
         let was_cancelled = cancelled();
         let Some(result) = result else {
             return if was_cancelled {
@@ -762,32 +767,39 @@ impl AuthenticationBackend for PamBackend {
         }
     }
 
-    fn takes_pins(&self) -> bool {
+    fn pin_receiver(&self) -> Option<PinReceiver> {
         // PAM answers an unknown service with its `other` one.
-        ["/etc/pam.d", "/usr/lib/pam.d"].iter().any(|directory| {
+        let set_up = ["/etc/pam.d", "/usr/lib/pam.d"].iter().any(|directory| {
             Path::new(directory)
                 .join(PIN_SERVICE.to_str().expect("an ASCII name"))
                 .exists()
-        })
-    }
-
-    fn pass_on_pin(&self, username: &str, pin: &SecureString) {
-        let Ok(username) = CString::new(username) else {
-            return;
-        };
-        let mut conversation = |style: PromptStyle, _message: &str| match style {
-            PromptStyle::EchoOff => Some(SecureString::new(pin.as_bytes())),
-            PromptStyle::Info | PromptStyle::Error => Some(SecureString::new(&[])),
-            _ => None,
-        };
-        let mut context = PamConversationContext {
-            conversation: &mut conversation,
-            cancelled: &|| false,
-        };
-        let result = self.run_authentication(PIN_SERVICE, &username, false, &mut context);
-        if result != Some(PAM_SUCCESS) {
-            warn!(?result, "the denial-pin PAM service did not take the PIN");
+        });
+        if !set_up {
+            return None;
         }
+        let api = Arc::clone(&self.api);
+        Some(Arc::new(move |username, pin| {
+            pass_on_pin(&api, username, pin)
+        }))
+    }
+}
+
+fn pass_on_pin(api: &PamApi, username: &str, pin: &SecureString) {
+    let Ok(username) = CString::new(username) else {
+        return;
+    };
+    let mut conversation = |style: PromptStyle, _message: &str| match style {
+        PromptStyle::EchoOff => Some(SecureString::new(pin.as_bytes())),
+        PromptStyle::Info | PromptStyle::Error => Some(SecureString::new(&[])),
+        _ => None,
+    };
+    let mut context = PamConversationContext {
+        conversation: &mut conversation,
+        cancelled: &|| false,
+    };
+    let result = api.run_authentication(PIN_SERVICE, &username, false, &mut context);
+    if result != Some(PAM_SUCCESS) {
+        warn!(?result, "the denial-pin PAM service did not take the PIN");
     }
 }
 
@@ -1701,6 +1713,7 @@ fn run_authentication_worker(
     pin_store: Option<&pin::PinStore>,
     username: &str,
 ) {
+    let mut passing_on: Option<JoinHandle<()>> = None;
     loop {
         let (work, refresh) = {
             let mut state = lock_unpoisoned(&shared.state);
@@ -1728,7 +1741,10 @@ fn run_authentication_worker(
         };
 
         let conversation_shared = Arc::clone(shared);
-        let keeps_pin = !work.password_only && backend.takes_pins();
+        let receiver = (!work.password_only)
+            .then(|| backend.pin_receiver())
+            .flatten();
+        let keeps_pin = receiver.is_some();
         let mut typed_pin = None;
         let mut conversation = |style: PromptStyle, message: &str| {
             let response = converse(&conversation_shared, work, style, message);
@@ -1833,9 +1849,22 @@ fn run_authentication_worker(
             }
             success
         };
-        // Last: the session is open already, however long a keyring takes.
-        if let Some(pin) = typed_pin.filter(|_| success) {
-            backend.pass_on_pin(username, &pin);
+        // Never on this worker: a keyring that hangs must not keep the next
+        // lock screen from asking. At most one waits for it.
+        if let Some((receive, pin)) = receiver.zip(typed_pin.filter(|_| success)) {
+            if passing_on.as_ref().is_some_and(|it| !it.is_finished()) {
+                warn!("the last PIN is still being passed on; this one is not");
+                continue;
+            }
+            let username = username.to_owned();
+            passing_on = thread::Builder::new()
+                .name("denial-pin-pass".into())
+                .spawn(move || {
+                    denial_platform::cpu_scheduling::normalize_current_worker("authentication");
+                    receive(&username, &pin);
+                })
+                .inspect_err(|error| warn!(%error, "could not pass the PIN on"))
+                .ok();
         }
     }
 }
