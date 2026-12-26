@@ -3,7 +3,7 @@
   "denial_apps": {
     "repository": "https://github.com/ToastKiste21/denial-apps.git",
     "branch": "opal/settings-combined-r278",
-    "revision": "999aca3e8cd26d5f60930cd10e3dd7cfea9556b0"
+    "revision": "7f1685631cb55026f1f356af472556e4ae95b93c"
   },
   "gpui": {
     "repository": "https://github.com/denialwm/gpui.git",
