@@ -313,9 +313,16 @@ impl ClipboardState {
             .or_else(|| self.history_item(item_id))
     }
 
+    /// The entry a paste types now. None when the selection is empty, was
+    /// not captured (a password manager's, one copied while paused), or its
+    /// entry is gone.
     fn active_history_id(&self) -> Option<u64> {
-        let CurrentSelection::Managed { item_id, .. } = self.current else {
-            return None;
+        let item_id = match self.current {
+            CurrentSelection::Managed { item_id, .. } => item_id,
+            CurrentSelection::External {
+                history_item_id, ..
+            } => history_item_id?,
+            CurrentSelection::None => return None,
         };
         self.history_item(item_id).map(|_| item_id)
     }

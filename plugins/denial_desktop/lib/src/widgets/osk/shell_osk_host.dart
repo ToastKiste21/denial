@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:denial_flutter_sdk/models.dart'
     show
         ClipboardHistoryContentKind,
@@ -59,28 +61,28 @@ class ShellOskHost extends ConsumerStatefulWidget {
 class _ShellOskHostState extends ConsumerState<ShellOskHost> {
   int? _pastedClipboardRevision;
 
-  static ClipboardHistoryEntry? _activeTextClipboardEntry(
-    ClipboardHistorySnapshot? snapshot,
-  ) {
-    if (snapshot == null || snapshot.locked || snapshot.entries.isEmpty) {
-      return null;
+  Timer? _pasteOfferEnd;
+
+  /// The clipboard's entry while the keyboard may offer it, and a rebuild
+  /// for when it no longer may.
+  ClipboardHistoryEntry? _pasteOffer(ClipboardHistorySnapshot? snapshot) {
+    _pasteOfferEnd?.cancel();
+    _pasteOfferEnd = null;
+    final now = DateTime.now();
+    final entry = oskPasteOffer(snapshot, now);
+    if (entry != null) {
+      _pasteOfferEnd = Timer(
+        entry.capturedAt.add(oskPasteOfferAge).difference(now),
+        () => setState(() {}),
+      );
     }
-    ClipboardHistoryEntry? current;
-    final activeId = snapshot.activeId;
-    if (activeId != null) {
-      for (final entry in snapshot.entries) {
-        if (entry.id == activeId) {
-          current = entry;
-          break;
-        }
-      }
-    }
-    current ??= snapshot.entries.first;
-    if (current.kind != ClipboardHistoryContentKind.text) {
-      return null;
-    }
-    final preview = current.preview.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return preview.isEmpty ? null : current;
+    return entry;
+  }
+
+  @override
+  void dispose() {
+    _pasteOfferEnd?.cancel();
+    super.dispose();
   }
 
   @override
@@ -124,7 +126,7 @@ class _ShellOskHostState extends ConsumerState<ShellOskHost> {
     final selectionOverlayVisible = ref.watch(
       mobileSelectionOverlayVisibleProvider,
     );
-    final activeClipboard = _activeTextClipboardEntry(clipboardSnapshot);
+    final activeClipboard = _pasteOffer(clipboardSnapshot);
     final clipboardRevision = clipboardSnapshot?.revision;
     final clipboardPreview =
         !selectionOverlayVisible &&
@@ -211,6 +213,29 @@ class _ShellOskHostState extends ConsumerState<ShellOskHost> {
           activeBridge.turnInputMethodPage(forward: forward),
     );
   }
+}
+
+/// How long after it was copied the keyboard offers a text.
+const oskPasteOfferAge = Duration(minutes: 2);
+
+/// The entry to offer above the keys: text copied a moment ago that a paste
+/// types now. The history's newest entry may be another one, with a password
+/// in the clipboard or nothing.
+ClipboardHistoryEntry? oskPasteOffer(
+  ClipboardHistorySnapshot? snapshot,
+  DateTime now,
+) {
+  final activeId = snapshot?.activeId;
+  if (snapshot == null || snapshot.locked || activeId == null) return null;
+  for (final entry in snapshot.entries) {
+    if (entry.id != activeId) continue;
+    return entry.kind == ClipboardHistoryContentKind.text &&
+            entry.preview.trim().isNotEmpty &&
+            now.difference(entry.capturedAt).abs() < oskPasteOfferAge
+        ? entry
+        : null;
+  }
+  return null;
 }
 
 /// What the keyboard's language key does, and what the space bar says.

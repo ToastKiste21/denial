@@ -282,3 +282,54 @@ fn password_manager_selections_are_never_captured() {
     );
     assert!(manager.lock().history.is_empty());
 }
+
+/// The active entry as the shell reads it, 0 for none.
+fn active_id(manager: &ClipboardManager) -> u64 {
+    let response = manager.handle_control_packet(&request(COMMAND_SNAPSHOT, |encoder| {
+        encoder.string_u16("");
+    }));
+    u64::from_le_bytes(response[24..32].try_into().unwrap())
+}
+
+#[test]
+fn active_entry_is_what_a_paste_types() {
+    let manager = ClipboardManager::default();
+    let text = vec!["text/plain;charset=utf-8".to_owned()];
+    assert_eq!(active_id(&manager), 0);
+
+    // An app's copy, once its text is here.
+    let first = capture_text(&manager, "first", ClipboardOrigin::Wayland);
+    assert_eq!(active_id(&manager), first);
+    let second = capture_text(&manager, "second", ClipboardOrigin::X11);
+    assert_ne!(first, second);
+    assert_eq!(active_id(&manager), second);
+    let pending = manager
+        .observe_external_selection(ClipboardOrigin::Wayland, &text, None)
+        .unwrap();
+    assert_eq!(active_id(&manager), 0);
+    manager.finish_capture(pending.epoch, &text[0], Some(b"third".to_vec()));
+    assert_ne!(active_id(&manager), 0);
+
+    // A password, though the history still holds the copies before it.
+    let mut secret = text.clone();
+    secret.push("x-kde-passwordManagerHint".to_owned());
+    manager.observe_external_selection(ClipboardOrigin::Wayland, &secret, None);
+    assert_eq!(active_id(&manager), 0);
+    assert_eq!(manager.lock().history.len(), 3);
+
+    // A cleared clipboard.
+    capture_text(&manager, "fourth", ClipboardOrigin::Wayland);
+    manager.observe_external_selection(ClipboardOrigin::Wayland, &[], None);
+    assert_eq!(active_id(&manager), 0);
+
+    // An entry deleted from the history while an app still offers it.
+    let fifth = capture_text(&manager, "fifth", ClipboardOrigin::Wayland);
+    manager.handle_control_packet(&request(COMMAND_DELETE, |encoder| encoder.u64(fifth)));
+    assert_eq!(active_id(&manager), 0);
+
+    // Nothing copied while the history is paused.
+    capture_text(&manager, "sixth", ClipboardOrigin::Wayland);
+    manager.set_paused(true).unwrap();
+    manager.observe_external_selection(ClipboardOrigin::Wayland, &text, None);
+    assert_eq!(active_id(&manager), 0);
+}
