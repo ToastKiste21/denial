@@ -237,6 +237,31 @@ void main() {
       await phone.close();
     });
 
+    testWidgets('says that a PIN answered with a wait did not count', (
+      tester,
+    ) async {
+      final phone = await pad(tester);
+      await phone.tapAll(usual);
+      phone.authentication.leaveUnjudged(
+        AuthenticationUnjudged.declined,
+        const Duration(seconds: 30),
+      );
+      await phone.settle();
+      expect(find.text(words.lockWrongPin), findsNothing);
+      expect(
+        find.text('${words.lockPinNotAccepted}\nTry again in 30 s'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      // It stands after the wait: the next PIN should be thought about.
+      phone.authentication.endCooldown();
+      await phone.settle();
+      expect(find.text(words.lockPinNotAccepted), findsOneWidget);
+      await phone.tap(1);
+      expect(find.text(words.lockPinNotAccepted), findsNothing);
+      await phone.close();
+    });
+
     testWidgets('says when the check of the PIN did not answer', (
       tester,
     ) async {
@@ -764,20 +789,26 @@ void main() {
         tester,
         publish(tester, shuffled: false),
       );
-      for (final (unjudged, text) in [
-        (AuthenticationUnjudged.waiting, words.lockPinAfterRestart),
-        (AuthenticationUnjudged.unanswered, words.lockCheckUnanswered),
+      const retry = 'Try again in 2 min';
+      for (final (unjudged, waiting, text) in [
+        (AuthenticationUnjudged.waiting, retry, words.lockPinAfterRestart),
+        (
+          AuthenticationUnjudged.declined,
+          '${words.lockPinNotAccepted}\n$retry',
+          words.lockPinNotAccepted,
+        ),
+        (AuthenticationUnjudged.unanswered, retry, words.lockCheckUnanswered),
       ]) {
         await phone.tapAll(usual);
         authentication.leaveUnjudged(unjudged, const Duration(minutes: 2));
         await tester.pump();
-        expect(find.text('Try again in 2 min'), findsOneWidget);
+        expect(find.text(waiting), findsOneWidget);
         authentication.endCooldown();
         await tester.pump();
         expect(find.text(words.lockWrongPin), findsNothing);
         expect(find.text(text), findsOneWidget);
       }
-      expect(authentication.sent, hasLength(2));
+      expect(authentication.sent, hasLength(3));
       await tester.pumpWidget(const SizedBox());
     });
 

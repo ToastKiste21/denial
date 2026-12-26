@@ -15,7 +15,8 @@ pass their tests on a PC, but nobody has used them for real yet:
 - **A Bluetooth headset coming back by itself**, the hotspot's sign, and
   airplane mode with a modem that failed.
 - **A PIN typed during the PIN service's wait**, with the phone's own service:
-  tests stand in for it.
+  tests stand in for it. Also whether that service answers the wrong PIN that
+  starts a wait with the wait or with a refusal.
 - **The media keys** of a real headset, with the screen lit, dark and locked.
 - **What follows a realtime overrun**, and the end of a session that hangs.
 - **A lock screen going dark** while an app keeps the screen on.

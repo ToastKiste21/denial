@@ -778,7 +778,7 @@ fn native_pin_controller(name: &str, handle: &[u8]) -> (pin::PinStore, Authentic
 }
 
 #[test]
-fn a_pin_typed_while_the_provider_waits_is_not_a_wrong_one() {
+fn a_pin_answered_with_a_wait_is_neither_wrong_nor_free() {
     use gatekeeper::tests::script;
     let handle = b"waits";
     let (store, controller) = native_pin_controller("waits", handle);
@@ -789,7 +789,8 @@ fn a_pin_typed_while_the_provider_waits_is_not_a_wrong_one() {
         assert_eq!(result.encode()[7] & (RESULT_WAITING | RESULT_UNANSWERED), 0);
     }
 
-    // The provider's wait is the one shown, and counts as no attempt.
+    // The provider's wait is the one shown. The PIN may have started it, so
+    // the attempt counts without being called wrong.
     script(handle, Err(gatekeeper::Failure::Throttled(45_000)));
     lock_unpoisoned(&controller.shared.state).cooldown_until = None;
     let result = try_pin(&controller, b"482916");
@@ -798,26 +799,29 @@ fn a_pin_typed_while_the_provider_waits_is_not_a_wrong_one() {
         AuthenticationEventKind::Result {
             success: false,
             cancelled: false,
-            unjudged: Some(Unjudged::Waiting),
+            unjudged: Some(Unjudged::Declined),
         }
     );
-    assert_eq!(result.encode()[7] & RESULT_WAITING, RESULT_WAITING);
+    assert_eq!(result.encode()[7] & RESULT_DECLINED, RESULT_DECLINED);
     assert!(result.state.locked);
     assert!((44_000..=45_000).contains(&result.state.cooldown_ms));
-    assert_eq!(lock_unpoisoned(&controller.shared.state).failure_count, 5);
+    assert_eq!(lock_unpoisoned(&controller.shared.state).failure_count, 6);
 
     // A shorter one than Denial's own does not shorten that.
     script(handle, Err(gatekeeper::Failure::Throttled(1)));
     lock_unpoisoned(&controller.shared.state).cooldown_until = None;
     let result = try_pin(&controller, b"482916");
-    assert!((11_000..=12_000).contains(&result.state.cooldown_ms));
+    let own = cooldown_for(7).as_millis() as u32;
+    assert!((own - 1_000..=own).contains(&result.state.cooldown_ms));
+    assert!(own > cooldown_for(5).as_millis() as u32);
 
-    // Until it is over the next attempt does not even begin.
+    // Until it is over the next attempt does not even begin, nor count.
     controller.begin(false);
     let result = wait_for_event(&controller, |event| {
         matches!(event.kind, AuthenticationEventKind::Result { .. })
     });
-    assert_eq!(result.encode()[7] & RESULT_WAITING, RESULT_WAITING);
+    assert_eq!(result.encode()[7] & RESULT_DECLINED, RESULT_WAITING);
+    assert_eq!(lock_unpoisoned(&controller.shared.state).failure_count, 7);
     assert!(controller.locked());
 
     script(handle, Ok(vec![0; 69]));
@@ -845,8 +849,8 @@ fn a_provider_that_does_not_answer_never_unlocks_nor_blames_the_pin() {
         let (store, controller) = native_pin_controller("silent", &handle);
         script(&handle, Err(failure));
         let result = try_pin(&controller, b"482916");
-        assert_eq!(result.encode()[7] & RESULT_UNANSWERED, RESULT_UNANSWERED);
-        assert_eq!(result.encode()[7] & (RESULT_SUCCESS | RESULT_WAITING), 0);
+        assert_eq!(result.encode()[7] & RESULT_DECLINED, RESULT_UNANSWERED);
+        assert_eq!(result.encode()[7] & RESULT_SUCCESS, 0);
         assert!(controller.locked() && controller.security_gate_locked());
         // The wait grows as it does after a wrong PIN.
         assert!(result.state.cooldown_ms > 0);

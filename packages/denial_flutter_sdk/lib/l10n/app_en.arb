@@ -1247,6 +1247,10 @@
   "@lockCheckUnanswered": {
     "description": "Lock screen: the PIN could not be checked, which does not mean that it was wrong. How long to wait may follow on a second line."
   },
+  "lockPinNotAccepted": "PIN not accepted",
+  "@lockPinNotAccepted": {
+    "description": "Lock screen: the PIN did not unlock, and whether it was wrong is not known. How long to wait follows on a second line."
+  },
   "lockRetryInSeconds": "Try again in {seconds} s",
   "@lockRetryInSeconds": {
     "description": "English UI text for lockRetryInSeconds.",

@@ -1609,6 +1609,12 @@ abstract class AppLocalizations {
   /// **'PIN check is not answering'**
   String get lockCheckUnanswered;
 
+  /// Lock screen: the PIN did not unlock, and whether it was wrong is not known. How long to wait follows on a second line.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN not accepted'**
+  String get lockPinNotAccepted;
+
   /// English UI text for lockRetryInSeconds.
   ///
   /// In en, this message translates to:

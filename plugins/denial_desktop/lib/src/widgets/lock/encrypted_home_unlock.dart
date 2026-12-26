@@ -158,11 +158,17 @@ class _EncryptedHomeUnlockState extends ConsumerState<EncryptedHomeUnlock>
               failed &&
               authentication.resultUnjudged ==
                   AuthenticationUnjudged.unanswered;
+          final declined =
+              failed &&
+              authentication.resultUnjudged == AuthenticationUnjudged.declined;
+          final retry = lockRetryText(l10n, authentication.cooldown);
           final (message, color) = authentication.rateLimited
               ? (
-                  lockRetryText(l10n, authentication.cooldown),
+                  declined ? '${l10n.lockPinNotAccepted}\n$retry' : retry,
                   ShellTelemetryColors.danger,
                 )
+              : declined && _digits.isEmpty
+              ? (l10n.lockPinNotAccepted, ShellTelemetryColors.danger)
               : unanswered && _digits.isEmpty
               ? (l10n.lockCheckUnanswered, ShellTelemetryColors.danger)
               : wrong && _digits.isEmpty

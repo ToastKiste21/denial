@@ -68,10 +68,13 @@ enum AuthenticationPromptStyle {
   }
 }
 
-/// Why an attempt that failed says nothing about the credential.
+/// Why an attempt that failed does not say that the credential is wrong.
 enum AuthenticationUnjudged {
   /// The service that checks it takes none until the cooldown is over.
   waiting,
+
+  /// That service answered it with a wait. It may have been wrong.
+  declined,
 
   /// The check itself failed.
   unanswered,
@@ -121,6 +124,7 @@ abstract final class AuthenticationProtocol {
   static const int _resultCancelled = 1 << 5;
   static const int _resultWaiting = 1 << 6;
   static const int _resultUnanswered = 1 << 7;
+  static const int _resultUnjudged = _resultWaiting | _resultUnanswered;
   static const int _promptStyleShift = 4;
 
   static AuthenticationPacket? decode(ByteData? data) {
@@ -171,11 +175,14 @@ abstract final class AuthenticationProtocol {
       promptStyle: promptStyle,
       success: flags & _resultSuccess != 0,
       cancelled: flags & _resultCancelled != 0,
-      unjudged: result && flags & _resultWaiting != 0
-          ? AuthenticationUnjudged.waiting
-          : result && flags & _resultUnanswered != 0
-          ? AuthenticationUnjudged.unanswered
-          : null,
+      unjudged: !result
+          ? null
+          : switch (flags & _resultUnjudged) {
+              0 => null,
+              _resultWaiting => AuthenticationUnjudged.waiting,
+              _resultUnanswered => AuthenticationUnjudged.unanswered,
+              _ => AuthenticationUnjudged.declined,
+            },
     );
   }
 

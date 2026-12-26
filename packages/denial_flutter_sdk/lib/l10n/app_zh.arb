@@ -252,6 +252,7 @@
   "lockPressEnter": "按 Enter 解锁",
   "lockRetryInMinutes": "请在 {minutes} 分钟后重试",
   "lockCheckUnanswered": "PIN 码验证没有响应",
+  "lockPinNotAccepted": "PIN 码未被接受",
   "lockRetryInSeconds": "请在 {seconds} 秒后重试",
   "lockScreenSemanticsLabel": "桌面锁屏",
   "lockShowOnScreenKeyboard": "显示屏幕键盘",

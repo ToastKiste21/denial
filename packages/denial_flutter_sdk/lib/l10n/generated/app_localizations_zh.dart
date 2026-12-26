@@ -857,6 +857,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lockCheckUnanswered => 'PIN 码验证没有响应';
 
   @override
+  String get lockPinNotAccepted => 'PIN 码未被接受';
+
+  @override
   String lockRetryInSeconds(int seconds) {
     return '请在 $seconds 秒后重试';
   }

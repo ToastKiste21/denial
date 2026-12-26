@@ -43,6 +43,7 @@ void main() {
     expect(unjudged(result, 1), isNull);
     expect(unjudged(result, 1 | 1 << 6), AuthenticationUnjudged.waiting);
     expect(unjudged(result, 1 | 1 << 7), AuthenticationUnjudged.unanswered);
+    expect(unjudged(result, 1 | 3 << 6), AuthenticationUnjudged.declined);
     // A prompt keeps its style in these bits.
     expect(unjudged(AuthenticationPacketKind.prompt, 4 << 4), isNull);
   });

@@ -894,6 +894,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lockCheckUnanswered => 'PIN-Prüfung antwortet nicht';
 
   @override
+  String get lockPinNotAccepted => 'PIN nicht angenommen';
+
+  @override
   String lockRetryInSeconds(int seconds) {
     return 'Neuer Versuch in $seconds s';
   }

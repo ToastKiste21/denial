@@ -252,6 +252,7 @@
   "lockPressEnter": "Mit Eingabetaste entsperren",
   "lockRetryInMinutes": "Neuer Versuch in {minutes} min",
   "lockCheckUnanswered": "PIN-Prüfung antwortet nicht",
+  "lockPinNotAccepted": "PIN nicht angenommen",
   "lockRetryInSeconds": "Neuer Versuch in {seconds} s",
   "lockScreenSemanticsLabel": "Desktop-Sperrbildschirm",
   "lockShowOnScreenKeyboard": "Bildschirmtastatur einblenden",

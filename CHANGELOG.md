@@ -192,7 +192,8 @@ boundaries may change before 1.0.
 
 - A PIN typed while the PIN service makes the phone wait, or does not answer,
   is no longer called wrong. The lock screen says what is the matter and how
-  long the wait is, also when that is minutes.
+  long the wait is, also when that is minutes. A PIN the service answers with
+  a wait is "not accepted": it may have been wrong, and it counts as a try.
 - After one of its threads ran on for too long, Denial kept ordinary priority
   until the next login and could stutter. It goes on with raised priority
   and returns to realtime after 30 quiet seconds, three times an hour at most.

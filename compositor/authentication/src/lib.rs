@@ -82,6 +82,9 @@ const RESULT_CANCELLED: u8 = 1 << 5;
 const RESULT_WAITING: u8 = 1 << 6;
 /// Likewise, but the check itself failed.
 const RESULT_UNANSWERED: u8 = 1 << 7;
+/// Both: the service took the credential and made it wait, which does not say
+/// whether it was wrong.
+const RESULT_DECLINED: u8 = RESULT_WAITING | RESULT_UNANSWERED;
 const PROMPT_STYLE_SHIFT: u8 = 4;
 
 #[derive(Debug, Eq, PartialEq)]
@@ -324,8 +327,9 @@ enum BackendResult {
     Failure,
     Cancelled,
     Error,
-    /// The service that checks the credential takes none for this long; it
-    /// did not look at this one.
+    /// The service that checks the credential takes none for this long. A
+    /// wrong one may have started the wait, or it began before and nobody
+    /// looked at this one: the answer is the same.
     Throttled(Duration),
 }
 
@@ -842,7 +846,10 @@ struct AuthenticationSnapshot {
 /// Why a refused attempt says nothing about the credential.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Unjudged {
+    /// Typed during a wait Denial knew of, so it went nowhere.
     Waiting,
+    /// The service answered it with a wait.
+    Declined,
     Unanswered,
 }
 
@@ -915,6 +922,7 @@ impl AuthenticationEvent {
                 }
                 flags |= match unjudged {
                     Some(Unjudged::Waiting) => RESULT_WAITING,
+                    Some(Unjudged::Declined) => RESULT_DECLINED,
                     Some(Unjudged::Unanswered) => RESULT_UNANSWERED,
                     None => 0,
                 };
@@ -1784,21 +1792,21 @@ fn run_authentication_worker(
             } else if was_cancelled {
                 "Authentication cancelled".into()
             } else {
-                // A credential nobody looked at is no failed attempt, but its
-                // service's wait holds, and never less than Denial's own.
-                let wait = if let BackendResult::Throttled(wait) = result {
-                    wait
-                } else {
-                    state.failure_count = state.failure_count.saturating_add(1);
-                    Duration::ZERO
+                // No attempt begins during a known wait, so one the service
+                // answers with a wait counts: it may be what started it. That
+                // wait holds, and never less than Denial's own.
+                state.failure_count = state.failure_count.saturating_add(1);
+                let wait = match result {
+                    BackendResult::Throttled(wait) => wait,
+                    _ => Duration::ZERO,
                 };
                 let cooldown = cooldown_for(state.failure_count).max(wait);
                 state.cooldown_until = state.cooldown_until.max(Some(Instant::now() + cooldown));
                 match result {
                     BackendResult::Failure => "Authentication failed. Try again.".into(),
                     BackendResult::Throttled(_) => {
-                        unjudged = Some(Unjudged::Waiting);
-                        "Please wait before trying again.".into()
+                        unjudged = Some(Unjudged::Declined);
+                        "Not accepted. Please wait before trying again.".into()
                     }
                     _ => {
                         unjudged = Some(Unjudged::Unanswered);

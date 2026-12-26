@@ -54,13 +54,14 @@ pub(super) struct PinRecord {
     enabled: bool,
 }
 
-/// What a typed PIN came to. Only `Right` unlocks; the last two say nothing
-/// about the PIN, because nobody compared it.
+/// What a typed PIN came to. Only `Right` unlocks; the last two do not say
+/// whether the PIN was wrong.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Verdict {
     Right,
     Wrong,
-    /// The provider takes no PIN for this long.
+    /// The provider takes no PIN for this long. Some answer the wrong PIN that
+    /// starts the wait with this too, instead of refusing it.
     Wait(Duration),
     /// The provider did not answer, or not in a way that can be trusted.
     Unanswered,

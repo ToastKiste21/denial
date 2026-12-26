@@ -60,8 +60,8 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
   bool _pendingSubmit = false;
   bool _wrong = false;
 
-  /// The last PIN went unchecked.
-  bool _unanswered = false;
+  /// The last PIN did not unlock, but was not found wrong.
+  AuthenticationUnjudged? _unjudged;
 
   @override
   void initState() {
@@ -136,7 +136,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       _digits.add(0x30 + digit);
       _filled = _digits.length;
       _wrong = false;
-      _unanswered = false;
+      _unjudged = null;
     });
     // A failed attempt ends deniald's prompt; the next digit opens another.
     if (!state.busy) {
@@ -202,7 +202,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       // Nobody found the PIN wrong. The cooldown says how long to wait.
       setState(() {
         _filled = 0;
-        _unanswered = unjudged == AuthenticationUnjudged.unanswered;
+        _unjudged = unjudged;
       });
       renewPinPad();
       return;
@@ -270,11 +270,14 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
     }
     final opens = _opens;
     final retry = lockRetryText(l10n, authentication.cooldown);
-    final (message, messageColor) = _unanswered
+    final unjudged = switch (_unjudged) {
+      AuthenticationUnjudged.declined => l10n.lockPinNotAccepted,
+      AuthenticationUnjudged.unanswered => l10n.lockCheckUnanswered,
+      AuthenticationUnjudged.waiting || null => null,
+    };
+    final (message, messageColor) = unjudged != null
         ? (
-            authentication.rateLimited
-                ? '${l10n.lockCheckUnanswered}\n$retry'
-                : l10n.lockCheckUnanswered,
+            authentication.rateLimited ? '$unjudged\n$retry' : unjudged,
             ShellTelemetryColors.warning,
           )
         : authentication.rateLimited
@@ -310,7 +313,7 @@ class _MobileLockPinStageState extends ConsumerState<_MobileLockPinStage>
       error: _wrong,
       message: message,
       messageColor: messageColor,
-      messageLines: _unanswered ? 2 : 1,
+      messageLines: unjudged != null ? 2 : 1,
       enabled: _acceptsInput(authentication),
       order: pinPadOrder,
       onDigit: _press,
