@@ -952,6 +952,9 @@ struct AuthenticationState {
     /// The lock screen shows its fingerprint face rather than a typed
     /// credential; the reader is armed only then.
     fingerprint_offered: bool,
+    /// An app over the lock screen is used by touch, so the reader rests: a
+    /// finger held on it there does not mean to unlock.
+    fingerprint_resting: bool,
     /// The user's switch in Settings; off keeps the reader unarmed.
     fingerprint_enabled: bool,
     /// Under-display sensor as panel fractions: x, y, width, height, in the
@@ -1162,6 +1165,7 @@ impl AuthenticationController {
                 fingerprint_known: false,
                 fingerprint_tried: false,
                 fingerprint_offered: true,
+                fingerprint_resting: false,
                 fingerprint_enabled: true,
                 fingerprint_sensor: None,
                 fingerprint_transform: "normal",
@@ -1298,6 +1302,18 @@ impl AuthenticationController {
             return;
         }
         state.fingerprint_offered = offered;
+        drop(state);
+        self.shared.notify();
+    }
+
+    /// Rests the reader while the lock screen's camera is up, and arms it again
+    /// after. The PIN and the lock screen stay as they are.
+    pub fn rest_fingerprint(&self, resting: bool) {
+        let mut state = lock_unpoisoned(&self.shared.state);
+        if state.fingerprint_resting == resting {
+            return;
+        }
+        state.fingerprint_resting = resting;
         drop(state);
         self.shared.notify();
     }

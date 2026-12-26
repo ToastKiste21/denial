@@ -1454,6 +1454,13 @@ fn close_locked_camera(state: &mut RuntimeState) {
     }
 }
 
+/// Whether the fingerprint reader rests: only while the camera's window shows
+/// over the lock screen, where the fingers hold the phone and touch the
+/// picture. Gone, or under a call, it lets the reader arm again.
+fn finger_rests(over_lock_app: Option<&str>, shows: bool) -> bool {
+    shows && over_lock_app == Some(crate::flutter_runtime::system_command::LOCKED_CAMERA_APP)
+}
+
 /// Shows the calls app's window over the phone's lock screen while one of
 /// its calls stands: restored, running, and the screen woken when it first
 /// shows there.
@@ -1463,7 +1470,14 @@ pub(crate) fn synchronize_over_lock_window(state: &mut RuntimeState) {
     let Some(frontend) = state.wayland.as_mut() else {
         return;
     };
-    let Some(window) = frontend.set_over_lock_app(app_id.as_deref()) else {
+    let window = frontend.set_over_lock_app(app_id.as_deref());
+    if let Some(authentication) = state.authentication.as_ref() {
+        authentication.rest_fingerprint(finger_rests(
+            app_id.as_deref(),
+            frontend.shows_over_lock_window(),
+        ));
+    }
+    let Some(window) = window else {
         return;
     };
     if let Some(window_id) = frontend
@@ -3365,6 +3379,16 @@ mod tests {
 
     fn rect(x: i32, y: i32, width: i32, height: i32) -> Rectangle<i32, Logical> {
         Rectangle::new(Point::from((x, y)), Size::from((width, height)))
+    }
+
+    #[test]
+    fn the_finger_rests_only_under_the_lock_screens_camera() {
+        let camera = crate::flutter_runtime::system_command::LOCKED_CAMERA_APP;
+        assert!(super::finger_rests(Some(camera), true));
+        // Started and not there yet, or crashed.
+        assert!(!super::finger_rests(Some(camera), false));
+        assert!(!super::finger_rests(Some("org.denialwm.Phone"), true));
+        assert!(!super::finger_rests(None, false));
     }
 
     #[test]

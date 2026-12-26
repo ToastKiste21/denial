@@ -442,6 +442,27 @@ fn reader_answers_only_while_the_lock_screen_offers_it() {
     starts.recv_timeout(Duration::from_secs(2)).unwrap();
 }
 
+#[test]
+fn the_reader_rests_under_the_lock_screens_camera_and_arms_again_after() {
+    let controller = controller(true);
+    let (starts, results, _) = controlled_worker(&controller);
+    starts.recv_timeout(Duration::from_secs(2)).unwrap();
+    controller.rest_fingerprint(true);
+    // A match that comes in all the same unlocks nothing.
+    let _ = results.send(Verification::Match);
+    assert!(starts.recv_timeout(Duration::from_millis(100)).is_err());
+    controller.advance_fingerprint_unlock(Instant::now(), true);
+    assert!(controller.locked());
+    // The camera is gone.
+    controller.rest_fingerprint(false);
+    starts.recv_timeout(Duration::from_secs(2)).unwrap();
+    results.send(Verification::Match).unwrap();
+    wait_until("the match unlocks", || {
+        controller.advance_fingerprint_unlock(Instant::now(), true);
+        !controller.locked()
+    });
+}
+
 fn wait_for_app_event(controller: &AuthenticationController, expected: (u64, AppFingerprintEvent)) {
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
