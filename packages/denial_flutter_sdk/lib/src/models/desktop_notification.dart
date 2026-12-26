@@ -127,7 +127,9 @@ class DesktopNotification {
   final bool clearable;
 
   /// Ongoing notifications belong in history, without a heads-up banner.
-  bool get historyOnly => resident || expireTimeoutMs == 0;
+  /// A call or alarm that rings has one whatever its sender says: Android
+  /// marks its calls as ongoing from the first ring.
+  bool get historyOnly => !ringing && (resident || expireTimeoutMs == 0);
 
   /// A call ringing here: the notification spec's `call.incoming` category.
   /// Its banner shows its actions, such as Answer and Decline, at once.
@@ -139,6 +141,9 @@ class DesktopNotification {
   /// An alarm or timer actively ringing: `alarm.ringing`.
   bool get ringingAlarm => category == 'alarm.ringing';
 
+  /// Someone has to answer now. It shows until it is answered or gone.
+  bool get ringing => incomingCall || ringingAlarm;
+
   /// A tap opens something: the default action, else the desktop entry's app.
   bool get opensApp =>
       desktopEntry.isNotEmpty ||
@@ -147,7 +152,7 @@ class DesktopNotification {
   /// How long a desktop banner stays up; null keeps it until dismissed.
   /// The notification itself stays in history either way.
   Duration? get bannerDuration {
-    if (urgency == DesktopNotificationUrgency.critical) return null;
+    if (ringing || urgency == DesktopNotificationUrgency.critical) return null;
     if (expireTimeoutMs > 0) return Duration(milliseconds: expireTimeoutMs);
     return urgency == DesktopNotificationUrgency.low
         ? const Duration(seconds: 4)

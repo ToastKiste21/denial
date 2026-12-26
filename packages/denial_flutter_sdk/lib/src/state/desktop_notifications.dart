@@ -318,9 +318,11 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
   }
 
   /// A notification that pops up turns the screen on, when the settings
-  /// ask for it; Do not disturb keeps it dark.
+  /// ask for it, and a call or alarm that rings always does. Do not disturb
+  /// keeps it dark.
   void _wakeFor(DesktopNotification notification) {
-    if (ref.read(shellSettingsProvider).notifications.wakeScreen) {
+    if (ref.read(shellSettingsProvider).notifications.wakeScreen ||
+        (notification.ringing && !state.doNotDisturb)) {
       _lightDisplay();
     }
   }

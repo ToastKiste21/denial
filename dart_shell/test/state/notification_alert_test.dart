@@ -17,6 +17,11 @@ class _Bridge extends DenialBridge {
 
   @override
   Stream<DesktopNotificationEvent> get notificationEvents => events.stream;
+
+  int lit = 0;
+
+  @override
+  void requestDisplayOn() => lit++;
 }
 
 class _Alerts implements NotificationAlertService {
@@ -180,6 +185,36 @@ void main() {
     container.read(shellSettingsProvider.notifier).setDoNotDisturb(true);
     await Future<void>.delayed(Duration.zero);
     expect(shown(), [alarm]);
+  });
+
+  test('what rings has a banner that stays and lights the screen', () async {
+    DesktopNotification? banner() =>
+        container.read(desktopNotificationsProvider).bannerNotification;
+    for (final category in ['call.incoming', 'alarm.ringing']) {
+      await start(const ShellNotificationSettings(wakeScreen: false));
+      post();
+      expect(bridge.lit, 0);
+      // Android marks a call as ongoing from its first ring.
+      post(category: category, resident: true);
+      expect(banner()?.id, id, reason: category);
+      expect(banner()?.bannerDuration, isNull);
+      expect(bridge.lit, 1);
+      // Once answered it is an ongoing call like any other.
+      post(category: 'call', resident: true);
+      expect(banner()?.id, isNot(id));
+      expect(bridge.lit, 1);
+    }
+    await start(
+      const ShellNotificationSettings(wakeScreen: false, doNotDisturb: true),
+    );
+    post(category: 'call.incoming', resident: true);
+    expect(banner(), isNull);
+    post(
+      category: 'call.incoming',
+      urgency: DesktopNotificationUrgency.critical,
+    );
+    expect(banner()?.id, id);
+    expect(bridge.lit, 0);
   });
 
   test('a screenshot is told of without a sound', () async {
