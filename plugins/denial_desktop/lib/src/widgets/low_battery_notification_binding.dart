@@ -31,11 +31,14 @@ class _LowBatteryNotificationBindingState
     super.initState();
     _coordinator = LowBatteryNotificationCoordinator(
       ref.read(batteryNotificationSinkProvider),
+      nextAlarm: () => ref.read(nextAlarmProvider.future),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Kept, so the alarm's time is known by the time it is asked for.
+    ref.listen(nextAlarmProvider, (_, _) {});
     ref.listen<BatteryStatus>(batteryProvider, (_, status) {
       final l10n = context.l10n;
       unawaited(
@@ -46,6 +49,10 @@ class _LowBatteryNotificationBindingState
               lowTitle: l10n.batteryLowNotificationTitle,
               criticalTitle: l10n.batteryCriticalNotificationTitle,
               body: l10n.batteryLowNotificationBody,
+              lastBody: l10n.batteryLastNotificationBody,
+              alarm: (alarm) => l10n.batteryAlarmNotificationBody(
+                localizedTime(context, alarm),
+              ),
             ),
           ),
         ),

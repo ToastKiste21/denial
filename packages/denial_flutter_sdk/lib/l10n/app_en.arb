@@ -189,6 +189,24 @@
       }
     }
   },
+  "batteryLastNotificationBody": "Battery is at {percent}%. The device turns off in a moment. Save what is open and connect a charger.",
+  "@batteryLastNotificationBody": {
+    "description": "Body of the last low-battery notification, right before the device turns itself off.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryAlarmNotificationBody": "The alarm at {time} rings only while the device is on.",
+  "@batteryAlarmNotificationBody": {
+    "description": "Sentence added to a critical battery notification when an alarm is set for the next hours.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "batteryLowNotificationTitle": "Low battery",
   "@batteryLowNotificationTitle": {
     "description": "Title for the 20% and 15% battery notifications."

@@ -349,6 +349,18 @@ abstract class AppLocalizations {
   /// **'Battery is at {percent}%. Connect a charger.'**
   String batteryLowNotificationBody(int percent);
 
+  /// Body of the last low-battery notification, right before the device turns itself off.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery is at {percent}%. The device turns off in a moment. Save what is open and connect a charger.'**
+  String batteryLastNotificationBody(int percent);
+
+  /// Sentence added to a critical battery notification when an alarm is set for the next hours.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm at {time} rings only while the device is on.'**
+  String batteryAlarmNotificationBody(String time);
+
   /// Title for the 20% and 15% battery notifications.
   ///
   /// In en, this message translates to:

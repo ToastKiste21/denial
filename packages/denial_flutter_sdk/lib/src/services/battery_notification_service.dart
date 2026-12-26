@@ -77,7 +77,9 @@ class FreedesktopBatteryNotificationSink implements BatteryNotificationSink {
             'category': const DBusString('device.battery'),
             'desktop-entry': const DBusString('denial'),
           }),
-          DBusInt32(notification.critical ? 0 : 8000),
+          // A critical one stays on screen by its urgency. Zero would be an
+          // ongoing one, which has no banner.
+          DBusInt32(notification.critical ? -1 : 8000),
         ],
         replySignature: DBusSignature('u'),
       );

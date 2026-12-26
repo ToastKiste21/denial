@@ -42,6 +42,8 @@
   "batteryIdle": "Inaktiv",
   "batteryNotCharging": "Lädt nicht",
   "batteryLowNotificationBody": "Akku bei {percent} %. Bitte Ladegerät anschließen.",
+  "batteryLastNotificationBody": "Akku bei {percent} %. Das Gerät schaltet sich gleich aus. Offenes speichern und Ladegerät anschließen.",
+  "batteryAlarmNotificationBody": "Der Wecker um {time} klingelt nur, wenn das Gerät an ist.",
   "batteryLowNotificationTitle": "Akku schwach",
   "batteryCriticalNotificationTitle": "Akku fast leer",
   "batteryStateAndPercent": "{state} {percent} %",

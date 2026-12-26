@@ -153,6 +153,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String batteryLastNotificationBody(int percent) {
+    return 'Akku bei $percent %. Das Gerät schaltet sich gleich aus. Offenes speichern und Ladegerät anschließen.';
+  }
+
+  @override
+  String batteryAlarmNotificationBody(String time) {
+    return 'Der Wecker um $time klingelt nur, wenn das Gerät an ist.';
+  }
+
+  @override
   String get batteryLowNotificationTitle => 'Akku schwach';
 
   @override

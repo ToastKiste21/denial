@@ -144,6 +144,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String batteryLastNotificationBody(int percent) {
+    return '电池电量为 $percent%。设备即将关机，请保存未完成的内容并连接充电器。';
+  }
+
+  @override
+  String batteryAlarmNotificationBody(String time) {
+    return '$time 的闹钟仅在设备开机时才会响铃。';
+  }
+
+  @override
   String get batteryLowNotificationTitle => '电池电量低';
 
   @override

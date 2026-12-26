@@ -153,6 +153,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String batteryLastNotificationBody(int percent) {
+    return 'Battery is at $percent%. The device turns off in a moment. Save what is open and connect a charger.';
+  }
+
+  @override
+  String batteryAlarmNotificationBody(String time) {
+    return 'The alarm at $time rings only while the device is on.';
+  }
+
+  @override
   String get batteryLowNotificationTitle => 'Low battery';
 
   @override

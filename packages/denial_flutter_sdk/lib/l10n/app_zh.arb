@@ -42,6 +42,8 @@
   "batteryIdle": "空闲",
   "batteryNotCharging": "未在充电",
   "batteryLowNotificationBody": "电池电量仅剩 {percent}%。请连接充电器。",
+  "batteryLastNotificationBody": "电池电量为 {percent}%。设备即将关机，请保存未完成的内容并连接充电器。",
+  "batteryAlarmNotificationBody": "{time} 的闹钟仅在设备开机时才会响铃。",
   "batteryLowNotificationTitle": "电池电量低",
   "batteryCriticalNotificationTitle": "电池电量严重不足",
   "batteryStateAndPercent": "{state} {percent}%",
