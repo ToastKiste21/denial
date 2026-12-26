@@ -9,7 +9,9 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::error::Error;
 use std::fmt;
+use std::fs::File;
 use std::future::Future;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
@@ -24,11 +26,13 @@ use zbus::Connection;
 use zbus::connection::Builder as ConnectionBuilder;
 use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::OwnedValue;
+use zbus::zvariant::{Fd, OwnedObjectPath, OwnedValue, Value};
 
 const SERVICE_NAME: &str = "org.freedesktop.Notifications";
 const OBJECT_PATH: &str = "/org/freedesktop/Notifications";
 const INTERFACE_NAME: &str = "org.freedesktop.Notifications";
+
+const DEFAULT_ACTION: &str = "default";
 
 const MAX_STRING_BYTES: usize = 4096;
 const MAX_ACTIONS: usize = 16;
@@ -114,6 +118,9 @@ pub(super) struct Notification {
     pub(super) messages: Vec<NotificationMessage>,
     /// `x-denial-clearable`: false keeps it until the app closes it.
     pub(super) clearable: bool,
+    /// The file the default action opens. Only Denial's own notifications
+    /// have one: nothing a program sends sets it.
+    pub(super) opens: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -125,6 +132,19 @@ pub(super) struct NotificationEvent {
 }
 
 impl Notification {
+    /// Makes a tap open `path` in the app the user has for such files. `label`
+    /// names that for a list of actions.
+    pub(super) fn opening(self, path: PathBuf, label: &str) -> Self {
+        Self {
+            actions: vec![NotificationAction {
+                key: DEFAULT_ACTION.to_owned(),
+                label: label.to_owned(),
+            }],
+            opens: Some(path),
+            ..self
+        }
+    }
+
     /// One of Denial's own. The shell already shows or plays what goes with
     /// it, so it comes without a sound.
     pub(super) fn own(category: &str, summary: &str, body: String) -> Self {
@@ -264,7 +284,7 @@ impl NotificationServer {
         notification_id: u32,
         activation_token: Option<String>,
     ) -> bool {
-        self.invoke_action(notification_id, "default".into(), activation_token)
+        self.invoke_action(notification_id, DEFAULT_ACTION.into(), activation_token)
     }
 }
 
@@ -577,6 +597,13 @@ async fn invoke_action(
 ) {
     let resident = match store.begin_action(notification_id, &action_key) {
         ActionDecision::Invoke { resident } => resident,
+        ActionDecision::Open(path) => {
+            open_file(connection, path, activation_token);
+            if let Some(event) = store.close(notification_id, 2) {
+                publish_event(connection, publish, stopping, event).await;
+            }
+            return;
+        }
         ActionDecision::AlreadyInvoked => return,
         ActionDecision::UnknownNotification => {
             warn!(
@@ -626,6 +653,47 @@ async fn invoke_action(
     if !resident && let Some(event) = store.close(notification_id, 2) {
         publish_event(connection, publish, stopping, event).await;
     }
+}
+
+/// Has the desktop portal open `path`: it knows the user's app for the file
+/// and asks when there are several. It may have to start first, which must
+/// not hold up other notifications.
+fn open_file(connection: &Connection, path: PathBuf, activation_token: Option<&str>) {
+    let connection = connection.clone();
+    let activation_token = activation_token.map(str::to_owned);
+    let opening = denial_platform::services::spawn(async move {
+        if let Err(error) = request_open(&connection, &path, activation_token.as_deref()).await {
+            warn!(path = %path.display(), %error, "could not open a notification's file");
+        }
+    });
+    match opening {
+        Ok(task) => task.detach(),
+        Err(error) => warn!(%error, "could not open a notification's file"),
+    }
+}
+
+async fn request_open(
+    connection: &Connection,
+    path: &Path,
+    activation_token: Option<&str>,
+) -> Result<(), Box<dyn Error + Send + Sync>> {
+    let file = File::open(path)?;
+    let mut options = HashMap::new();
+    if let Some(token) = activation_token {
+        options.insert("activation_token", Value::from(token));
+    }
+    let _request: OwnedObjectPath = connection
+        .call_method(
+            Some("org.freedesktop.portal.Desktop"),
+            "/org/freedesktop/portal/desktop",
+            Some("org.freedesktop.portal.OpenURI"),
+            "OpenFile",
+            &("", Fd::from(&file), options),
+        )
+        .await?
+        .body()
+        .deserialize()?;
+    Ok(())
 }
 
 async fn publish_events(
@@ -797,6 +865,11 @@ impl NotificationStore {
         if !stored.invoked_actions.insert(action_key.to_owned()) {
             return ActionDecision::AlreadyInvoked;
         }
+        if action_key == DEFAULT_ACTION
+            && let Some(path) = &stored.notification.opens
+        {
+            return ActionDecision::Open(path.clone());
+        }
         // An action closes the notification unless it stays by design.
         ActionDecision::Invoke {
             resident: stored.notification.resident || !stored.notification.clearable,
@@ -828,7 +901,11 @@ fn changes_content(previous: &Notification, next: &Notification) -> bool {
 }
 
 enum ActionDecision {
-    Invoke { resident: bool },
+    Invoke {
+        resident: bool,
+    },
+    /// One of Denial's own: open this file and close the notification.
+    Open(PathBuf),
     AlreadyInvoked,
     UnknownNotification,
     UnknownAction,
@@ -943,6 +1020,7 @@ fn normalize_notification(
             .get("x-denial-clearable")
             .and_then(|value| bool::try_from(value).ok())
             .unwrap_or(true),
+        opens: None,
     }
 }
 

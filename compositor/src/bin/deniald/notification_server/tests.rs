@@ -56,6 +56,48 @@ fn denials_own_notifications_arrive_without_a_sound_and_stay() {
 }
 
 #[test]
+fn only_denials_own_notification_opens_a_file() {
+    let path = PathBuf::from("/run/pictures/Pictures/Screenshots/a.png");
+    let mut store = NotificationStore::default();
+    let own = Notification::own("x-denial.screenshot", "Saved", String::new())
+        .opening(path.clone(), "Open");
+    let (id, _) = store.notify(0, own, None, Instant::now());
+    assert!(matches!(
+        store.begin_action(id, "default"),
+        ActionDecision::Open(opened) if opened == path
+    ));
+    // Once, however often it is tapped.
+    assert!(matches!(
+        store.begin_action(id, "default"),
+        ActionDecision::AlreadyInvoked
+    ));
+
+    // A program can copy everything it sees of it, but only gets its own
+    // action back.
+    let text = |text: &str| OwnedValue::try_from(Value::from(text)).unwrap();
+    let hints = HashMap::from([
+        ("category".to_owned(), text("x-denial.screenshot")),
+        ("image-path".to_owned(), text(path.to_str().unwrap())),
+        ("opens".to_owned(), text(path.to_str().unwrap())),
+    ]);
+    let copy = normalize_notification(
+        ":1.5".into(),
+        "Denial".into(),
+        String::new(),
+        "Saved".into(),
+        String::new(),
+        vec!["default".into(), "Open".into()],
+        &hints,
+        -1,
+    );
+    let (id, _) = store.notify(0, copy, None, Instant::now());
+    assert!(matches!(
+        store.begin_action(id, "default"),
+        ActionDecision::Invoke { resident: false }
+    ));
+}
+
+#[test]
 fn ordinary_notifications_never_expire() {
     let now = Instant::now();
     let later = now + Duration::from_secs(3600);

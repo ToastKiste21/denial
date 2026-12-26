@@ -40,6 +40,8 @@ struct Words {
     saved: &'static str,
     /// `{folder}` is where the picture lies.
     place: &'static str,
+    /// What a tap on it does.
+    open: &'static str,
     failed: &'static str,
     failed_hint: &'static str,
 }
@@ -47,18 +49,21 @@ struct Words {
 const ENGLISH: Words = Words {
     saved: "Screenshot saved",
     place: "In the folder {folder}",
+    open: "Open",
     failed: "Screenshot not saved",
     failed_hint: "The picture could not be written. Is the storage full?",
 };
 const GERMAN: Words = Words {
     saved: "Bildschirmfoto gespeichert",
     place: "Im Ordner {folder}",
+    open: "Öffnen",
     failed: "Bildschirmfoto nicht gespeichert",
     failed_hint: "Das Bild ließ sich nicht schreiben. Ist der Speicher voll?",
 };
 const CHINESE: Words = Words {
     saved: "截图已保存",
     place: "位于文件夹 {folder}",
+    open: "打开",
     failed: "截图未保存",
     failed_hint: "无法写入图片。存储空间是否已满？",
 };
@@ -86,6 +91,7 @@ impl Words {
                 self.saved,
                 self.place.replace("{folder}", &folder.to_string_lossy()),
             )
+            .opening(path.to_owned(), self.open)
         }
     }
 
@@ -746,6 +752,10 @@ mod tests {
         assert_eq!(notice.image_path, path.to_str().unwrap());
         assert_eq!(notice.category, "x-denial.screenshot");
         assert!(notice.suppress_sound);
+        // A tap opens that very file.
+        assert_eq!(notice.opens.as_deref(), Some(path.as_path()));
+        assert_eq!(notice.actions[0].key, "default");
+        assert_eq!(notice.actions[0].label, "Öffnen");
         // Elsewhere, the whole way there.
         let notice = Words::of(Some("en")).saved(Path::new("/mnt/shots/a.png"), Some(home));
         assert_eq!(notice.body, "In the folder /mnt/shots");
@@ -760,6 +770,7 @@ mod tests {
         let notice = handle_screenshot_job(dummy_job(1), &clipboard);
         assert_eq!(notice.summary, "Screenshot not saved");
         assert!(notice.image_path.is_empty());
+        assert!(notice.opens.is_none() && notice.actions.is_empty());
     }
 
     #[test]
