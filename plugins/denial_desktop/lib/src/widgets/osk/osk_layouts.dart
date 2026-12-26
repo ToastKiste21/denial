@@ -225,6 +225,25 @@ OskLetterLayout oskLetterLayout(String layout, String variant) => switch ((
   _ => const OskLetterLayout('en', _qwerty),
 };
 
+/// The characters a long press on a symbol offers, the likeliest first.
+const oskSymbolVariants = <String, List<String>>{
+  r'$': ['€', '£', '¥', '¢'],
+  '-': ['–', '—', '·'],
+  '"': ['„', '“', '”', '»', '«'],
+  "'": ['‚', '‘', '’'],
+  '.': ['…'],
+  '!': ['¡'],
+  '?': ['¿'],
+  '&': ['§'],
+  '%': ['‰'],
+  '*': ['×', '•'],
+  '/': ['÷'],
+  '+': ['±'],
+  '=': ['≠', '≈'],
+  '<': ['≤', '‹'],
+  '>': ['≥', '›'],
+};
+
 /// Accented letters a long press offers, per language.
 const oskAccents = <String, Map<String, List<String>>>{
   'it': {

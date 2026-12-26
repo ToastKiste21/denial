@@ -909,7 +909,7 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
   bool get _needsSwipeSpace {
     if (_typed.isEmpty) return false;
     final last = _typed[_typed.length - 1];
-    return !' \n\t([{"\'/-'.contains(last);
+    return !' \n\t([{"\'/-„‚'.contains(last);
   }
 
   void _handlePrediction(DenialTextPrediction prediction) {
@@ -1040,9 +1040,9 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
   }
 
   /// The layout's own accents first, then those of the languages
-  /// predictions are installed for.
+  /// predictions are installed for; for a symbol, its relatives.
   List<String> _accentsFor(_OskKeySpec spec) {
-    if (!spec.isLetter) return const [];
+    if (!spec.isLetter) return oskSymbolVariants[spec.value] ?? const [];
     return {
       for (final language in {_layout.language, ..._languages})
         ...?oskAccents[language]?[spec.value],
@@ -4186,22 +4186,35 @@ const _extraSymbolRows = [
     _OskKeySpec.text('|'),
     _OskKeySpec.text('^'),
     _OskKeySpec.text('%'),
-  ], sideInset: 86),
+    _OskKeySpec.text('§'),
+    _OskKeySpec.text('°'),
+    _OskKeySpec.text('€'),
+    _OskKeySpec.text('£'),
+    _OskKeySpec.text('¥'),
+  ]),
   _OskRowData([
     _OskKeySpec.text('='),
     _OskKeySpec.text('<'),
     _OskKeySpec.text('>'),
     _OskKeySpec.text('['),
     _OskKeySpec.text(']'),
-  ], sideInset: 86),
+    _OskKeySpec.text('„'),
+    _OskKeySpec.text('“'),
+    _OskKeySpec.text('–'),
+    _OskKeySpec.text('…'),
+  ], sideInset: 28),
   _OskRowData([
-    _OskKeySpec.control(_OskControl.symbols, flex: 17),
+    _OskKeySpec.control(_OskControl.symbols, flex: 15),
     _OskKeySpec.text('{'),
     _OskKeySpec.text('}'),
+    _OskKeySpec.text('‚'),
+    _OskKeySpec.text('‘'),
+    _OskKeySpec.text('•'),
+    _OskKeySpec.text('×'),
     _OskKeySpec.control(
       _OskControl.backspace,
       icon: Icons.backspace_rounded,
-      flex: 17,
+      flex: 15,
     ),
   ]),
   _OskRowData([
