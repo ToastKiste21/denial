@@ -6,6 +6,8 @@ import 'package:denial_flutter_sdk/state.dart';
 import 'package:denial_flutter_sdk/tokens.dart';
 import 'package:denial_flutter_sdk/motion.dart';
 
+import '../state/over_lock_window.dart';
+
 const double _markOuterRadius = 46.25;
 const double _markStroke = 8.0;
 const double _scanningScale = 1.35;
@@ -113,6 +115,14 @@ class _FingerprintMarkState extends ConsumerState<FingerprintMark>
     final sensor = ref.watch(
       authenticationProvider.select((state) => state.fingerprintSensor),
     );
+    final overLock = ref.watch(
+      overLockWindowProvider.select((window) => window?.appId),
+    );
+    // The reader rests under the lock screen's camera, and the lock icon marks
+    // no sensor: over an app it is only in the way.
+    if (overLock == lockedCameraApp || (overLock != null && sensor == null)) {
+      return const SizedBox.shrink();
+    }
     if (sensor == null) {
       return IgnorePointer(
         child: LayoutBuilder(
