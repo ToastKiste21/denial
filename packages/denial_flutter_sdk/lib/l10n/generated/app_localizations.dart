@@ -1979,6 +1979,18 @@ abstract class AppLocalizations {
   /// **'Clear all notifications'**
   String get notificationsClearAll;
 
+  /// Shown for a few seconds after all notifications were cleared, beside notificationsClearUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications cleared'**
+  String get notificationsCleared;
+
+  /// Button that brings the notifications just cleared back.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get notificationsClearUndo;
+
   /// English UI text for notificationsCloseCenter.
   ///
   /// In en, this message translates to:

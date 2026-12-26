@@ -1103,6 +1103,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notificationsClearAll => 'Alle Benachrichtigungen löschen';
 
   @override
+  String get notificationsCleared => 'Benachrichtigungen gelöscht';
+
+  @override
+  String get notificationsClearUndo => 'Rückgängig';
+
+  @override
   String get notificationsCloseCenter => 'Benachrichtigungen schließen';
 
   @override

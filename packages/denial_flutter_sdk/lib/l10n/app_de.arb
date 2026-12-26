@@ -313,6 +313,8 @@
   "notificationSemanticsWithBody": "{applicationName}: {summary}. {body}",
   "notificationsAllQuiet": "Alles ruhig",
   "notificationsClearAll": "Alle Benachrichtigungen löschen",
+  "notificationsCleared": "Benachrichtigungen gelöscht",
+  "notificationsClearUndo": "Rückgängig",
   "notificationsCloseCenter": "Benachrichtigungen schließen",
   "notificationsDisableDoNotDisturb": "„Nicht stören“ ausschalten",
   "notificationsDoNotDisturbSemantics": "„Nicht stören“ ist an. Normale Banner bleiben stumm. Kritische Benachrichtigungen können trotzdem erscheinen.",

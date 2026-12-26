@@ -313,6 +313,8 @@
   "notificationSemanticsWithBody": "{applicationName}：{summary}。{body}",
   "notificationsAllQuiet": "一切安静",
   "notificationsClearAll": "清除所有通知",
+  "notificationsCleared": "通知已清除",
+  "notificationsClearUndo": "撤销",
   "notificationsCloseCenter": "关闭通知中心",
   "notificationsDisableDoNotDisturb": "关闭免打扰",
   "notificationsDoNotDisturbSemantics": "免打扰已开启。普通横幅将保持静默，重要通知仍可显示。",

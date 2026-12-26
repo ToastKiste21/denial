@@ -74,6 +74,7 @@ class DesktopNotificationsState {
     this.history = const <DesktopNotificationRecord>[],
     this.bannerQueue = const <int>[],
     this.pendingDismissals = const <int>{},
+    this.cleared = const <DesktopNotificationRecord>[],
     this.doNotDisturb = false,
     this.lockPreview = NotificationPreviewMode.full,
     this.lastEvent,
@@ -85,6 +86,10 @@ class DesktopNotificationsState {
   final List<DesktopNotificationRecord> history;
   final List<int> bannerQueue;
   final Set<int> pendingDismissals;
+
+  /// What Clear all took out of [history] and can still bring back: deniald
+  /// has not been told to close it yet.
+  final List<DesktopNotificationRecord> cleared;
   final bool doNotDisturb;
   final NotificationPreviewMode lockPreview;
   final DesktopNotificationEvent? lastEvent;
@@ -214,6 +219,7 @@ class DesktopNotificationsState {
     List<DesktopNotificationRecord>? history,
     List<int>? bannerQueue,
     Set<int>? pendingDismissals,
+    List<DesktopNotificationRecord>? cleared,
     bool? doNotDisturb,
     NotificationPreviewMode? lockPreview,
     DesktopNotificationEvent? lastEvent,
@@ -223,6 +229,7 @@ class DesktopNotificationsState {
       history: history ?? this.history,
       bannerQueue: bannerQueue ?? this.bannerQueue,
       pendingDismissals: pendingDismissals ?? this.pendingDismissals,
+      cleared: cleared ?? this.cleared,
       doNotDisturb: doNotDisturb ?? this.doNotDisturb,
       lockPreview: lockPreview ?? this.lockPreview,
       lastEvent: lastEvent ?? this.lastEvent,

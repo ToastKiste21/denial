@@ -1570,6 +1570,14 @@
   "@notificationsClearAll": {
     "description": "English UI text for notificationsClearAll."
   },
+  "notificationsCleared": "Notifications cleared",
+  "@notificationsCleared": {
+    "description": "Shown for a few seconds after all notifications were cleared, beside notificationsClearUndo."
+  },
+  "notificationsClearUndo": "Undo",
+  "@notificationsClearUndo": {
+    "description": "Button that brings the notifications just cleared back."
+  },
   "notificationsCloseCenter": "Close notification center",
   "@notificationsCloseCenter": {
     "description": "English UI text for notificationsCloseCenter."

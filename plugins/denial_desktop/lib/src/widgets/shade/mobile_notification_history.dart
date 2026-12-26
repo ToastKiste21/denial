@@ -102,7 +102,10 @@ class _MobileNotificationHistoryState
       (widget.live ?? (widget.active || !widget.closed)) && _scopeLive;
 
   void _observeProgress() {
-    if (widget.closed && widget.progress.value <= 0) _armed = true;
+    if (widget.closed && widget.progress.value <= 0) {
+      _armed = true;
+      _finishClear();
+    }
     if (!_isLive) return;
     if (_armed && widget.progress.value > 0) {
       _armed = false;
@@ -113,6 +116,16 @@ class _MobileNotificationHistoryState
       }
     }
     _scheduleAcknowledgement();
+  }
+
+  /// Closed, the shade offers no Undo any more.
+  void _finishClear() {
+    if (ref.read(desktopNotificationsProvider).cleared.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.closed) {
+        ref.read(desktopNotificationsProvider.notifier).finishClear();
+      }
+    });
   }
 
   void _scheduleAcknowledgement() {
@@ -315,7 +328,11 @@ class _MobileNotificationHistoryState
                   );
                 },
                 childCount:
-                    first + rows.length + (rows.isNotEmpty && !locked ? 1 : 0),
+                    first +
+                    rows.length +
+                    ((rows.isNotEmpty || state.cleared.isNotEmpty) && !locked
+                        ? 1
+                        : 0),
                 findChildIndexCallback: (key) =>
                     key is ValueKey && indices.containsKey(key.value)
                     ? indices[key.value]
@@ -644,6 +661,7 @@ class _HistoryButton extends StatelessWidget {
   }
 }
 
+/// Clears the list; for a few seconds after, it brings it back instead.
 class ClearNotificationHistoryButton extends LiveGatedConsumerWidget {
   const ClearNotificationHistoryButton({super.key});
   @override
@@ -656,11 +674,73 @@ class ClearNotificationHistoryButton extends LiveGatedConsumerWidget {
     final locked = ref.watch(
       referenceShellProvider.select((s) => s.lockLayerVisible),
     );
-    if (!canClear || locked) return const SizedBox.shrink();
+    final undo = ref.watch(
+      desktopNotificationsProvider.select((s) => s.cleared.isNotEmpty),
+    );
+    if (locked || (!canClear && !undo)) return const SizedBox.shrink();
+    if (undo) {
+      return _UndoClear(
+        onUndo: ref.read(desktopNotificationsProvider.notifier).undoClear,
+      );
+    }
     return _HistoryButton(
       label: context.l10n.notificationsClearAll,
       icon: Icons.clear_all_rounded,
-      onPressed: ref.read(desktopNotificationsProvider.notifier).clearAll,
+      onPressed: ref.read(desktopNotificationsProvider.notifier).clearAllForNow,
+    );
+  }
+}
+
+class _UndoClear extends StatelessWidget {
+  const _UndoClear({required this.onUndo});
+
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = MobileUiMetrics.of(context);
+    final l10n = context.l10n;
+    final style = ShellText.base.copyWith(
+      color: context.shellColors.textPrimary,
+      fontSize: MobileNotificationMetrics.clearActionFontSize,
+      fontWeight: FontWeight.w600,
+      height: 1.2,
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Flexible(
+          child: Semantics(
+            liveRegion: true,
+            child: TrimmedEllipsisText(
+              l10n.notificationsCleared,
+              maxLines: 1,
+              style: style.copyWith(fontWeight: FontWeight.w400),
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onUndo,
+            child: Container(
+              constraints: BoxConstraints(
+                minHeight: metrics.visual(
+                  MobileNotificationMetrics.clearActionHeight,
+                ),
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: metrics.visual(
+                  MobileNotificationMetrics.clearActionHorizontalInset,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(l10n.notificationsClearUndo, style: style),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

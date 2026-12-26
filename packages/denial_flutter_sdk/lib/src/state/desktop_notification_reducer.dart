@@ -21,6 +21,7 @@ final class DesktopNotificationReducer {
     var history = state.history;
     var banners = state.bannerQueue;
     var pending = state.pendingDismissals;
+    var cleared = state.cleared;
     int? evictedId;
 
     if (event.kind == DesktopNotificationEventKind.closed) {
@@ -31,6 +32,7 @@ final class DesktopNotificationReducer {
       banners = _removeBanner(banners, id);
       pending = _removePending(pending, id);
       history = _removeHistory(history, id);
+      cleared = _removeHistory(cleared, id);
     } else {
       final notification = event.notification!;
       final id = notification.id;
@@ -41,6 +43,7 @@ final class DesktopNotificationReducer {
         banners = _removeBanner(banners, evictedId);
         pending = _removePending(pending, evictedId);
         history = _removeHistory(history, evictedId);
+        cleared = _removeHistory(cleared, evictedId);
       }
       updatedActive[id] = notification;
       active = UnmodifiableMapView(updatedActive);
@@ -87,8 +90,12 @@ final class DesktopNotificationReducer {
       final index = history.indexWhere(
         (record) => record.notification.id == id,
       );
+      final clearedIndex = cleared.indexWhere(
+        (record) => record.notification.id == id,
+      );
       if (notification.transient && !notification.historyOnly) {
         history = _removeHistory(history, id);
+        cleared = _removeHistory(cleared, id);
       } else if (index >= 0) {
         final record = history[index];
         final unread = record.unread || notification.alert;
@@ -102,7 +109,16 @@ final class DesktopNotificationReducer {
               ),
           );
         }
+      } else if (clearedIndex >= 0 && !notification.alert) {
+        cleared = UnmodifiableListView(
+          List.of(cleared)
+            ..[clearedIndex] = cleared[clearedIndex].copyWith(
+              notification: notification,
+            ),
+        );
       } else {
+        // What was cleared and says something new is no longer cleared.
+        cleared = _removeHistory(cleared, id);
         // History follows the active set, so its bound is the active bound.
         history = UnmodifiableListView(
           List<DesktopNotificationRecord>.of(history)..insert(
@@ -123,6 +139,7 @@ final class DesktopNotificationReducer {
         history: history,
         bannerQueue: banners,
         pendingDismissals: pending,
+        cleared: cleared,
         lastEvent: event,
       ),
       evictedId: evictedId,

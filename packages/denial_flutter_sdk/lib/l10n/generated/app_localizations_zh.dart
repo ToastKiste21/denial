@@ -1066,6 +1066,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationsClearAll => '清除所有通知';
 
   @override
+  String get notificationsCleared => '通知已清除';
+
+  @override
+  String get notificationsClearUndo => '撤销';
+
+  @override
   String get notificationsCloseCenter => '关闭通知中心';
 
   @override

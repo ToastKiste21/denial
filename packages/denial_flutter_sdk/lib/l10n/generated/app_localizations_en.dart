@@ -1102,6 +1102,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsClearAll => 'Clear all notifications';
 
   @override
+  String get notificationsCleared => 'Notifications cleared';
+
+  @override
+  String get notificationsClearUndo => 'Undo';
+
+  @override
   String get notificationsCloseCenter => 'Close notification center';
 
   @override

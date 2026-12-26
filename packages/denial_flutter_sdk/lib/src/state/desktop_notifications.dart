@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/desktop_notification.dart';
@@ -6,6 +8,7 @@ import '../platform/denial_bridge_provider.dart';
 import '../services/notification_alert_service.dart';
 import '../settings/settings_controller.dart';
 import '../settings/shell_settings.dart';
+import 'authentication.dart';
 import 'desktop_notification_reducer.dart';
 import 'desktop_notifications_state.dart';
 import 'notifier_lifecycle.dart';
@@ -32,6 +35,7 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
     _lightDisplay = bridge.requestDisplayOn;
     _logger = ref.watch(desktopNotificationLoggerProvider);
     _invokedActions.clear();
+    ref.onDispose(_stopClearing);
     _reducer = DesktopNotificationReducer();
     _buildGeneration = beginBuildGeneration();
     final generation = _buildGeneration;
@@ -61,6 +65,12 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
   late bool Function(int notificationId) _invokeDefaultAction;
   late void Function() _lightDisplay;
   late int _buildGeneration;
+
+  /// How long [clearAllForNow] can be taken back.
+  static const Duration clearUndoTime = Duration(seconds: 6);
+
+  Timer? _clearTimer;
+  ProviderSubscription<bool>? _clearUnlock;
 
   final Map<int, Set<String>> _invokedActions = <int, Set<String>>{};
   late DesktopNotificationReducer _reducer;
@@ -149,7 +159,88 @@ class DesktopNotificationsController extends Notifier<DesktopNotificationsState>
     return dismissed;
   }
 
+  /// Clears what the user can clear, for [clearUndoTime] only from sight:
+  /// [undoClear] brings it back until [finishClear] closes it for good.
+  void clearAllForNow() {
+    finishClear();
+    final cleared = <DesktopNotificationRecord>[];
+    final kept = <DesktopNotificationRecord>[];
+    for (final record in state.history) {
+      (record.notification.clearable ? cleared : kept).add(record);
+    }
+    if (cleared.isEmpty) return;
+    final ids = {for (final record in cleared) record.notification.id};
+    state = state.copyWith(
+      history: List<DesktopNotificationRecord>.unmodifiable(kept),
+      cleared: List<DesktopNotificationRecord>.unmodifiable([
+        ...cleared,
+        ...state.cleared,
+      ]),
+      bannerQueue: List<int>.unmodifiable(
+        state.bannerQueue.where((id) => !ids.contains(id)),
+      ),
+    );
+    _clearTimer = Timer(clearUndoTime, finishClear);
+  }
+
+  void undoClear() {
+    _stopClearing();
+    if (state.cleared.isEmpty) return;
+    state = state.copyWith(
+      history: _withRecords(state.cleared),
+      cleared: const [],
+    );
+  }
+
+  /// Closes what [clearAllForNow] took from sight. deniald does nothing the
+  /// shell asks for while the session is locked, so then it waits.
+  void finishClear() {
+    _stopClearing();
+    if (state.cleared.isEmpty) return;
+    if (ref.read(authenticationProvider).locked) {
+      _clearUnlock = ref.listen(
+        authenticationProvider.select((state) => state.locked),
+        (_, locked) {
+          if (!locked) finishClear();
+        },
+      );
+      return;
+    }
+    final pending = Set<int>.of(state.pendingDismissals);
+    final failed = <DesktopNotificationRecord>[];
+    for (final record in state.cleared) {
+      final id = record.notification.id;
+      if (pending.contains(id)) continue;
+      if (record.notification.clearable && _dismiss(id)) {
+        pending.add(id);
+      } else {
+        failed.add(record);
+      }
+    }
+    state = state.copyWith(
+      history: failed.isEmpty ? null : _withRecords(failed),
+      cleared: const [],
+      pendingDismissals: Set<int>.unmodifiable(pending),
+    );
+  }
+
+  void _stopClearing() {
+    _clearTimer?.cancel();
+    _clearTimer = null;
+    _clearUnlock?.close();
+    _clearUnlock = null;
+  }
+
+  /// History with [records] back in their places, newest first.
+  List<DesktopNotificationRecord> _withRecords(
+    List<DesktopNotificationRecord> records,
+  ) => List<DesktopNotificationRecord>.unmodifiable(
+    [...state.history, ...records]
+      ..sort((a, b) => b.sequence.compareTo(a.sequence)),
+  );
+
   void clearAll() {
+    undoClear();
     final pending = Set<int>.of(state.pendingDismissals);
     // Kept: dismissals that failed and notifications the user can't clear.
     final failed = <int>{};
