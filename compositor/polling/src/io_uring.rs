@@ -29,6 +29,7 @@ const IORING_FEAT_SINGLE_MMAP: u32 = 1 << 0;
 const IORING_FEAT_NODROP: u32 = 1 << 1;
 const IORING_FEAT_EXT_ARG: u32 = 1 << 8;
 const IORING_FEAT_CQE_SKIP: u32 = 1 << 11;
+const IORING_FEAT_NO_IOWAIT: u32 = 1 << 17;
 
 const IORING_OFF_SQ_RING: libc::off_t = 0;
 const IORING_OFF_CQ_RING: libc::off_t = 0x0800_0000;
@@ -39,6 +40,7 @@ const IORING_SQ_TASKRUN: u32 = 1 << 2;
 
 const IORING_ENTER_GETEVENTS: u32 = 1 << 0;
 const IORING_ENTER_EXT_ARG: u32 = 1 << 3;
+const IORING_ENTER_NO_IOWAIT: u32 = 1 << 7;
 
 const IORING_REGISTER_ENABLE_RINGS: libc::c_uint = 12;
 
@@ -343,6 +345,8 @@ struct Entry {
 struct RingState {
     rings: MmapRings,
     cqe_skip: bool,
+    /// How the blocking wait enters the kernel.
+    wait_flags: u32,
     taskrun_flag: bool,
     single_issuer: bool,
     ring_enabled: bool,
@@ -461,6 +465,7 @@ impl IoUringPoller {
         let state = RingState {
             rings,
             cqe_skip: (params.features & IORING_FEAT_CQE_SKIP) != 0,
+            wait_flags: wait_flags(params.features),
             taskrun_flag,
             single_issuer,
             ring_enabled: !r_disabled,
@@ -638,7 +643,7 @@ impl IoUringPoller {
         let mut remaining = timeout;
 
         loop {
-            let (to_submit, already_ready, skip_enter) = {
+            let (to_submit, already_ready, skip_enter, wait_flags) = {
                 let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 self.prepare_ring_for_wait(ring_fd, current_thread, &mut state)?;
                 let to_submit = flush_pending_sqes(ring_fd, notifier_fd, &mut state)?;
@@ -649,7 +654,7 @@ impl IoUringPoller {
                         || (zero_timeout
                             && state.taskrun_flag
                             && !state.rings.needs_kernel_enter()));
-                (to_submit, already_ready, skip_enter)
+                (to_submit, already_ready, skip_enter, state.wait_flags)
             };
 
             let mut timed_out = remaining == Some(Duration::ZERO);
@@ -659,7 +664,7 @@ impl IoUringPoller {
                     // Non-blocking submit + taskrun drain.
                     io_uring_enter(ring_fd, to_submit, 0, IORING_ENTER_GETEVENTS, None)
                 } else {
-                    io_uring_enter(ring_fd, to_submit, 1, IORING_ENTER_GETEVENTS, remaining)
+                    io_uring_enter(ring_fd, to_submit, 1, wait_flags, remaining)
                 };
 
                 match enter_res {
@@ -774,6 +779,18 @@ impl IoUringPoller {
     }
 }
 
+/// The flags of the enter that sleeps until something happens. The kernel
+/// counts a task asleep there as waiting for storage, which reads as constant
+/// I/O pressure, unless it is told not to. Kernels that do not say they know
+/// the flag refuse it.
+const fn wait_flags(features: u32) -> u32 {
+    if features & IORING_FEAT_NO_IOWAIT != 0 {
+        IORING_ENTER_GETEVENTS | IORING_ENTER_NO_IOWAIT
+    } else {
+        IORING_ENTER_GETEVENTS
+    }
+}
+
 fn migrate_to_multi_issuer(ring_fd: RawFd, state: &mut RingState) -> io::Result<()> {
     let (new_fd, params, _, _, taskrun_flag) = setup_ring(false)?;
     // Unmap existing rings by mapping the new rings first only after dup3,
@@ -794,6 +811,7 @@ fn migrate_to_multi_issuer(ring_fd: RawFd, state: &mut RingState) -> io::Result<
     drop(new_fd);
 
     state.cqe_skip = (params.features & IORING_FEAT_CQE_SKIP) != 0;
+    state.wait_flags = wait_flags(params.features);
     state.taskrun_flag = taskrun_flag;
     state.single_issuer = false;
     state.ring_enabled = true;
@@ -1201,4 +1219,18 @@ fn io_uring_enter(
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_wait_is_no_io_wait_only_where_the_kernel_knows_the_flag() {
+        assert_eq!(
+            wait_flags(IORING_FEAT_EXT_ARG | IORING_FEAT_NO_IOWAIT),
+            IORING_ENTER_GETEVENTS | IORING_ENTER_NO_IOWAIT
+        );
+        assert_eq!(wait_flags(!IORING_FEAT_NO_IOWAIT), IORING_ENTER_GETEVENTS);
+    }
 }
