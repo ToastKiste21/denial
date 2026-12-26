@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/emergency_call_fixtures.dart';
 import '../support/pin_pad_fixtures.dart';
+import '../support/sim_pin_fixtures.dart';
 
 /// What the emergency page shows, over the lock screen or the open phone. The
 /// calls are the test's own; no bus and no modem anywhere.
@@ -87,6 +88,51 @@ void main() {
       await phone.settle();
       expect(find.text(words.emergencyEnded), findsOneWidget);
       expect(find.text(words.emergencyCallAgain), findsOneWidget);
+      await phone.close();
+    });
+  }
+
+  // The SIM page was put off, or the SIM only asked under an open entry.
+  for (final putOff in [true, false]) {
+    testWidgets('the SIM PIN never lands in the PIN entry, put off: $putOff', (
+      tester,
+    ) async {
+      final phone = PinPadPhone(tester, shuffled: false, simAsks: putOff);
+      // The test's font is wide, and the bar that leads back is one line.
+      await phone.start(size: const Size(1200, 2400));
+      void simAsks() => phone.sim.modem.say(dmail('locked', retries: 3));
+      if (putOff) {
+        simAsks();
+        await phone.settle();
+        await tester.tap(find.text(words.simPinLater));
+      } else {
+        await phone.settle();
+        await phone.openPad();
+        await phone.settle();
+        simAsks();
+      }
+      await phone.settle();
+      final pad = find.byKey(const ValueKey('mobile-lock-pin-stage'));
+      final sim = find.byKey(const ValueKey('mobile-sim-pin-stage'));
+      expect(pad, findsOneWidget);
+      expect(sim, findsNothing);
+
+      await tester.tap(find.text(words.emergencyCall).hitTestable());
+      phone.emergency.say(
+        EmergencyCallPhase.again,
+        reason: EmergencyCallReason.simLocked,
+        attempt: 2,
+      );
+      await phone.settle();
+      await tester.tap(find.text(words.simPinTitle).hitTestable());
+      await phone.settle();
+      expect(sim, findsOneWidget);
+      expect(pad, findsNothing);
+      expect(find.text(words.emergencyReturn), findsOneWidget);
+      await phone.tapAll([0, 0, 0, 0]);
+      expect(phone.simState.filled, 4);
+      expect(phone.authentication.sent, isEmpty);
+      expect(phone.authentication.state.busy, isFalse);
       await phone.close();
     });
   }

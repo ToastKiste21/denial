@@ -243,6 +243,15 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
 
   bool _simPutOff = false;
 
+  /// The emergency page made room for the SIM page. That one may have been
+  /// due for a while beneath an entry it never comes over by itself; now the
+  /// person asked for it, and the PIN of the SIM must not go into that entry.
+  void _emergencyAside(bool? previous, bool aside) {
+    if (aside && _authenticationVisible && ref.read(simPinProvider).page) {
+      _cancelAuthentication();
+    }
+  }
+
   /// What the corners' shortcuts say just now, and until when.
   String? _shortcutHint;
   Timer? _shortcutHintTimer;
@@ -436,6 +445,10 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
     if (widget.authenticationEnabled) {
       ref.listen<SimPinState>(simPinProvider, _simPinChanged);
       ref.listen<String?>(lockNotificationOpenProvider, _requestChanged);
+      ref.listen<bool>(
+        emergencyPageProvider.select((page) => page.aside),
+        _emergencyAside,
+      );
     }
     final pinMode = widget.authenticationEnabled && _pinMode(authentication);
     // A landscape tablet lock keeps a third for the PIN pad, on the side the
