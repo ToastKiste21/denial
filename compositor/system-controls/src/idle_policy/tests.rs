@@ -1434,3 +1434,67 @@ fn the_lock_screen_never_outstays_the_display_timeout() {
     policy.configure(configuration(None, None, None), start);
     assert_eq!(policy.next_deadline(), None);
 }
+
+#[test]
+fn an_inhibitor_keeps_no_lock_screen_lit_but_the_system_awake() {
+    const SECOND: Duration = Duration::from_secs(1);
+    let start = Instant::now();
+    let mut policy = IdlePolicy::default();
+    let lit = [(output(1), true)];
+    let dark = [(output(1), false)];
+    policy.configure(
+        configuration(None, Some(180 * SECOND), Some(600 * SECOND)),
+        start,
+    );
+    // Unlocked, it holds everything off.
+    assert_eq!(
+        policy.evaluate(start + 900 * SECOND, true, lit),
+        IdlePolicyActions::default()
+    );
+    assert_eq!(policy.next_deadline(), None);
+
+    let locked = start + 1000 * SECOND;
+    policy.set_lock_screen(true, locked);
+    assert_eq!(
+        policy.evaluate(locked, true, lit),
+        IdlePolicyActions::default()
+    );
+    let due = locked + LOCK_SCREEN_TIMEOUT;
+    assert_eq!(policy.next_deadline(), Some(due));
+    let actions = policy.evaluate(due, true, lit);
+    assert_eq!(
+        actions.power_requests,
+        [IdlePowerRequest {
+            output: output(1),
+            powered: false,
+        }]
+    );
+    assert!(!actions.suspend);
+    // It lights the dark screen no more, holds sleep off, and leaves no
+    // deadline that has passed for the event loop to spin on.
+    let later = locked + 2000 * SECOND;
+    assert_eq!(
+        policy.evaluate(later, true, dark),
+        IdlePolicyActions::default()
+    );
+    assert_eq!(policy.next_deadline(), None);
+    assert!(policy.evaluate(later + SECOND, false, dark).suspend);
+}
+
+#[test]
+fn an_inhibitor_over_the_lock_screen_keeps_the_screen_lit() {
+    const SECOND: Duration = Duration::from_secs(1);
+    let start = Instant::now();
+    let mut policy = IdlePolicy::default();
+    let lit = [(output(1), true)];
+    policy.configure(configuration(None, Some(180 * SECOND), None), start);
+    policy.set_lock_screen(true, start);
+    policy.evaluate(start, true, lit);
+    // A call, an alarm or the camera is over it.
+    policy.set_lock_screen(false, start + SECOND);
+    policy.evaluate(start + SECOND, true, lit);
+    assert_eq!(
+        policy.evaluate(start + 900 * SECOND, true, lit),
+        IdlePolicyActions::default()
+    );
+}

@@ -675,8 +675,12 @@ impl RuntimeState {
     }
 
     /// An app said the user is active (`SimulateUserActivity`): the idle
-    /// timers start again and idle-dark screens wake, as with input.
+    /// timers start again and idle-dark screens wake, as with input. Nobody
+    /// uses an app through the lock screen, so there it changes nothing.
     pub(super) fn note_portal_user_activity(&mut self) {
+        if self.idle_policy.lock_screen_shown() {
+            return;
+        }
         let requests = self.idle_policy.note_activity(Instant::now());
         self.queue_idle_power_requests(requests);
         if let Some(frontend) = self.wayland.as_mut() {

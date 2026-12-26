@@ -625,6 +625,9 @@ pub struct IdlePolicy {
     configuration: IdlePolicyConfiguration,
     last_activity: Instant,
     inhibited: bool,
+    /// Something holds idling off under the lock screen: its screen goes dark
+    /// regardless, but the system stays awake.
+    inhibited_under_lock: bool,
     /// An app holds automatic sleep off; the screen still turns off and
     /// locks on time.
     suspend_inhibited: bool,
@@ -653,6 +656,7 @@ impl Default for IdlePolicy {
             configuration: IdlePolicyConfiguration::default(),
             last_activity: Instant::now(),
             inhibited: false,
+            inhibited_under_lock: false,
             suspend_inhibited: false,
             lock_triggered: false,
             dpms_triggered: false,
@@ -687,6 +691,11 @@ impl IdlePolicy {
         if shown != self.lock_screen_since.is_some() {
             self.lock_screen_since = shown.then_some(now);
         }
+    }
+
+    /// Whether nothing but the lock screen shows.
+    pub fn lock_screen_shown(&self) -> bool {
+        self.lock_screen_since.is_some()
     }
 
     /// Follows a desk joining the phone (`phone` names the phone's panel) or
@@ -906,7 +915,11 @@ impl IdlePolicy {
         if screen_off_lock {
             self.screen_off_lock_at = None;
         }
-        if inhibited {
+        // Whoever holds idling off is hidden by the lock screen, so it
+        // neither keeps that lit nor lights it.
+        let lock_screen = self.lock_screen_shown();
+        self.inhibited_under_lock = inhibited && lock_screen;
+        if inhibited && !lock_screen {
             if !std::mem::replace(&mut self.inhibited, true) {
                 self.reset_idle_interval(now);
             }
@@ -951,6 +964,7 @@ impl IdlePolicy {
         let phone = self.phone_output();
         let dpms_due = self.dpms_deadline().is_some_and(|at| now >= at);
         let suspend_due = !self.suspend_inhibited
+            && !self.inhibited_under_lock
             && !self.suspend_triggered
             && self
                 .effective_suspend_timeout()
@@ -1019,7 +1033,7 @@ impl IdlePolicy {
         if !self.lock_triggered {
             deadline = earlier(deadline, self.effective_lock_timeout());
         }
-        if !self.suspend_triggered && !self.suspend_inhibited {
+        if !self.suspend_triggered && !self.suspend_inhibited && !self.inhibited_under_lock {
             deadline = earlier(deadline, self.effective_suspend_timeout());
         }
         let deadline = deadline.map(|timeout| self.last_activity + timeout);
