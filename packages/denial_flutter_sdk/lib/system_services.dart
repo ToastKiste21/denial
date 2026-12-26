@@ -101,7 +101,17 @@ export 'src/services/mobile_network_service.dart'
         mobileNetworkProvider,
         mobileNetworkServiceProvider;
 export 'src/services/modem_start.dart'
-    show ModemStart, ModemStartNotifier, ModemStartWatch, modemStartProvider;
+    show
+        ModemStart,
+        ModemStartNotifier,
+        ModemStartWatch,
+        modemStartProvider,
+        modemWordProvider;
+export 'src/services/modem_failure_notification_service.dart'
+    show
+        ModemFailureNotification,
+        ModemFailureNotificationSink,
+        modemFailureNotificationSinkProvider;
 export 'src/services/network_backend.dart'
     show
         NetworkConnectivityStatus,

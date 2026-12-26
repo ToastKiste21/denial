@@ -4134,6 +4134,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wifiSignInNotificationBodyUnnamed => '此网络需要先登录才能访问互联网。';
 
   @override
+  String get modemFailedNotificationTitle => '移动网络发生故障';
+
+  @override
+  String get modemFailedNotificationBody => '无法通话、收发短信或使用移动数据，紧急呼叫也无法使用。';
+
+  @override
   String wifiSignInFailed(String networkName) {
     return '无法登录 $networkName。请检查身份、密码、域名和证书。';
   }

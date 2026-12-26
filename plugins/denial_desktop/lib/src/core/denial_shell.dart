@@ -30,6 +30,7 @@ import '../widgets/input_layout_publisher.dart';
 import '../widgets/mobile_screenshot_flash.dart';
 import '../widgets/mobile_volume_hud.dart';
 import '../widgets/low_battery_notification_binding.dart';
+import '../widgets/modem_failure_notification_binding.dart';
 import '../widgets/network_sign_in_binding.dart';
 
 import 'package:denial_flutter_sdk/rendering.dart';
@@ -203,20 +204,22 @@ class DenialShell extends ConsumerWidget {
           locale: presentation.locale,
           twentyFourHourClock: presentation.twentyFourHourClock,
           child: LowBatteryNotificationBinding(
-            child: NetworkSignInNotificationBinding(
-              child: _ShellEnvironment(
-                profile: effectivePresentation,
-                reduceMotion: presentation.reduceMotion,
-                child: ShellSettingsPagesBinding(
-                  pages: settingsPages,
-                  child: ShellWindowRulesBinding(
-                    rules: windowRules,
-                    child: DesktopBenchmarkBinding(
-                      // Over everything, the lock screen and cursor included,
-                      // while the session ends.
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [content, const SessionEndingScreen()],
+            child: ModemFailureNotificationBinding(
+              child: NetworkSignInNotificationBinding(
+                child: _ShellEnvironment(
+                  profile: effectivePresentation,
+                  reduceMotion: presentation.reduceMotion,
+                  child: ShellSettingsPagesBinding(
+                    pages: settingsPages,
+                    child: ShellWindowRulesBinding(
+                      rules: windowRules,
+                      child: DesktopBenchmarkBinding(
+                        // Over everything, the lock screen and cursor included,
+                        // while the session ends.
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [content, const SessionEndingScreen()],
+                        ),
                       ),
                     ),
                   ),

@@ -1259,6 +1259,8 @@
   "wifiSignInNotificationTitle": "登录网络",
   "wifiSignInNotificationBody": "{network} 需要先登录才能访问互联网。",
   "wifiSignInNotificationBodyUnnamed": "此网络需要先登录才能访问互联网。",
+  "modemFailedNotificationTitle": "移动网络发生故障",
+  "modemFailedNotificationBody": "无法通话、收发短信或使用移动数据，紧急呼叫也无法使用。",
   "wifiSignInFailed": "无法登录 {networkName}。请检查身份、密码、域名和证书。",
   "wifiSignInNoAnswer": "{networkName} 的身份验证服务器没有响应。",
   "wifiSignInSettingsUnusable": "无法使用 {networkName} 的登录设置。请检查证书文件。",

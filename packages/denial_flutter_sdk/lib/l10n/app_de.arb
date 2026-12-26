@@ -1267,6 +1267,8 @@
   "wifiSignInNotificationTitle": "Beim Netzwerk anmelden",
   "wifiSignInNotificationBody": "{network}: Internet erst nach Anmeldung.",
   "wifiSignInNotificationBodyUnnamed": "Internet gibt es hier erst nach der Anmeldung.",
+  "modemFailedNotificationTitle": "Mobilfunk ausgefallen",
+  "modemFailedNotificationBody": "Keine Anrufe, SMS und mobilen Daten. Auch Notrufe gehen nicht.",
   "wifiSignInFailed": "Anmeldung bei {networkName} fehlgeschlagen. Prüfe Identität, Passwort, Domain und Zertifikat.",
   "wifiSignInNoAnswer": "Der Anmeldeserver von {networkName} hat nicht geantwortet.",
   "wifiSignInSettingsUnusable": "Die Anmeldeeinstellungen für {networkName} ließen sich nicht verwenden. Prüfe die Zertifikatsdateien.",

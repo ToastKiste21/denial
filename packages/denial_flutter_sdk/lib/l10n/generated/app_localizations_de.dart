@@ -4346,6 +4346,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Internet gibt es hier erst nach der Anmeldung.';
 
   @override
+  String get modemFailedNotificationTitle => 'Mobilfunk ausgefallen';
+
+  @override
+  String get modemFailedNotificationBody =>
+      'Keine Anrufe, SMS und mobilen Daten. Auch Notrufe gehen nicht.';
+
+  @override
   String wifiSignInFailed(String networkName) {
     return 'Anmeldung bei $networkName fehlgeschlagen. Prüfe Identität, Passwort, Domain und Zertifikat.';
   }

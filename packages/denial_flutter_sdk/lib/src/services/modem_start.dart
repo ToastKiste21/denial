@@ -69,14 +69,20 @@ class ModemStartWatch {
     final directory = this.directory;
     if (directory == null) return '';
     try {
-      for (final line
-          in File('${directory.path}/state').readAsLinesSync()) {
+      for (final line in File('${directory.path}/state').readAsLinesSync()) {
         if (line.startsWith('state=')) return line.substring(6).trim();
       }
     } on Object {
       // Not there yet.
     }
     return '';
+  }
+
+  /// [word] each time it may have changed.
+  Stream<String> words() {
+    final directory = this.directory;
+    if (directory == null) return const Stream<String>.empty();
+    return directory.watch().map((_) => word());
   }
 
   @visibleForTesting
@@ -101,6 +107,33 @@ class ModemStartWatch {
     return directory.watch().map((_) => read());
   }
 }
+
+/// The phone's own words for its modem, the present one first and then each
+/// other one. None at all on a phone that says nothing.
+final modemWordProvider = StreamProvider<String>((ref) {
+  final watch = ModemStartWatch.find(ref.watch(startupEnvironmentProvider));
+  final words = StreamController<String>();
+  var last = '';
+  void say(String word) {
+    if (word.isEmpty || word == last) return;
+    last = word;
+    words.add(word);
+  }
+
+  StreamSubscription<String>? changes;
+  try {
+    changes = watch.words().listen(say, onError: (Object _) {});
+  } on Object {
+    // Without a watch there is only the word it starts with.
+  }
+  // Read after the watch is up, so no change falls between the two.
+  say(watch.word());
+  ref.onDispose(() {
+    unawaited(changes?.cancel());
+    unawaited(words.close());
+  });
+  return words.stream;
+});
 
 /// The modem's start as the phone tells it, known from the first frame on.
 final modemStartProvider = NotifierProvider<ModemStartNotifier, ModemStart>(

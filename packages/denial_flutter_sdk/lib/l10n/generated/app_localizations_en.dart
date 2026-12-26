@@ -4321,6 +4321,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This network asks you to sign in before it gives internet access.';
 
   @override
+  String get modemFailedNotificationTitle => 'Mobile network failed';
+
+  @override
+  String get modemFailedNotificationBody =>
+      'No calls, text messages or mobile data. Emergency calls do not work either.';
+
+  @override
   String wifiSignInFailed(String networkName) {
     return 'Sign-in to $networkName failed. Check identity, password, domain and certificate.';
   }

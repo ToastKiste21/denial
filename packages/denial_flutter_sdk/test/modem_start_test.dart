@@ -63,6 +63,30 @@ void main() {
     await until(ModemStart.unavailable);
   });
 
+  test('its own words come once each, the present one first', () async {
+    say('starting');
+    final container = shell();
+    final words = <String>[];
+    container.listen(modemWordProvider, (_, next) {
+      if (next.value case final word?) words.add(word);
+    });
+    Future<void> until(String word) async {
+      for (var i = 0; i < 200 && words.lastOrNull != word; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(words.lastOrNull, word);
+    }
+
+    await until('starting');
+    say('ready');
+    await until('ready');
+    say('failed');
+    await until('failed');
+    say('blocked');
+    await until('blocked');
+    expect(words, ['starting', 'ready', 'failed', 'blocked']);
+  });
+
   test('a phone without the file says nothing', () {
     expect(shell().read(modemStartProvider), ModemStart.unknown);
     expect(ModemStartWatch(null).read(), ModemStart.unknown);

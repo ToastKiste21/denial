@@ -5811,6 +5811,14 @@
   "@wifiSignInNotificationBodyUnnamed": {
     "description": "Captive portal notification body when the network has no name to show."
   },
+  "modemFailedNotificationTitle": "Mobile network failed",
+  "@modemFailedNotificationTitle": {
+    "description": "Title of the notification shown when the phone's modem stopped working."
+  },
+  "modemFailedNotificationBody": "No calls, text messages or mobile data. Emergency calls do not work either.",
+  "@modemFailedNotificationBody": {
+    "description": "Body of the notification shown when the phone's modem stopped working."
+  },
   "wifiSignInFailed": "Sign-in to {networkName} failed. Check identity, password, domain and certificate.",
   "@wifiSignInFailed": {
     "description": "Notice when NetworkManager rejected the enterprise (802.1X) sign-in of a saved Wi-Fi network: wrong password and rejected certificate look the same to it.",

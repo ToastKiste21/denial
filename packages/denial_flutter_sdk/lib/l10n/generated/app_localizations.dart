@@ -7708,6 +7708,18 @@ abstract class AppLocalizations {
   /// **'This network asks you to sign in before it gives internet access.'**
   String get wifiSignInNotificationBodyUnnamed;
 
+  /// Title of the notification shown when the phone's modem stopped working.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile network failed'**
+  String get modemFailedNotificationTitle;
+
+  /// Body of the notification shown when the phone's modem stopped working.
+  ///
+  /// In en, this message translates to:
+  /// **'No calls, text messages or mobile data. Emergency calls do not work either.'**
+  String get modemFailedNotificationBody;
+
   /// Notice when NetworkManager rejected the enterprise (802.1X) sign-in of a saved Wi-Fi network: wrong password and rejected certificate look the same to it.
   ///
   /// In en, this message translates to:
