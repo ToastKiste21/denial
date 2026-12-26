@@ -13,6 +13,7 @@ DesktopNotificationEvent notificationEvent(
   bool groupSummary = false,
   bool clearable = true,
   String category = '',
+  String body = '',
   DesktopNotificationUrgency urgency = DesktopNotificationUrgency.normal,
   DesktopNotificationEventKind kind = DesktopNotificationEventKind.added,
 }) => DesktopNotificationEvent(
@@ -25,7 +26,7 @@ DesktopNotificationEvent notificationEvent(
     appName: appName,
     appIcon: '',
     summary: 'Notification $id',
-    body: '',
+    body: body,
     actions: const [],
     urgency: urgency,
     category: category,

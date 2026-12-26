@@ -77,6 +77,35 @@ void main() {
     await show(tester, null);
   });
 
+  test('the longer the text, the longer the banner', () {
+    Duration time(
+      String body, {
+      NotificationPreviewMode preview = NotificationPreviewMode.full,
+    }) => mobileBannerTime(
+      notificationEvent(1, body: body).notification!,
+      preview: preview,
+    );
+
+    // The title, "Notification 1", has 14 letters.
+    expect(time(''), const Duration(seconds: 5));
+    expect(time('Yes'), const Duration(seconds: 5));
+    expect(time('ä' * 50), const Duration(milliseconds: 3000 + 64 * 60));
+    expect(time('x' * 4000), const Duration(seconds: 10));
+    // A locked phone that shows no text needs no time to read it.
+    expect(
+      time('x' * 4000, preview: NotificationPreviewMode.count),
+      const Duration(seconds: 5),
+    );
+  });
+
+  testWidgets('a long text has time to be read', (tester) async {
+    await show(tester, notificationEvent(1, body: 'word ' * 40));
+    await tester.pump(const Duration(milliseconds: 8700));
+    expect(hidden, isEmpty);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(hidden, [1]);
+  });
+
   testWidgets('a toast stays as long as its sender says', (tester) async {
     await show(tester, toast);
     await tester.pump(const Duration(milliseconds: 2200));

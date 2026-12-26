@@ -1,5 +1,30 @@
 part of 'notification_banner.dart';
 
+/// How long a phone's banner stays, by how much there is to read: three
+/// seconds and 60 ms for each character, between five seconds and ten. A
+/// toast stays as long as its sender says.
+Duration mobileBannerTime(
+  DesktopNotification notification, {
+  NotificationPreviewMode preview = NotificationPreviewMode.full,
+}) {
+  if (notification.toast) {
+    return notification.bannerDuration ?? const Duration(seconds: 2);
+  }
+  var letters = 0;
+  if (preview == NotificationPreviewMode.full) {
+    letters = notification.summary.runes.length;
+    final messages = notification.messages;
+    if (messages.isEmpty) {
+      letters += plainNotificationBody(notification.body).runes.length;
+    }
+    // The card shows the last two.
+    for (final message in messages.reversed.take(2)) {
+      letters += message.sender.runes.length + message.text.runes.length;
+    }
+  }
+  return Duration(milliseconds: (3000 + 60 * letters).clamp(5000, 10000));
+}
+
 /// A single mobile heads-up card. The top inset travels with the card, so its
 /// starting position is above the screen rather than clipped at the safe area.
 class MobileNotificationBannerView extends StatefulWidget {
@@ -64,9 +89,7 @@ class _MobileNotificationBannerViewState
         notification.bannerDuration == null) {
       return;
     }
-    final time = notification.toast
-        ? notification.bannerDuration!
-        : const Duration(seconds: 5);
+    final time = mobileBannerTime(notification, preview: widget.previewMode);
     _timeout = Timer(time, () {
       if (mounted) widget.onHide(notification.id);
     });
