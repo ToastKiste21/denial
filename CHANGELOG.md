@@ -8,6 +8,16 @@ boundaries may change before 1.0.
 
 ### Added
 
+- On the phone the volume keys snooze a ringing alarm, and are the camera's
+  shutter while the camera is in front; the power key snoozes an alarm too.
+- The next alarm of the coming day stands on the phone's lock screen, and an
+  alarm clock in the status row. The row also shows that the hotspot is on.
+- Recents has a button that closes all apps, but for the camera and an app on
+  a call.
+- A notification on the phone says its app and when it came.
+- A ringing call of any app keeps its banner until it is answered or over,
+  and lights the screen.
+- A paired Bluetooth device, such as a headset, connects again by itself.
 - A phone whose touchscreen is what senses the ear, for want of a proximity
   sensor, goes dark in a call by its backlight alone: the touchscreen sleeps
   with the panel and could not tell when the phone leaves the ear. The device
@@ -124,6 +134,17 @@ boundaries may change before 1.0.
 
 ### Changed
 
+- An untouched lock screen on the phone goes dark after 15 seconds, or sooner
+  if the display timeout is shorter; a timeout of never still means never. A
+  call, a ringing alarm and the lock
+  screen's camera keep it lit.
+- The phone's screen stays upright while the camera is in front, and a finger
+  on the reader does not unlock while the lock screen's camera is open. The
+  lock icon makes way for an app over the lock screen.
+- Denial writes the backlight only when its brightness changes during a fade,
+  and its idle waits no longer count as waiting for I/O where the kernel can
+  tell them apart.
+- A Wi-Fi network that offers both WPA2 and WPA3 is joined with WPA2.
 - Denial's engine and shell move to Flutter 3.50.3 and Dart 3.14.3. The
   engine compatibility capability is now
   `denial-flutter-engine-abi=3.50.3.denial1`, and `pacman -Syu` updates the
