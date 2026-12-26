@@ -804,11 +804,13 @@ WifiSecurity classifyWifiSecurity({
   required int rsnFlags,
 }) {
   final securityFlags = wpaFlags | rsnFlags;
-  if (securityFlags & 0x400 != 0) {
-    return WifiSecurity.wpa3Personal;
-  }
+  // A network that offers both takes a WPA2 password too, and so does an
+  // adapter without WPA3. Only one with SAE alone needs it.
   if (securityFlags & 0x100 != 0) {
     return WifiSecurity.wpaPersonal;
+  }
+  if (securityFlags & 0x400 != 0) {
+    return WifiSecurity.wpa3Personal;
   }
   if (securityFlags & (0x200 | 0x2000) != 0) {
     return WifiSecurity.enterprise;

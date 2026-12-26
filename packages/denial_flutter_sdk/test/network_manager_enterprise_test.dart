@@ -190,6 +190,14 @@ void main() {
     });
   });
 
+  test('a network with WPA2 and WPA3 is joined with WPA2', () {
+    WifiSecurity rsn(int flags) =>
+        classifyWifiSecurity(flags: 1, wpaFlags: 0, rsnFlags: flags);
+    expect(rsn(0x100 | 0x400), WifiSecurity.wpaPersonal);
+    expect(rsn(0x100), WifiSecurity.wpaPersonal);
+    expect(rsn(0x400), WifiSecurity.wpa3Personal);
+  });
+
   group('judgeWifiJoin', () {
     test('leaving the previous network is not a failure', () {
       expect(follow([(110, 39), (30, 39)]), 'open');
