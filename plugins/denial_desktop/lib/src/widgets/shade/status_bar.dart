@@ -499,10 +499,60 @@ class _SampledStatusRow extends StatelessWidget {
               tween: ColorTween(end: sampled.clock ?? fallback),
               duration: Motion.scaled(const Duration(milliseconds: 220)),
               curve: Curves.easeOut,
-              builder: (context, ink, _) => _StatusClock(color: ink!),
+              builder: (context, ink, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _StatusClock(color: ink!),
+                  WaitingNotificationsMark(color: ink),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// How many notifications wait, beside the closed status bar's clock; empty
+/// when none does. The lock screen has its own list.
+class WaitingNotificationsMark extends LiveGatedConsumerWidget {
+  const WaitingNotificationsMark({required this.color, super.key});
+
+  final Color color;
+
+  @override
+  Widget buildLive(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(
+      desktopNotificationsProvider.select((state) => state.waitingCount),
+    );
+    final locked = ref.watch(
+      referenceShellProvider.select((state) => state.lockLayerVisible),
+    );
+    if (count == 0 || locked) return const SizedBox.shrink();
+    return Semantics(
+      label: context.l10n.notificationsUnread(count),
+      excludeSemantics: true,
+      child: Container(
+        margin: const EdgeInsetsDirectional.only(start: 6),
+        constraints: const BoxConstraints(minWidth: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color, width: 1.2),
+        ),
+        // Room between the clock and the camera is short.
+        child: Text(
+          count > 9 ? '9+' : '$count',
+          textAlign: TextAlign.center,
+          textScaler: TextScaler.noScaling,
+          style: ShellText.statusClock.copyWith(
+            color: color,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            height: 1.1,
+          ),
+        ),
       ),
     );
   }

@@ -264,6 +264,34 @@ void main() {
     expect(identical(state.groups, state.groups), isTrue);
   });
 
+  test('only what the user has not seen waits', () {
+    final reducer = DesktopNotificationReducer();
+    var state = const DesktopNotificationsState();
+    DesktopNotificationsState apply(DesktopNotificationEvent event) =>
+        state = reducer.apply(state, event).state;
+
+    expect(state.waitingCount, 0);
+    // A download, music and a toast come and go by themselves.
+    apply(notificationEvent(1, resident: true));
+    apply(notificationEvent(2, timeout: 0));
+    apply(notificationEvent(3, category: 'x-denial.toast', transient: true));
+    expect(state.waitingCount, 0);
+    apply(notificationEvent(4, groupKey: 'chat', groupSummary: true));
+    expect(state.waitingCount, 1);
+    apply(notificationEvent(5, groupKey: 'chat'));
+    apply(notificationEvent(6, groupKey: 'chat'));
+    expect(state.waitingCount, 2);
+    apply(notificationEvent(7));
+    expect(state.waitingCount, 3);
+    apply(closeNotification(7));
+    state = state.copyWith(
+      history: [
+        for (final record in state.history) record.copyWith(unread: false),
+      ],
+    );
+    expect(state.waitingCount, 0);
+  });
+
   test('an app is one group on a lock screen that shows only the count', () {
     final reducer = DesktopNotificationReducer();
     var state = const DesktopNotificationsState();

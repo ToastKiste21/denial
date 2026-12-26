@@ -158,6 +158,19 @@ class DesktopNotificationsState {
     return count;
   }
 
+  /// How many unread notifications wait for the user. What is going on, such
+  /// as a download or music, does not wait, and a summary is not counted
+  /// beside what it sums up.
+  int get waitingCount {
+    var count = 0;
+    for (final group in groups) {
+      for (final record in group.members) {
+        if (record.unread && !record.notification.historyOnly) count += 1;
+      }
+    }
+    return count;
+  }
+
   static final _groups = Expando<List<DesktopNotificationGroup>>();
   static final _appGroups = Expando<List<DesktopNotificationGroup>>();
 
