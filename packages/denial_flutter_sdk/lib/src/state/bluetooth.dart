@@ -128,6 +128,7 @@ class BluetoothController extends Notifier<BluetoothState>
     _scanTimer = null;
     _scanStarting = false;
     _ownsDiscovery = false;
+    _accepted.clear();
     _buildGeneration = beginBuildGeneration();
     final generation = _buildGeneration;
     final snapshotSubscription = _service.snapshots.listen(
@@ -157,6 +158,15 @@ class BluetoothController extends Notifier<BluetoothState>
   Timer? _scanTimer;
   bool _scanStarting = false;
   bool _ownsDiscovery = false;
+
+  /// How long a pairing may take after the user accepted it.
+  static const Duration _pairingPatience = Duration(minutes: 1);
+
+  /// Devices whose pairing the user accepted, and since when. Once paired they
+  /// are trusted: an untrusted one could not come back by itself later, as
+  /// each of its connections would ask again, and nobody answers on a locked
+  /// phone.
+  final Map<String, Stopwatch> _accepted = {};
 
   Future<void> _start(int generation) async {
     try {
@@ -268,7 +278,10 @@ class BluetoothController extends Notifier<BluetoothState>
   }
 
   Future<void> pair(BluetoothDeviceInfo device) {
-    return _withDeviceBusy(device, () => _service.pair(device));
+    return _withDeviceBusy(device, () async {
+      await _service.pair(device);
+      if (!device.trusted) await _service.setTrusted(device, true);
+    });
   }
 
   Future<void> toggleTrust(BluetoothDeviceInfo device) {
@@ -328,6 +341,14 @@ class BluetoothController extends Notifier<BluetoothState>
     if (request == null) {
       return;
     }
+    // Letting a device use a service is not pairing it.
+    if (request.kind != BluetoothPairingRequestKind.serviceAuthorization) {
+      if (accepted) {
+        _accepted[request.devicePath] = Stopwatch()..start();
+      } else {
+        _accepted.remove(request.devicePath);
+      }
+    }
     _service.respondToPairing(
       request.id,
       accepted: accepted,
@@ -369,6 +390,25 @@ class BluetoothController extends Notifier<BluetoothState>
       refreshing: false,
       scanning: scanEnded ? false : state.scanning,
     );
+    _trustAccepted(snapshot);
+  }
+
+  void _trustAccepted(BluetoothSnapshot snapshot) {
+    if (_accepted.isEmpty) return;
+    _accepted.removeWhere((path, since) {
+      final device = snapshot.deviceAt(path);
+      if (device == null || since.elapsed > _pairingPatience) return true;
+      if (device.paired && !device.trusted) unawaited(_trust(device));
+      return device.paired;
+    });
+  }
+
+  Future<void> _trust(BluetoothDeviceInfo device) async {
+    try {
+      await _service.setTrusted(device, true);
+    } on Object {
+      // It is paired; Settings can still trust it.
+    }
   }
 
   void _applyPairing(BluetoothPairingRequest? request, int generation) {
