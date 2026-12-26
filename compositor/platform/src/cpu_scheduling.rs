@@ -7,10 +7,11 @@
 //!
 //! Realtime is enabled only when `RLIMIT_RTTIME` can retain an infinite hard
 //! limit. A finite soft limit still detects a runaway and drops the elevated
-//! policy, but no scheduling fault may let the kernel kill the graphical
-//! session. Hosts without a safe realtime envelope use a negative nice value
-//! through RTKit instead. All other Denial threads are explicitly normalized,
-//! and launched applications never inherit either policy.
+//! policy (see `overrun` for what follows), but no scheduling fault may let the
+//! kernel kill the graphical session. Hosts without a safe realtime envelope
+//! use a negative nice value through RTKit instead. All other Denial threads
+//! are explicitly normalized, and launched applications never inherit either
+//! policy.
 
 #[path = "cpu_scheduling/capacity.rs"]
 mod capacity;
@@ -20,6 +21,8 @@ mod game;
 mod gpu_floor;
 #[path = "cpu_scheduling/hints.rs"]
 mod hints;
+#[path = "cpu_scheduling/overrun.rs"]
+mod overrun;
 #[path = "cpu_scheduling/placement.rs"]
 mod placement;
 
@@ -561,6 +564,7 @@ fn initialize_once() {
         return;
     }
     RT_PRIORITY.store(priority, Ordering::Release);
+    overrun::start();
     info!(
         priority,
         rt_soft_limit_us = limit.soft,
@@ -803,6 +807,7 @@ pub fn normalize_current_worker(role: &'static str) {
             | "child-reaper"
             | "clipboard-dnd"
             | "cpu-hints"
+            | "priority-restore"
     ));
     if let Err(error) = normalize_current_thread() {
         warn!(
@@ -1019,7 +1024,7 @@ fn promote_current_thread(role: PriorityRole) -> Result<Promotion, String> {
         Some("the process realtime budget was already exceeded".to_owned())
     };
 
-    match promote_current_thread_high_priority(tid) {
+    match raise_thread_priority(tid) {
         Ok(promotion) => Ok(promotion),
         Err(high_priority_error) => {
             release_current_registration();
@@ -1031,7 +1036,9 @@ fn promote_current_thread(role: PriorityRole) -> Result<Promotion, String> {
     }
 }
 
-fn promote_current_thread_high_priority(tid: libc::pid_t) -> Result<Promotion, String> {
+/// High-priority normal scheduling for a thread of this process, granted
+/// directly or by RTKit.
+fn raise_thread_priority(tid: libc::pid_t) -> Result<Promotion, String> {
     let nice_level = HIGH_PRIORITY_NICE.load(Ordering::Acquire);
     if nice_level >= 0 {
         return Err("no useful high-priority nice level is available".to_owned());
@@ -1353,6 +1360,7 @@ unsafe extern "C" fn handle_sigxcpu(_signal: libc::c_int) {
             message.len,
         )
     };
+    overrun::notify_raw();
     // SAFETY: restore the interrupted thread's errno before returning.
     unsafe {
         *libc::__errno_location() = saved_errno;
