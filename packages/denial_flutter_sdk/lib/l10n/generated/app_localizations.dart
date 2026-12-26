@@ -2315,6 +2315,12 @@ abstract class AppLocalizations {
   /// **'No windows'**
   String get overviewNoWindows;
 
+  /// Button in recents that closes every open app.
+  ///
+  /// In en, this message translates to:
+  /// **'Close all'**
+  String get overviewCloseAll;
+
   /// English UI text for percentCompact.
   ///
   /// In en, this message translates to:

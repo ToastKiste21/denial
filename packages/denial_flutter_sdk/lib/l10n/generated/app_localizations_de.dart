@@ -1292,6 +1292,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get overviewNoWindows => 'Keine Fenster';
 
   @override
+  String get overviewCloseAll => 'Alle schließen';
+
+  @override
   String percentCompact(int percent) {
     return '$percent %';
   }

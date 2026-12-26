@@ -369,6 +369,7 @@
   "outputSoftwareDimmingUnavailable": "Software-Dimmung: {outputName} (nicht verfügbar)",
   "outputVolumeSemantics": "Ausgabelautstärke",
   "overviewNoWindows": "Keine Fenster",
+  "overviewCloseAll": "Alle schließen",
   "percentCompact": "{percent} %",
   "percentSign": "%",
   "percentValue": "{percent} Prozent",

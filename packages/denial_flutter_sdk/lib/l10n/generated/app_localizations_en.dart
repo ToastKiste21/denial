@@ -1291,6 +1291,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overviewNoWindows => 'No windows';
 
   @override
+  String get overviewCloseAll => 'Close all';
+
+  @override
   String percentCompact(int percent) {
     return '$percent%';
   }

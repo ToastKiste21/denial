@@ -65,3 +65,49 @@ class EmptyOverviewState extends StatelessWidget {
     );
   }
 }
+
+/// Closes all cards in recents at once.
+class CloseAllButton extends StatelessWidget {
+  const CloseAllButton({super.key, required this.onTap});
+
+  static const double height = 44;
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = ShellTheme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: height),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(height / 2),
+            color: dark ? const Color(0x73000000) : const Color(0x8CFFFFFF),
+            border: Border.all(
+              color: dark ? const Color(0x24FFFFFF) : const Color(0x1F000000),
+            ),
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              context.l10n.overviewCloseAll,
+              maxLines: 1,
+              style: TextStyle(
+                color: context.shellColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

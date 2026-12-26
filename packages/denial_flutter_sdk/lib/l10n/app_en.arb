@@ -1824,6 +1824,10 @@
   "@overviewNoWindows": {
     "description": "English UI text for overviewNoWindows."
   },
+  "overviewCloseAll": "Close all",
+  "@overviewCloseAll": {
+    "description": "Button in recents that closes every open app."
+  },
   "percentCompact": "{percent}%",
   "@percentCompact": {
     "description": "English UI text for percentCompact.",

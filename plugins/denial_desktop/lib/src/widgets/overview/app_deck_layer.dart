@@ -50,6 +50,7 @@ class AppDeckLayer extends StatefulWidget {
     required this.onCloseRecents,
     required this.onLeaveCard,
     required this.onDismissCard,
+    this.onCloseAll,
     required this.onOpenCard,
     this.onMoveWindowToDesk,
     this.onBeginLiftFromSplit,
@@ -92,6 +93,9 @@ class AppDeckLayer extends StatefulWidget {
 
   /// A thrown card has left the screen.
   final ValueChanged<MobileDeckCard> onDismissCard;
+
+  /// Closes all cards at once; without it there is no button for that.
+  final VoidCallback? onCloseAll;
   final void Function(MobileDeckCard card, {DenialWindow? tappedWindow})
   onOpenCard;
 
@@ -1052,6 +1056,8 @@ class _AppDeckLayerState extends State<AppDeckLayer>
     final interactive = widget.recents;
     final dragSession = _dragSession;
     final dropFlight = _dropFlight;
+    // One card alone is thrown away as fast.
+    final onCloseAll = deck.length > 1 ? widget.onCloseAll : null;
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: !interactive,
@@ -1090,11 +1096,15 @@ class _AppDeckLayerState extends State<AppDeckLayer>
                   ),
                   if (deck.length == 0)
                     EmptyOverviewState(progress: _openAnimation),
-                  if (widget.showSystemStats && !geometry.isEmpty)
+                  if (!geometry.isEmpty &&
+                      (widget.showSystemStats || onCloseAll != null))
                     _RecentsStatsDockSlot(
                       geometry: geometry,
+                      showStats: widget.showSystemStats,
                       fullyOpen: _recentsFullyOpen,
                       occluded: widget.statsOccluded,
+                      closeAllOpacity: _labelOpacity,
+                      onCloseAll: dragSession == null ? onCloseAll : () {},
                     ),
                   for (final id in _drawn)
                     if ((_cards[id], _poses[id]) case (
@@ -2285,17 +2295,24 @@ class _RenderPoseHitRegion extends RenderProxyBox {
   }
 }
 
-/// Places [RecentsStatsPanel] in the open band below the recents preview card.
+/// Places [RecentsStatsPanel] and the button that closes all cards in the open
+/// band below the recents preview card.
 class _RecentsStatsDockSlot extends StatelessWidget {
   const _RecentsStatsDockSlot({
     required this.geometry,
+    required this.showStats,
     required this.fullyOpen,
     required this.occluded,
+    required this.closeAllOpacity,
+    required this.onCloseAll,
   });
 
   final DeckGeometry geometry;
+  final bool showStats;
   final bool fullyOpen;
   final ValueListenable<bool>? occluded;
+  final Animation<double> closeAllOpacity;
+  final VoidCallback? onCloseAll;
 
   @override
   Widget build(BuildContext context) {
@@ -2305,22 +2322,40 @@ class _RecentsStatsDockSlot extends StatelessWidget {
       geometry.padding.bottom,
       landscape ? 18.0 : 24.0,
     );
-    final availableHeight = math.max(
-      0.0,
-      geometry.size.height - top - bottomInset,
-    );
+    final onCloseAll = this.onCloseAll;
     return Positioned(
       left: 0,
       right: 0,
       top: top,
       bottom: bottomInset,
-      child: ValueListenableBuilder<bool>(
-        valueListenable: occluded ?? const AlwaysStoppedAnimation<bool>(false),
-        builder: (context, hiddenByShade, _) => RecentsStatsPanel(
-          active: fullyOpen && !hiddenByShade,
-          availableWidth: geometry.size.width,
-          availableHeight: availableHeight,
-        ),
+      child: Flex(
+        // The band is wide and low in landscape, so the button goes beside.
+        direction: landscape ? Axis.horizontal : Axis.vertical,
+        children: [
+          Expanded(
+            child: !showStats
+                ? const SizedBox.shrink()
+                : LayoutBuilder(
+                    builder: (context, room) => ValueListenableBuilder<bool>(
+                      valueListenable:
+                          occluded ?? const AlwaysStoppedAnimation<bool>(false),
+                      builder: (context, hiddenByShade, _) => RecentsStatsPanel(
+                        active: fullyOpen && !hiddenByShade,
+                        availableWidth: room.maxWidth,
+                        availableHeight: room.maxHeight,
+                      ),
+                    ),
+                  ),
+          ),
+          if (onCloseAll != null)
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: landscape ? 24 : 0),
+              child: FadeTransition(
+                opacity: closeAllOpacity,
+                child: CloseAllButton(onTap: onCloseAll),
+              ),
+            ),
+        ],
       ),
     );
   }

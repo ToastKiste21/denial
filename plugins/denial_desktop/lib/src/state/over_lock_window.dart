@@ -13,8 +13,11 @@ import 'reference_shell_profile.dart';
 /// shows no photo taken before. Its desktop entry has the same name.
 const String lockedCameraApp = 'org.denialwm.Camera.Locked';
 
+/// The camera's window.
+const String cameraApp = 'org.denialwm.Camera';
+
 /// The camera whose corner opens [lockedCameraApp] while the phone is locked.
-const String cameraDesktopEntry = 'org.denialwm.Camera.desktop';
+const String cameraDesktopEntry = '$cameraApp.desktop';
 
 /// The calls or clock app's window, or the lock screen's camera, shown over
 /// the phone's lock screen.

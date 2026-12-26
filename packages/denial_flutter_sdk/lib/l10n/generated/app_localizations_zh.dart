@@ -1251,6 +1251,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get overviewNoWindows => '没有窗口';
 
   @override
+  String get overviewCloseAll => '全部关闭';
+
+  @override
   String percentCompact(int percent) {
     return '$percent%';
   }

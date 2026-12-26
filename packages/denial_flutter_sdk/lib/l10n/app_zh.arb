@@ -369,6 +369,7 @@
   "outputSoftwareDimmingUnavailable": "{outputName} 软件调光（不可用）",
   "outputVolumeSemantics": "输出音量",
   "overviewNoWindows": "没有窗口",
+  "overviewCloseAll": "全部关闭",
   "percentCompact": "{percent}%",
   "percentSign": "%",
   "percentValue": "百分之 {percent}",

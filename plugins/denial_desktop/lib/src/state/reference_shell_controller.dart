@@ -1228,6 +1228,45 @@ class ReferenceShellController extends Notifier<ReferenceShellState>
     }
   }
 
+  /// Closes every card in recents but those of [_appsInUse], which only a
+  /// throw of their own closes.
+  void closeAllFromRecents() {
+    if (!state.overviewVisible || state.lockLayerVisible) return;
+    final kept = _appsInUse();
+    for (final card in List.of(state.deckCards)) {
+      final windows = [
+        for (final window in card.windows) ...[
+          window,
+          ...state.deckWindowsOver(window.objectId),
+        ],
+      ];
+      if (_dismissedIds.contains(card.id) ||
+          windows.any((window) => kept.contains(window.appId))) {
+        continue;
+      }
+      dismissCardFromRecents(card);
+    }
+  }
+
+  /// The apps on a call, and the camera: it may be recording, which nothing
+  /// tells the shell.
+  Set<String> _appsInUse() {
+    final calls = [
+      for (final notification
+          in ref.read(desktopNotificationsProvider).active.values)
+        if (notification.call) notification.desktopEntry,
+    ];
+    return {
+      cameraApp,
+      lockedCameraApp,
+      for (final app in calls)
+        app.endsWith('.desktop')
+            ? app.substring(0, app.length - '.desktop'.length)
+            : app,
+      if (calls.isNotEmpty) ref.read(shellSettingsProvider).lockScreen.callsApp,
+    };
+  }
+
   /// A card tapped in recents: recents closes around it as the row brings it
   /// to the centre, each continuing whatever motion it has.
   void openCardFromRecents(MobileDeckCard card, {DenialWindow? tappedWindow}) {

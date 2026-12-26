@@ -156,6 +156,7 @@ class MobileAppDeckLayer extends ConsumerWidget {
       onCloseRecents: controller.closeOverview,
       onLeaveCard: controller.leaveCardFromRecents,
       onDismissCard: controller.dismissCardFromRecents,
+      onCloseAll: locked ? null : controller.closeAllFromRecents,
       onOpenCard: controller.openCardFromRecents,
       onMoveWindowToDesk: deskBeside ? controller.moveToDesk : null,
       onBeginLiftFromSplit: controller.beginLiftFromSplit,
