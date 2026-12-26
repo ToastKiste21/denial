@@ -263,6 +263,12 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       case DenialShellAction.lockScreenEditor:
         // The tablet lock screen editor belongs to the mobile shell.
         break;
+      case DenialShellAction.mediaPlayPause:
+      case DenialShellAction.mediaNext:
+      case DenialShellAction.mediaPrevious:
+      case DenialShellAction.mediaStop:
+      case DenialShellAction.mediaPlay:
+      case DenialShellAction.mediaPause:
       case DenialShellAction.clientPointerPressed:
         // Handled process-wide by ShellRuntimeBindings for both mobile and desktop.
         break;

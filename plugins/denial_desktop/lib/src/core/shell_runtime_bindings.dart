@@ -21,6 +21,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:denial_flutter_sdk/state.dart';
+import 'package:denial_flutter_sdk/system_services.dart'
+    show mediaPlayerServiceProvider;
 import 'package:denial_flutter_sdk/wallpaper.dart';
 
 typedef DenialPairingSurfaceBuilder = Widget Function(
@@ -127,7 +129,11 @@ class _ShellRuntimeBindingsState extends ConsumerState<ShellRuntimeBindings> {
       }
       if (event.action == DenialShellAction.clientPointerPressed) {
         ref.read(shellClientPointerPressesProvider.notifier).notePress();
+        return;
       }
+      unawaited(
+        ref.read(mediaPlayerServiceProvider).handleShellAction(event.action),
+      );
     });
   }
 

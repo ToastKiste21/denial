@@ -154,7 +154,14 @@ enum ShellActionKind : ubyte {
   // A full-screen screenshot was just captured; the shell may show it.
   ScreenshotCaptured = 18,
   // Settings asked for the tablet lock screen editor.
-  LockScreenEditor = 19
+  LockScreenEditor = 19,
+  // The media keys of a headset or keyboard, also under the lock screen.
+  MediaPlayPause = 20,
+  MediaNext = 21,
+  MediaPrevious = 22,
+  MediaStop = 23,
+  MediaPlay = 24,
+  MediaPause = 25
 }
 
 enum KeyboardCommandKind : ubyte {

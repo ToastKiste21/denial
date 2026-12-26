@@ -119,6 +119,7 @@ impl BackgroundCadences {
 fn interactive_service_work_pending(events: &RuntimeState, now: Instant) -> bool {
     !events.plugin_actions.pending.is_empty()
         || !events.pending_shell_actions.is_empty()
+        || events.media_keys.pending()
         || !events.pending_shortcut_launches.is_empty()
         || !events.window_events.pending.is_empty()
         || !events.pending_notification_events.is_empty()

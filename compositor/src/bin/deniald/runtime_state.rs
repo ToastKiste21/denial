@@ -177,6 +177,8 @@ pub(super) struct RuntimeState {
     pub(super) alarm_notifications: HashMap<u32, RingingAlarm>,
     /// Volume keys held down that went past the volume.
     pub(super) held_volume_keys: HashMap<u32, wayland_frontend::HeldVolumeKey>,
+    /// Kept apart from `pending_shell_actions`, which a lock clears.
+    pub(super) media_keys: wayland_frontend::MediaKeys,
     /// The shell shows the emergency page or the SIM PIN's over everything.
     pub(super) phone_page_open: bool,
     pub(super) control: ControlRequests,

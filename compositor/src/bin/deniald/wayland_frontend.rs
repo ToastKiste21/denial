@@ -197,6 +197,9 @@ mod front_camera;
 mod minimized;
 #[path = "wayland_frontend/rotation_hold.rs"]
 mod rotation_hold;
+#[path = "wayland_frontend/media_keys.rs"]
+mod media_keys;
+pub(super) use media_keys::MediaKeys;
 #[path = "wayland_frontend/volume_keys.rs"]
 mod volume_keys;
 pub(super) use volume_keys::HeldVolumeKey;

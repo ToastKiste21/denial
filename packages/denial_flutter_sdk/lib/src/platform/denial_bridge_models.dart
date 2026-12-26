@@ -25,6 +25,14 @@ enum DenialShellAction {
 
   /// Settings asked for the tablet lock screen editor.
   lockScreenEditor,
+
+  /// The media keys of a headset or keyboard, also under the lock screen.
+  mediaPlayPause,
+  mediaNext,
+  mediaPrevious,
+  mediaStop,
+  mediaPlay,
+  mediaPause,
 }
 
 class DenialShellActionEvent {

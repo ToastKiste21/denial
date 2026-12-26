@@ -52,6 +52,10 @@ pub(super) fn synchronize_flutter_window_management(
         events.frontend_mut().set_window_rules(rules);
     }
     wayland_frontend::synchronize_shell_drops(runtime, events)?;
+    // The only actions a locked session passes on.
+    for key in events.media_keys.take_pending() {
+        runtime.send_shell_action(wire::ShellAction::Media(key), None, None)?;
+    }
     if events.secure_session_locked() {
         events.plugin_actions.pending.clear();
         events.pending_shell_actions.clear();

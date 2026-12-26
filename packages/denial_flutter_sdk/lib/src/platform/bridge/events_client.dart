@@ -130,6 +130,13 @@ final class BridgeEventsClient {
             DenialShellAction.screenshotCaptured,
           wire.ShellActionKind.LockScreenEditor =>
             DenialShellAction.lockScreenEditor,
+          wire.ShellActionKind.MediaPlayPause =>
+            DenialShellAction.mediaPlayPause,
+          wire.ShellActionKind.MediaNext => DenialShellAction.mediaNext,
+          wire.ShellActionKind.MediaPrevious => DenialShellAction.mediaPrevious,
+          wire.ShellActionKind.MediaStop => DenialShellAction.mediaStop,
+          wire.ShellActionKind.MediaPlay => DenialShellAction.mediaPlay,
+          wire.ShellActionKind.MediaPause => DenialShellAction.mediaPause,
         };
         if (!_shellActions.isClosed) {
           _shellActions.add(

@@ -522,6 +522,18 @@ pub enum ShellAction {
     FocusDown,
     ScreenshotCaptured,
     LockScreenEditor,
+    Media(MediaKey),
+}
+
+/// What a media key of a headset or keyboard asks of the player.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MediaKey {
+    PlayPause,
+    Next,
+    Previous,
+    Stop,
+    Play,
+    Pause,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -561,6 +573,12 @@ impl ShellAction {
             Self::FocusDown => fb::ShellActionKind::FocusDown,
             Self::ScreenshotCaptured => fb::ShellActionKind::ScreenshotCaptured,
             Self::LockScreenEditor => fb::ShellActionKind::LockScreenEditor,
+            Self::Media(MediaKey::PlayPause) => fb::ShellActionKind::MediaPlayPause,
+            Self::Media(MediaKey::Next) => fb::ShellActionKind::MediaNext,
+            Self::Media(MediaKey::Previous) => fb::ShellActionKind::MediaPrevious,
+            Self::Media(MediaKey::Stop) => fb::ShellActionKind::MediaStop,
+            Self::Media(MediaKey::Play) => fb::ShellActionKind::MediaPlay,
+            Self::Media(MediaKey::Pause) => fb::ShellActionKind::MediaPause,
         }
     }
 }

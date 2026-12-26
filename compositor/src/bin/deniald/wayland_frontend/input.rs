@@ -2055,7 +2055,9 @@ fn process_keyboard_transition(
 ) -> bool {
     // A volume key on a dark phone still changes the volume, as for music
     // in a pocket, but it is no activity: it lights nothing.
-    if !(VOLUME_KEYS.contains(&keycode.raw()) && phone_panel_dark(state)) {
+    // So does a media key.
+    let quiet = VOLUME_KEYS.contains(&keycode.raw()) || super::media_keys::is_media_key(keycode);
+    if !(quiet && phone_panel_dark(state)) {
         state.note_user_activity();
     }
     if super::volume_keys::take(state, keycode, key_state, time) {
@@ -2842,6 +2844,7 @@ fn reset_input_devices(state: &mut RuntimeState, reset: InputDeviceReset) {
     }
     if reset.keyboard {
         super::volume_keys::release_all(state);
+        state.media_keys.release_all();
         state.native_escape_shortcut.reset();
         cancel_flutter_repeat(state);
     }
@@ -3307,6 +3310,21 @@ fn intercept_native_escape(
             locked,
         )
     {
+        return true;
+    }
+    // After the user's own shortcuts, and unless an app holds the shortcuts.
+    // The app in front never sees a key taken here.
+    let forwards = disposition == ShortcutDisposition::Forward;
+    let inhibited = !locked
+        && state
+            .wayland
+            .as_ref()
+            .is_some_and(|frontend| frontend.shortcuts_inhibit.active());
+    if state.media_keys.take(
+        evdev_keycode,
+        key_state == KeyState::Pressed,
+        forwards && !inhibited,
+    ) {
         return true;
     }
     if locked {

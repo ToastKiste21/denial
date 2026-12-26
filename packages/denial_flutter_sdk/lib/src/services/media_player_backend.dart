@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 
 import '../models/mpris_playback.dart';
+import '../platform/denial_bridge_models.dart' show DenialShellAction;
 import 'mpris_playback_protocol.dart';
 import 'mpris_read_reconciliation.dart';
 
@@ -177,6 +178,32 @@ class MediaPlayerService {
     'PlayPause',
     _current.playing ? _current.canPause : _current.canPlay,
   );
+
+  Future<void> play() => _invoke('Play', _current.canPlay);
+
+  Future<void> pause() => _invoke('Pause', _current.canPause);
+
+  Future<void> stop() => _invoke(
+    'Stop',
+    _current.available && _current.status != MprisPlaybackStatus.stopped,
+  );
+
+  /// A media key steers the [current] player, whether or not anything on
+  /// the screen shows it.
+  Future<void> handleShellAction(DenialShellAction action) async {
+    final command = switch (action) {
+      DenialShellAction.mediaPlayPause => playPause,
+      DenialShellAction.mediaNext => next,
+      DenialShellAction.mediaPrevious => previous,
+      DenialShellAction.mediaStop => stop,
+      DenialShellAction.mediaPlay => play,
+      DenialShellAction.mediaPause => pause,
+      _ => null,
+    };
+    if (command == null) return;
+    await start();
+    await command();
+  }
 
   /// Moves the current track to [position], clamped to its length.
   Future<void> seek(Duration position) {
