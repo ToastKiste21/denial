@@ -99,9 +99,10 @@ class ShellSettingsController extends Notifier<ShellSettings> {
     _initialLoad = Completer<void>();
     // Every scripted animation in the shell takes the user's speed from
     // Motion.
-    listenSelf(
-      (_, next) => Motion.useDurationScale(next.animations.durationScale),
-    );
+    listenSelf((_, next) {
+      Motion.useDurationScale(next.animations.durationScale);
+      Motion.useReduced(next.accessibility.reduceMotion);
+    });
     final buildSerial = ++_buildSerial;
     final nativeDocumentSerial = _nativeDocumentSerial;
     ref.onDispose(() {

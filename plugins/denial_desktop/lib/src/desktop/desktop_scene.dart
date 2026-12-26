@@ -1041,7 +1041,9 @@ class _DesktopSceneState extends ConsumerState<DesktopScene> {
       shellSettingsProvider.select(
         (settings) => (
           layout: settings.layout,
-          durationScale: settings.animations.durationScale,
+          durationScale: settings.accessibility.reduceMotion
+              ? 0.0
+              : settings.animations.durationScale,
         ),
       ),
     );

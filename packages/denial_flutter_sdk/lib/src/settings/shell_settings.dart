@@ -675,6 +675,50 @@ class ShellAnimationSettings {
   );
 }
 
+/// What makes the shell easier to use (`accessibility`).
+@immutable
+class ShellAccessibilitySettings {
+  const ShellAccessibilitySettings({
+    this.reduceMotion = false,
+    this.longerHints = false,
+  });
+
+  /// The shell's motion ends almost at once, whatever its speed.
+  final bool reduceMotion;
+
+  /// Hints that go away by themselves stay longer, to be read or touched.
+  final bool longerHints;
+
+  ShellAccessibilitySettings copyWith({bool? reduceMotion, bool? longerHints}) {
+    return ShellAccessibilitySettings(
+      reduceMotion: reduceMotion ?? this.reduceMotion,
+      longerHints: longerHints ?? this.longerHints,
+    );
+  }
+
+  Map<String, Object> toJson() => <String, Object>{
+    'reduceMotion': reduceMotion,
+    'longerHints': longerHints,
+  };
+
+  factory ShellAccessibilitySettings.fromJson(Object? json) {
+    final values = _map(json);
+    return ShellAccessibilitySettings(
+      reduceMotion: values['reduceMotion'] == true,
+      longerHints: values['longerHints'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShellAccessibilitySettings &&
+      other.reduceMotion == reduceMotion &&
+      other.longerHints == longerHints;
+
+  @override
+  int get hashCode => Object.hash(reduceMotion, longerHints);
+}
+
 @immutable
 class ShellLayoutSettings {
   const ShellLayoutSettings({
@@ -2145,6 +2189,7 @@ class ShellSettings {
     this.layout = const ShellLayoutSettings(),
     this.overlays = const ShellOverlaySettings(),
     this.animations = const ShellAnimationSettings(),
+    this.accessibility = const ShellAccessibilitySettings(),
     this.lockScreen = const ShellLockScreenSettings(),
     this.power = const ShellPowerSettings(),
     this.notifications = const ShellNotificationSettings(),
@@ -2167,6 +2212,7 @@ class ShellSettings {
   final ShellLayoutSettings layout;
   final ShellOverlaySettings overlays;
   final ShellAnimationSettings animations;
+  final ShellAccessibilitySettings accessibility;
   final ShellLockScreenSettings lockScreen;
   final ShellPowerSettings power;
   final ShellNotificationSettings notifications;
@@ -2185,6 +2231,7 @@ class ShellSettings {
     ShellLayoutSettings? layout,
     ShellOverlaySettings? overlays,
     ShellAnimationSettings? animations,
+    ShellAccessibilitySettings? accessibility,
     ShellLockScreenSettings? lockScreen,
     ShellPowerSettings? power,
     ShellNotificationSettings? notifications,
@@ -2203,6 +2250,7 @@ class ShellSettings {
       layout: layout ?? this.layout,
       overlays: overlays ?? this.overlays,
       animations: animations ?? this.animations,
+      accessibility: accessibility ?? this.accessibility,
       lockScreen: lockScreen ?? this.lockScreen,
       power: power ?? this.power,
       notifications: notifications ?? this.notifications,
@@ -2278,6 +2326,14 @@ class ShellSettings {
       );
     }
 
+    if (accessibility != previous.accessibility) {
+      diffSection(
+        'accessibility',
+        accessibility.toJson(),
+        previous.accessibility.toJson(),
+      );
+    }
+
     if (lockScreen != previous.lockScreen) {
       diffSection(
         'lockScreen',
@@ -2343,6 +2399,7 @@ class ShellSettings {
       'layout': layout.toJson(),
       'overlays': overlays.toJson(),
       'animations': animations.toJson(),
+      'accessibility': accessibility.toJson(),
       'lockScreen': lockScreen.toJson(),
       'power': power.toJson(),
       'notifications': notifications.toJson(),
@@ -2698,6 +2755,7 @@ class ShellSettings {
           defaults.animations.shadeStyle,
         ),
       ),
+      accessibility: ShellAccessibilitySettings.fromJson(json['accessibility']),
       lockScreen: ShellLockScreenSettings(
         useSystemWallpaper: lockJson['useSystemWallpaper'] is bool
             ? lockJson['useSystemWallpaper'] as bool
@@ -2844,6 +2902,7 @@ class ShellSettings {
         other.layout == layout &&
         other.overlays == overlays &&
         other.animations == animations &&
+        other.accessibility == accessibility &&
         other.lockScreen == lockScreen &&
         other.power == power &&
         other.notifications == notifications &&
@@ -2864,6 +2923,7 @@ class ShellSettings {
     layout,
     overlays,
     animations,
+    accessibility,
     lockScreen,
     power,
     notifications,

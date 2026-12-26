@@ -71,6 +71,7 @@ export 'src/settings/shell_settings.dart'
         MobileShadeStyle,
         ScrollingLayoutWheelUpDirection,
         ShellAccentSource,
+        ShellAccessibilitySettings,
         ShellAnimationSettings,
         ShellAppearanceSettings,
         ShellApplicationEnvironmentSettings,

@@ -237,11 +237,13 @@ class _ManagedShellPopupLayerState
   @override
   void initState() {
     super.initState();
-    final reduceMotion = WidgetsBinding
-        .instance
-        .platformDispatcher
-        .accessibilityFeatures
-        .disableAnimations;
+    final reduceMotion =
+        Motion.reduced ||
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .accessibilityFeatures
+            .disableAnimations;
     _controller = MotionController(
       vsync: this,
       duration: reduceMotion

@@ -12,7 +12,17 @@ import 'motion.dart' show Motion;
 /// how something looks (opacity, colour); they are critically damped and
 /// never overshoot. Durations are the spring's perceived duration, as in
 /// SwiftUI: the time to travel most of the way, not to rest.
+///
+/// With [Motion.reduced] each of them arrives in a frame or two instead.
 abstract final class ShellSprings {
+  static motor.Motion _spring(
+    SpringDescription spring, {
+    bool snapToEnd = false,
+  }) => motor.SpringMotion(
+    Motion.reduced ? Motion.scaledSpring(spring) : spring,
+    snapToEnd: snapToEnd,
+  );
+
   /// An app growing out of its icon. The little bounce carries the card
   /// past the screen's edges, where no one sees it, and lets it arrive
   /// sooner than a critically damped spring would.
@@ -24,51 +34,43 @@ abstract final class ShellSprings {
 
   /// An app returning into its icon: a little slower than opening, with a
   /// soft landing that the icon visibly absorbs.
-  static const motor.Motion appClose = motor.CupertinoMotion(
-    duration: Duration(milliseconds: 460),
+  static motor.Motion get appClose => motor.CupertinoMotion(
+    duration: Motion.reduced
+        ? Motion.scaled(const Duration(milliseconds: 460))
+        : const Duration(milliseconds: 460),
     bounce: 0.12,
   );
 
   /// Recents settling open around a released card, or closing back into
   /// the app. The finger's speed carries over; both reach their end exactly,
   /// so recents unmounts when closed.
-  static const motor.Motion recentsOpen = motor.SpringMotion(
-    Motion.gentle,
-    snapToEnd: true,
-  );
-  static const motor.Motion recentsClose = motor.SpringMotion(
-    Motion.snappy,
-    snapToEnd: true,
-  );
+  static motor.Motion get recentsOpen =>
+      _spring(Motion.gentle, snapToEnd: true);
+  static motor.Motion get recentsClose =>
+      _spring(Motion.snappy, snapToEnd: true);
 
   /// The row of apps moving sideways: a switch between apps, recents
   /// bringing an app to the centre, and the row closing over a dismissed
   /// card. The finger's speed carries over, and it lands exactly, so a
   /// switch ends on the app it heads for.
-  static const motor.Motion appStrip = motor.SpringMotion(
-    Motion.snappy,
-    snapToEnd: true,
-  );
+  static motor.Motion get appStrip => _spring(Motion.snappy, snapToEnd: true);
 
   /// Recents flung past its first or last card: the row runs on past it
   /// with the fling's speed and bounces back.
-  static const motor.Motion recentsEdge = motor.SpringMotion(
-    SpringDescription(mass: 1.0, stiffness: 300.0, damping: 24.0),
+  static motor.Motion get recentsEdge => _spring(
+    const SpringDescription(mass: 1.0, stiffness: 300.0, damping: 24.0),
     snapToEnd: true,
   );
 
   /// A recents card let go before it was dismissed springs back into its
   /// slot with a little bounce; a dismissed one leaves at the finger's speed.
-  static const motor.Motion cardReturn = motor.SpringMotion(Motion.bouncy);
-  static const motor.Motion cardDismiss = motor.SpringMotion(Motion.snappy);
+  static motor.Motion get cardReturn => _spring(Motion.bouncy);
+  static motor.Motion get cardDismiss => _spring(Motion.snappy);
 
   /// The status bar sliding off the top over a full-screen app, and back
   /// when the app leaves full screen. Normalised; it lands exactly, so the
   /// bar stops drawing once it is out of sight.
-  static const motor.Motion statusBar = motor.SpringMotion(
-    Motion.snappy,
-    snapToEnd: true,
-  );
+  static motor.Motion get statusBar => _spring(Motion.snappy, snapToEnd: true);
 
   /// Content changing in place, such as a placeholder giving way to the
   /// app's first frame.

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:denial_flutter_sdk/effects.dart';
 import 'package:denial_flutter_sdk/input.dart';
 import 'package:denial_flutter_sdk/localization.dart';
+import 'package:denial_flutter_sdk/settings.dart' show shellSettingsProvider;
 import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:denial_flutter_sdk/state.dart' show denialBridgeProvider;
 import 'package:denial_flutter_sdk/system_services.dart';
@@ -32,6 +33,9 @@ class MobileVolumeHud extends ConsumerStatefulWidget {
 class _MobileVolumeHudState extends ConsumerState<MobileVolumeHud>
     with SingleTickerProviderStateMixin {
   static const Duration _visibleFor = Duration(milliseconds: 1500);
+
+  /// With `accessibility.longerHints`: time to bring a finger to it.
+  static const Duration _visibleLonger = Duration(seconds: 4);
 
   /// Movement under this, released quickly, is a tap that sets the level.
   static const double _tapSlop = 8;
@@ -114,7 +118,8 @@ class _MobileVolumeHudState extends ConsumerState<MobileVolumeHud>
 
   void _armHide() {
     _hideTimer?.cancel();
-    _hideTimer = Timer(_visibleFor, () {
+    final longer = ref.read(shellSettingsProvider).accessibility.longerHints;
+    _hideTimer = Timer(longer ? _visibleLonger : _visibleFor, () {
       if (mounted && _pointer == null) _motion.dismiss();
     });
   }

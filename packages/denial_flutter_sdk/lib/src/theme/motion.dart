@@ -23,8 +23,24 @@ class Motion {
   /// below follows it, as do [MotionController] and [springTo] from rest; a
   /// spring seeded by a gesture's velocity does not, so it carries on from
   /// the finger.
-  static double get durationScale => _durationScale;
-  static double _durationScale = 1.0;
+  static double get durationScale => _reduced ? _reducedScale : _speedScale;
+  static double _speedScale = 1.0;
+
+  /// The user wants no motion (`accessibility.reduceMotion`). Everything that
+  /// follows [durationScale] is then over in a frame or two, which still ends
+  /// as motion does, so whatever waits for its end goes on. That is a
+  /// twentieth, as Flutter plays animations a platform disabled. Widgets ask
+  /// [MediaQuery.disableAnimationsOf], which says the same.
+  static bool get reduced => _reduced;
+  static bool _reduced = false;
+  static const double _reducedScale = 0.05;
+
+  /// Sets [reduced]. Returns whether it changed.
+  static bool useReduced(bool value) {
+    if (value == _reduced) return false;
+    _reduced = value;
+    return true;
+  }
 
   /// Sets [durationScale], brought within its bounds. Returns whether it
   /// changed.
@@ -32,15 +48,15 @@ class Motion {
     final scale = value.isFinite
         ? value.clamp(minDurationScale, maxDurationScale).toDouble()
         : 1.0;
-    if (scale == _durationScale) return false;
-    _durationScale = scale;
+    if (scale == _speedScale) return false;
+    _speedScale = scale;
     return true;
   }
 
   /// [tuned], as long as the user's animation speed makes it.
-  static Duration scaled(Duration tuned) => _durationScale == 1.0
+  static Duration scaled(Duration tuned) => durationScale == 1.0
       ? tuned
-      : Duration(microseconds: (tuned.inMicroseconds * _durationScale).round());
+      : Duration(microseconds: (tuned.inMicroseconds * durationScale).round());
 
   static Duration _ms(int milliseconds) =>
       scaled(Duration(milliseconds: milliseconds));
@@ -48,7 +64,7 @@ class Motion {
   /// [spring] stretched in time by [durationScale]: the same shape and
   /// damping ratio, settling in [durationScale] times as long.
   static SpringDescription scaledSpring(SpringDescription spring) {
-    final scale = _durationScale;
+    final scale = durationScale;
     if (scale == 1.0) return spring;
     return SpringDescription(
       mass: spring.mass,
@@ -230,7 +246,8 @@ double interval(double value, double begin, double end) {
 ///
 /// A spring from rest follows [Motion.durationScale]; one seeded by a
 /// gesture's [velocity] keeps its tuned stiffness, so it carries on from the
-/// finger at the finger's pace.
+/// finger at the finger's pace. With [Motion.reduced] every spring starts from
+/// rest.
 TickerFuture springTo(
   AnimationController controller,
   double target, {
@@ -239,6 +256,7 @@ TickerFuture springTo(
   Tolerance tolerance = Tolerance.defaultTolerance,
   String telemetryLabel = 'spring',
 }) {
+  if (Motion.reduced) velocity = 0.0;
   final future = controller.animateWith(
     SpringSimulation(
       velocity == 0.0 ? Motion.scaledSpring(spring) : spring,
@@ -269,6 +287,7 @@ Duration springSettleDuration(
   double velocity = 0.0,
   SpringDescription spring = Motion.gentle,
 }) {
+  if (Motion.reduced) velocity = 0.0;
   final pixels = extent > 0.0 ? extent : 1.0;
   final simulation = SpringSimulation(
     velocity == 0.0 ? Motion.scaledSpring(spring) : spring,

@@ -103,6 +103,7 @@ class DenialShell extends ConsumerWidget {
           appearance: settings.appearance,
           // Motion follows it; read here so the theme's own fade does too.
           animationDurationScale: settings.animations.durationScale,
+          reduceMotion: settings.accessibility.reduceMotion,
           locale: settings.localization.localeOverride,
           twentyFourHourClock: settings.localization.twentyFourHourClock,
         ),
@@ -205,6 +206,7 @@ class DenialShell extends ConsumerWidget {
             child: NetworkSignInNotificationBinding(
               child: _ShellEnvironment(
                 profile: effectivePresentation,
+                reduceMotion: presentation.reduceMotion,
                 child: ShellSettingsPagesBinding(
                   pages: settingsPages,
                   child: ShellWindowRulesBinding(
@@ -411,10 +413,27 @@ class _ProfileScene extends StatelessWidget {
   }
 }
 
+/// The [view]'s media, as the whole shell sees it: with the theme's
+/// [brightness], and without animations when the user wants none.
+@visibleForTesting
+MediaQueryData shellMediaQuery(
+  MediaQueryData view, {
+  required Brightness brightness,
+  required bool reduceMotion,
+}) => view.copyWith(
+  platformBrightness: brightness,
+  disableAnimations: view.disableAnimations || reduceMotion,
+);
+
 class _ShellEnvironment extends StatelessWidget {
-  const _ShellEnvironment({required this.profile, required this.child});
+  const _ShellEnvironment({
+    required this.profile,
+    required this.reduceMotion,
+    required this.child,
+  });
 
   final ReferenceShellProfile profile;
+  final bool reduceMotion;
   final Widget child;
 
   @override
@@ -424,8 +443,11 @@ class _ShellEnvironment extends StatelessWidget {
       child: ShellDefaultTextStyle(child: child),
     );
     return MediaQuery(
-      data: MediaQueryData.fromView(View.of(context))
-          .copyWith(platformBrightness: animatedTheme.brightness),
+      data: shellMediaQuery(
+        MediaQueryData.fromView(View.of(context)),
+        brightness: animatedTheme.brightness,
+        reduceMotion: reduceMotion,
+      ),
       child: ScrollConfiguration(
         behavior: const _ShellScrollBehavior(),
         child: profile == ReferenceShellProfile.mobile
