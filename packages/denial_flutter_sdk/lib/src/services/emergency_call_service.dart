@@ -70,7 +70,7 @@ enum EmergencyCallSound {
   none,
 }
 
-/// A call that comes in: after an emergency call the control centre may call
+/// A call that came in: after an emergency call the control centre may call
 /// back.
 @immutable
 class IncomingCall {
@@ -102,7 +102,7 @@ class EmergencyCallSnapshot {
     this.callback = 0,
     this.numbers = const <String>[],
     this.incoming,
-    this.answered = false,
+    this.answered,
   });
 
   /// dmail is on the bus and can place emergency calls.
@@ -128,8 +128,8 @@ class EmergencyCallSnapshot {
   /// A call that rings here.
   final IncomingCall? incoming;
 
-  /// A call that came in is being talked on.
-  final bool answered;
+  /// The call that came in and is being talked on.
+  final IncomingCall? answered;
 
   @override
   bool operator ==(Object other) =>
@@ -366,7 +366,10 @@ class EmergencyCallService {
   }
 
   Future<void> answer(int id) => _call('Answer', id);
-  Future<void> decline(int id) => _call('Hangup', id);
+  Future<void> decline(int id) => hangUp(id);
+
+  /// Ends a call that came in. [end] is for the emergency call alone.
+  Future<void> hangUp(int id) => _call('Hangup', id);
 
   Future<void> _call(String method, int id) async {
     final bus = _system;
@@ -463,19 +466,17 @@ EmergencyCallSnapshot readEmergencyCall(
   }
   final s = status.children;
   IncomingCall? incoming;
-  var answered = false;
+  IncomingCall? answered;
   if (calls is DBusArray) {
-    for (final call in calls.children.whereType<DBusStruct>()) {
-      final row = call.children;
+    for (final entry in calls.children.whereType<DBusStruct>()) {
+      final row = entry.children;
       if (row.length < 5 || row[2].asString() != 'in') continue;
+      final call = IncomingCall(id: row[0].asByte(), number: row[1].asString());
       switch (row[3].asString()) {
         case 'incoming' || 'waiting':
-          incoming ??= IncomingCall(
-            id: row[0].asByte(),
-            number: row[1].asString(),
-          );
+          incoming ??= call;
         case 'active' || 'held':
-          answered = true;
+          answered ??= call;
       }
     }
   }

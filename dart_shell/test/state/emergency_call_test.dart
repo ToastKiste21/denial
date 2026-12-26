@@ -415,9 +415,81 @@ void main() {
         EmergencyCallPhase.ended,
         connected: 5,
         callback: 900,
-        answered: true,
+        answered: incoming,
       );
       expect(phone.service.awake, isTrue);
+      expect(phone.page.talking, isTrue);
+
+      // Nothing but hanging up ends it, and nothing dials beside it.
+      phone.act.redial();
+      phone.act.close();
+      time.elapse(const Duration(minutes: 10));
+      expect(phone.page.shown, isTrue);
+      expect(phone.service.asked, ['answer 1']);
+      phone.act.end();
+      time.flushMicrotasks();
+      expect(phone.service.asked, ['answer 1', 'hang up 1']);
+
+      // Over, wherever the page was meanwhile: a new press dials again.
+      phone.act.stepAside();
+      phone.service.say(EmergencyCallPhase.ended, connected: 5, callback: 900);
+      expect(phone.page.shown, isTrue);
+      expect(phone.service.awake, isFalse);
+      phone.act.redial();
+      time.flushMicrotasks();
+      expect(phone.service.asked.last, 'dial 112');
+    });
+  });
+
+  test('a call back finds its buttons, not the keypad', () {
+    const incoming = IncomingCall(id: 1, number: '0301234567');
+    for (final left in <void Function(FakeAsync, _Phone)>[
+      (_, phone) => phone.act.close(),
+      (time, _) => time.elapse(EmergencyPageController.farewell),
+      (_, phone) {
+        phone.act.again();
+        phone.type('11');
+      },
+    ]) {
+      onPhone(_Phone.new, (time, phone) {
+        phone.service.say(EmergencyCallPhase.connected, connected: 5);
+        phone.service.say(
+          EmergencyCallPhase.ended,
+          connected: 5,
+          callback: 900,
+        );
+        left(time, phone);
+        expect(phone.page.dialler, isTrue);
+        phone.service.say(
+          EmergencyCallPhase.ended,
+          connected: 5,
+          callback: 900,
+          incoming: incoming,
+        );
+        expect(phone.page.shown, isTrue);
+        expect(phone.page.dialler, isFalse);
+        expect(phone.page.digits, isEmpty);
+      });
+    }
+  });
+
+  test('beside an ordinary call the keypad dials and closes', () {
+    onPhone(_Phone.new, (time, phone) {
+      const friend = IncomingCall(id: 1, number: '0301234567');
+      phone.act.open();
+      phone.type('11');
+      phone.service.say(EmergencyCallPhase.idle, incoming: friend);
+      expect(phone.page.dialler, isTrue);
+      expect(phone.page.digits, '11');
+      phone.service.say(EmergencyCallPhase.idle, answered: friend);
+      expect(phone.page.talking, isFalse);
+      phone.act.close();
+      expect(phone.page.page, isFalse);
+      phone.act.open();
+      phone.type('112');
+      phone.act.call();
+      time.flushMicrotasks();
+      expect(phone.service.asked, ['dial 112']);
     });
   });
 

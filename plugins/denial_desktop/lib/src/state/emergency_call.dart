@@ -66,6 +66,10 @@ class EmergencyPageState {
   bool get underWay =>
       asking || call.phase.underWay || trouble == EmergencyTrouble.starting;
 
+  /// The control centre called back and was answered. The keypad is only
+  /// there when the person asked for it: over any other call it still dials.
+  bool get talking => call.answered != null && !dialler;
+
   bool get shown => page && !aside;
 
   List<String> get numbers =>
@@ -217,34 +221,48 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
     var page = before.page;
     var aside = before.aside;
     var dialler = before.dialler;
+    var digits = before.digits;
     // A call from elsewhere, or the control centre calling back.
     if (call.phase.underWay && !before.call.phase.underWay) {
       page = true;
       aside = false;
       dialler = false;
     }
-    if (call.incoming != null &&
-        before.call.incoming == null &&
-        call.callback > 0) {
+    if (_callsBack(call) && !_callsBack(before.call)) {
       page = true;
       aside = false;
+      // Its buttons, not the keypad the page was left with, nor a number
+      // half typed there.
+      if (!before.underWay) {
+        dialler = false;
+        digits = '';
+      }
     }
-    if (!call.phase.underWay && before.call.phase.underWay) aside = false;
+    if (!call.phase.underWay && before.call.phase.underWay ||
+        call.answered == null && before.talking) {
+      aside = false;
+    }
     state = before.copyWith(
       call: call,
       page: page,
       aside: aside,
       dialler: dialler,
+      digits: digits,
       trouble: call.phase.underWay ? EmergencyTrouble.none : null,
       // dmail speaks: from here on it is what it says.
       asking: call.phase == before.call.phase && call.since == before.call.since
           ? null
           : false,
-      speaker: call.phase.underWay || call.answered ? null : false,
+      speaker: call.phase.underWay || call.answered != null ? null : false,
     );
     if (call.service && _wanted != null) unawaited(_place(_wanted!));
     _settle();
   }
+
+  /// The control centre rings. While another call is talked on, the calls
+  /// app shows both.
+  static bool _callsBack(EmergencyCallSnapshot call) =>
+      call.incoming != null && call.answered == null && call.callback > 0;
 
   void _modemChanged() {
     final wanted = _wanted;
@@ -253,7 +271,7 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
 
   /// The screen stays on and the page open while there is something to hear.
   void _settle() {
-    final awake = state.underWay || state.call.answered;
+    final awake = state.underWay || state.call.answered != null;
     if (awake != _awake) {
       _awake = awake;
       unawaited(_service.keepAwake(awake));
@@ -281,7 +299,7 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
 
   /// Leaves the page. Not while a call is under way: that would hide it.
   void close() {
-    if (state.underWay || state.call.answered) return;
+    if (state.underWay || state.talking) return;
     _idle?.cancel();
     state = state.copyWith(
       page: false,
@@ -358,7 +376,12 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
   /// The same number again, after a call that is over.
   void redial() {
     final number = state.digits.isNotEmpty ? state.digits : state.call.number;
-    if (number.isEmpty || state.underWay || state.call.rehearsal) return;
+    if (number.isEmpty ||
+        state.underWay ||
+        state.call.answered != null ||
+        state.call.rehearsal) {
+      return;
+    }
     unawaited(_place(number));
   }
 
@@ -456,7 +479,13 @@ class EmergencyPageController extends Notifier<EmergencyPageState> {
 
   /// Hangs up, and tries no more.
   void end() {
-    if (!state.underWay) return;
+    if (!state.underWay) {
+      final call = state.call.answered;
+      if (call != null && state.talking) {
+        unawaited(_quietly(_service.hangUp(call.id)));
+      }
+      return;
+    }
     // An ask still on its way must not start the call again when it fails,
     // nor hold up the next press of the call button.
     _ask++;

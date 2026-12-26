@@ -264,6 +264,7 @@ class PinPadPhone {
   final PadAuthentication authentication;
   final PadBridge bridge;
   final PadDraws draws = PadDraws();
+  final FakeEmergency emergency = FakeEmergency();
   late final SimPinPhone sim;
 
   Future<void> start({Size size = const Size(1080, 2400)}) async {
@@ -301,7 +302,7 @@ class PinPadPhone {
           weatherProvider.overrideWith((ref) => const Stream.empty()),
           mediaPlaybackProvider.overrideWith((ref) => const Stream.empty()),
           desktopNotificationsProvider.overrideWith(notifications),
-          emergencyCallServiceProvider.overrideWithValue(FakeEmergency()),
+          emergencyCallServiceProvider.overrideWithValue(emergency),
           emergencyQuietProvider.overrideWithValue(FakeQuiet()),
           ...more,
         ],

@@ -50,7 +50,7 @@ class FakeEmergency extends EmergencyCallService {
     bool rehearsal = false,
     String number = '112',
     IncomingCall? incoming,
-    bool answered = false,
+    IncomingCall? answered,
   }) {
     current = EmergencyCallSnapshot(
       service: _there,
@@ -89,6 +89,8 @@ class FakeEmergency extends EmergencyCallService {
   Future<void> answer(int id) async => asked.add('answer $id');
   @override
   Future<void> decline(int id) async => asked.add('decline $id');
+  @override
+  Future<void> hangUp(int id) async => asked.add('hang up $id');
   @override
   Future<void> keepAwake(bool awake) async => this.awake = awake;
 

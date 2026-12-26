@@ -415,6 +415,37 @@ class _EmergencyCallView extends ConsumerWidget {
         ? call.number
         : page.digits;
 
+    // Before a second call that rings: turning that one away could end this.
+    final talk = page.talking && !page.underWay ? call.answered : null;
+    if (talk != null) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: _EmergencyColumns(
+              top: [
+                Text(
+                  l10n.emergencyConnected,
+                  key: const ValueKey<String>('emergency-title'),
+                  style: _emergencyText(28, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 10),
+                Text(talk.number, style: _emergencyText(22)),
+              ],
+              bottom: (keySize) => _buttons(keySize, [
+                _speakerButton(context, keySize, controller),
+                _HoldToEnd(
+                  label: l10n.emergencyHoldToEnd,
+                  width: keySize * 3.6,
+                  onHeld: controller.end,
+                ),
+              ]),
+            ),
+          ),
+          if (!locked) _phoneButton(context, controller),
+        ],
+      );
+    }
+
     final incoming = call.incoming;
     if (incoming != null && !call.phase.underWay) {
       return _EmergencyColumns(
@@ -580,20 +611,8 @@ class _EmergencyCallView extends ConsumerWidget {
                   width: keySize * 3.6,
                   onPressed: controller.enterSimPin,
                 ),
-              if (underWay && !waiting || call.answered)
-                _EmergencyButton(
-                  label: l10n.emergencySpeaker,
-                  icon: Icons.volume_up_rounded,
-                  color: page.speaker
-                      ? ShellMediaColors.lightForeground
-                      : _emergencyGrey,
-                  ink: page.speaker
-                      ? ShellMediaColors.darkSurface
-                      : ShellMediaColors.lightForeground,
-                  selected: page.speaker,
-                  width: keySize * 3.6,
-                  onPressed: controller.toggleSpeaker,
-                ),
+              if (underWay && !waiting)
+                _speakerButton(context, keySize, controller),
               if (underWay)
                 _HoldToEnd(
                   label: l10n.emergencyHoldToEnd,
@@ -619,19 +638,39 @@ class _EmergencyCallView extends ConsumerWidget {
             ]),
           ),
         ),
-        if (underWay && !locked && !waiting)
-          Positioned(
-            top: 0,
-            right: 0,
-            child: _EmergencyIcon(
-              icon: Icons.keyboard_arrow_up_rounded,
-              label: l10n.emergencyUsePhone,
-              onPressed: controller.stepAside,
-            ),
-          ),
+        if (underWay && !locked && !waiting) _phoneButton(context, controller),
       ],
     );
   }
+
+  Widget _speakerButton(
+    BuildContext context,
+    double keySize,
+    EmergencyPageController controller,
+  ) => _EmergencyButton(
+    label: context.l10n.emergencySpeaker,
+    icon: Icons.volume_up_rounded,
+    color: page.speaker ? ShellMediaColors.lightForeground : _emergencyGrey,
+    ink: page.speaker
+        ? ShellMediaColors.darkSurface
+        : ShellMediaColors.lightForeground,
+    selected: page.speaker,
+    width: keySize * 3.6,
+    onPressed: controller.toggleSpeaker,
+  );
+
+  static Widget _phoneButton(
+    BuildContext context,
+    EmergencyPageController controller,
+  ) => Positioned(
+    top: 0,
+    right: 0,
+    child: _EmergencyIcon(
+      icon: Icons.keyboard_arrow_up_rounded,
+      label: context.l10n.emergencyUsePhone,
+      onPressed: controller.stepAside,
+    ),
+  );
 
   static Widget _buttons(double keySize, List<Widget> buttons) => Column(
     mainAxisSize: MainAxisSize.min,

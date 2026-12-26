@@ -241,6 +241,23 @@ void main() {
     await service.answer(1);
     await service.decline(1);
     expect(dmail.calls, ['Voice1.Answer', 'Voice1.Hangup']);
+
+    dmail.voice = [
+      DBusStruct(const [
+        DBusByte(1),
+        DBusString('0301234567'),
+        DBusString('in'),
+        DBusString('active'),
+        DBusInt64(130),
+      ]),
+    ];
+    await dmail.emitPropertiesChanged(
+      'org.dmail.Voice1',
+      changedProperties: {'Calls': dmail._calls},
+    );
+    await until((now) => now.incoming == null && now.answered?.id == 1);
+    await service.hangUp(1);
+    expect(dmail.calls.last, 'Voice1.Hangup');
   });
 
   test('tries an ordinary call with an older dmail', () async {
