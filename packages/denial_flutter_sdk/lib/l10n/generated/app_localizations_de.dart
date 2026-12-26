@@ -4347,6 +4347,36 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get wifiScanCode => 'QR-Code scannen';
+
+  @override
+  String get wifiScanCodeHint => 'Halte die Kamera auf den QR-Code des WLANs';
+
+  @override
+  String get wifiScanCodeAgain => 'Anderen Code scannen';
+
+  @override
+  String wifiCodeJoinQuestion(String networkName) {
+    return 'Mit $networkName verbinden?';
+  }
+
+  @override
+  String wifiCodeNotJoinable(String networkName) {
+    return 'Mit diesem Code geht keine Verbindung zu $networkName.';
+  }
+
+  @override
+  String get wifiCodeOther => 'Dieser QR-Code gehört zu keinem WLAN.';
+
+  @override
+  String wifiCodeRefused(String reason) {
+    return 'Nicht verbunden: $reason';
+  }
+
+  @override
+  String get wifiCodeNoCamera => 'Die Kamera lässt sich gerade nicht benutzen.';
+
+  @override
   String get wifiScanNetworks => 'Nach WLAN-Netzwerken suchen';
 
   @override

@@ -4138,6 +4138,36 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get wifiScanCode => '扫描二维码';
+
+  @override
+  String get wifiScanCodeHint => '将相机对准 Wi-Fi 二维码';
+
+  @override
+  String get wifiScanCodeAgain => '扫描其他二维码';
+
+  @override
+  String wifiCodeJoinQuestion(String networkName) {
+    return '连接到 $networkName？';
+  }
+
+  @override
+  String wifiCodeNotJoinable(String networkName) {
+    return '无法用此二维码连接到 $networkName。';
+  }
+
+  @override
+  String get wifiCodeOther => '此二维码不是 Wi-Fi 二维码。';
+
+  @override
+  String wifiCodeRefused(String reason) {
+    return '未连接：$reason';
+  }
+
+  @override
+  String get wifiCodeNoCamera => '目前无法使用相机。';
+
+  @override
   String get wifiScanNetworks => '扫描 Wi-Fi 网络';
 
   @override

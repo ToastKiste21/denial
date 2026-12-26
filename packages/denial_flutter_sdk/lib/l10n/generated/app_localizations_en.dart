@@ -4322,6 +4322,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get wifiScanCode => 'Scan QR code';
+
+  @override
+  String get wifiScanCodeHint => 'Point the camera at the network’s QR code';
+
+  @override
+  String get wifiScanCodeAgain => 'Scan another';
+
+  @override
+  String wifiCodeJoinQuestion(String networkName) {
+    return 'Connect to $networkName?';
+  }
+
+  @override
+  String wifiCodeNotJoinable(String networkName) {
+    return 'This code is not enough to connect to $networkName.';
+  }
+
+  @override
+  String get wifiCodeOther => 'This QR code is not for a Wi-Fi network.';
+
+  @override
+  String wifiCodeRefused(String reason) {
+    return 'Not connected: $reason';
+  }
+
+  @override
+  String get wifiCodeNoCamera => 'The camera cannot be used right now.';
+
+  @override
   String get wifiScanNetworks => 'Scan for Wi-Fi networks';
 
   @override

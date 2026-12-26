@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart'
     show CircularProgressIndicator, Icons;
 import 'package:flutter/services.dart';
@@ -20,7 +22,9 @@ import '../shade/quick_settings_tiles.dart';
 import '../network_sign_in_binding.dart';
 import 'connection_prompt.dart';
 import 'mobile_connection_dialog.dart';
+import 'wifi_code_reader.dart';
 
+part 'wifi_code_panel.dart';
 part 'wifi_detail_controls.dart';
 part 'wifi_network_list.dart';
 
@@ -48,6 +52,7 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
   final FocusNode _passwordFocus = FocusNode(debugLabel: 'wifi-password');
   WifiNetwork? _credentialNetwork;
   String? _credentialError;
+  bool _readingCode = false;
 
   @override
   void initState() {
@@ -208,7 +213,31 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
           onDismiss: controller.clearError,
         ),
     ];
+    // Nothing is set up from under the lock screen.
+    final codeReader =
+        snapshot.wirelessEnabled &&
+            snapshot.wifiDeviceAvailable &&
+            snapshot.controlPermission != NetworkPermission.denied &&
+            snapshot.modifyPermission != NetworkPermission.denied &&
+            !ref.watch(referenceShellProvider.select((s) => s.lockLayerVisible))
+        ? ref.watch(wifiCodeReaderProvider)
+        : null;
+    final readingCode = _readingCode && codeReader != null;
+    if (codeReader != null && !readingCode) {
+      notices.add(
+        _WifiCodeButton(
+          onPressed: () {
+            _cancelCredential();
+            setState(() => _readingCode = true);
+          },
+        ),
+      );
+    }
     final prompt = switch (_credentialNetwork) {
+      _ when readingCode => _WifiCodePanel(
+        program: codeReader,
+        onDone: () => setState(() => _readingCode = false),
+      ),
       null => null,
       final network => _WifiCredentialPanel(
         network: network,
@@ -337,12 +366,17 @@ class _WifiDetailSurfaceState extends ConsumerState<WifiDetailSurface> {
                         const SizedBox(height: 10),
                         notice,
                       ],
-                      if (prompt != null) ...[
+                      if (prompt != null && !readingCode) ...[
                         const SizedBox(height: 12),
                         prompt,
                       ],
                       const SizedBox(height: 12),
-                      Expanded(child: results),
+                      // The camera's picture needs the list's room.
+                      Expanded(
+                        child: readingCode
+                            ? SingleChildScrollView(child: prompt)
+                            : results,
+                      ),
                     ],
                   ),
                 ),

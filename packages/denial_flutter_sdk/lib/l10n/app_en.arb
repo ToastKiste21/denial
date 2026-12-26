@@ -5821,6 +5821,53 @@
       }
     }
   },
+  "wifiScanCode": "Scan QR code",
+  "@wifiScanCode": {
+    "description": "Button that joins a Wi-Fi network by its QR code."
+  },
+  "wifiScanCodeHint": "Point the camera at the network’s QR code",
+  "@wifiScanCodeHint": {
+    "description": "Shown over the camera's picture while it looks for a Wi-Fi QR code."
+  },
+  "wifiScanCodeAgain": "Scan another",
+  "@wifiScanCodeAgain": {
+    "description": "Button that looks for another Wi-Fi QR code."
+  },
+  "wifiCodeJoinQuestion": "Connect to {networkName}?",
+  "@wifiCodeJoinQuestion": {
+    "description": "Asks whether to join the Wi-Fi network a QR code names.",
+    "placeholders": {
+      "networkName": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiCodeNotJoinable": "This code is not enough to connect to {networkName}.",
+  "@wifiCodeNotJoinable": {
+    "description": "A Wi-Fi QR code lacks what its network needs, or is of a kind that is not supported.",
+    "placeholders": {
+      "networkName": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiCodeOther": "This QR code is not for a Wi-Fi network.",
+  "@wifiCodeOther": {
+    "description": "The camera sees a QR code of something else."
+  },
+  "wifiCodeRefused": "Not connected: {reason}",
+  "@wifiCodeRefused": {
+    "description": "Joining a network by its QR code failed; the reason is in the shell's language.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiCodeNoCamera": "The camera cannot be used right now.",
+  "@wifiCodeNoCamera": {
+    "description": "The camera for the Wi-Fi QR code did not start or stopped."
+  },
   "wifiScanNetworks": "Scan for Wi-Fi networks",
   "@wifiScanNetworks": {
     "description": "English UI text for wifiScanNetworks."

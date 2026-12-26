@@ -147,10 +147,10 @@ class ConnectionPrompt extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              _ResponseButton(label: cancelLabel, onPressed: onCancel),
+              ConnectionResponseButton(label: cancelLabel, onPressed: onCancel),
               if (onSubmit case final submit?) ...[
                 SizedBox(width: grid?.gutter ?? 8),
-                _ResponseButton(
+                ConnectionResponseButton(
                   label: submitLabel,
                   emphasized: true,
                   onPressed: submit,
@@ -176,11 +176,13 @@ class ConnectionPrompt extends StatelessWidget {
   }
 }
 
-class _ResponseButton extends StatefulWidget {
-  const _ResponseButton({
+/// An answer to a prompt; in the phone dialog it fills its row's share.
+class ConnectionResponseButton extends StatefulWidget {
+  const ConnectionResponseButton({
     required this.label,
     required this.onPressed,
     this.emphasized = false,
+    super.key,
   });
 
   final String label;
@@ -188,10 +190,11 @@ class _ResponseButton extends StatefulWidget {
   final bool emphasized;
 
   @override
-  State<_ResponseButton> createState() => _ResponseButtonState();
+  State<ConnectionResponseButton> createState() =>
+      _ConnectionResponseButtonState();
 }
 
-class _ResponseButtonState extends State<_ResponseButton> {
+class _ConnectionResponseButtonState extends State<ConnectionResponseButton> {
   bool _focused = false;
 
   @override

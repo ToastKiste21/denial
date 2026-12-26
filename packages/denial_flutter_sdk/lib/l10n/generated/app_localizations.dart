@@ -7708,6 +7708,54 @@ abstract class AppLocalizations {
   /// **'Saved · {security}'**
   String wifiSavedWithSecurity(String security);
 
+  /// Button that joins a Wi-Fi network by its QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get wifiScanCode;
+
+  /// Shown over the camera's picture while it looks for a Wi-Fi QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the network’s QR code'**
+  String get wifiScanCodeHint;
+
+  /// Button that looks for another Wi-Fi QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan another'**
+  String get wifiScanCodeAgain;
+
+  /// Asks whether to join the Wi-Fi network a QR code names.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to {networkName}?'**
+  String wifiCodeJoinQuestion(String networkName);
+
+  /// A Wi-Fi QR code lacks what its network needs, or is of a kind that is not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is not enough to connect to {networkName}.'**
+  String wifiCodeNotJoinable(String networkName);
+
+  /// The camera sees a QR code of something else.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code is not for a Wi-Fi network.'**
+  String get wifiCodeOther;
+
+  /// Joining a network by its QR code failed; the reason is in the shell's language.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected: {reason}'**
+  String wifiCodeRefused(String reason);
+
+  /// The camera for the Wi-Fi QR code did not start or stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used right now.'**
+  String get wifiCodeNoCamera;
+
   /// English UI text for wifiScanNetworks.
   ///
   /// In en, this message translates to:
