@@ -1065,6 +1065,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get notificationIncomingCall => 'Eingehender Anruf';
+
+  @override
   String notificationMessage(String sender, String text) {
     return '$sender: $text';
   }
@@ -4711,6 +4714,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get emergencyClose => 'Schließen';
+
+  @override
+  String get lockCallUnlock => 'Zum Fortfahren entsperren';
 
   @override
   String get settingsShortcutActionResizeGrowWidth => 'Fenster breiter machen';

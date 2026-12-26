@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:denial_flutter_sdk/models.dart' show DesktopNotificationAction;
 import 'package:denial_flutter_sdk/state.dart';
 
 /// Stacked notification groups the user opened, by group key. The shade and
@@ -49,6 +50,34 @@ String? lockAppOpenEntry(String key) => key.startsWith(_appOpenPrefix)
     : null;
 
 const _appOpenPrefix = 'app\u0000';
+
+/// The lock-open request a ringing call's banner makes: the call's
+/// notification, and the action whose button was tapped, or null to open it.
+String lockCallKey(int notificationId, [DesktopNotificationAction? action]) => [
+  'call',
+  notificationId,
+  if (action != null) ...[action.key, action.label],
+].join('\u0000');
+
+bool isLockCallKey(String key) => key.startsWith('call\u0000');
+
+/// What [key] asks of a call that still rings, as [notifications] has it:
+/// null once it has been answered or is gone. An ongoing call may use the
+/// same key to hang up, so a button must also still say what it said.
+({int id, String? action})? lockCallRequest(
+  String key,
+  DesktopNotificationsState notifications,
+) {
+  for (final notification in notifications.active.values) {
+    if (!notification.incomingCall) continue;
+    final id = notification.id;
+    if (key == lockCallKey(id)) return (id: id, action: null);
+    for (final action in notification.actions) {
+      if (key == lockCallKey(id, action)) return (id: id, action: action.key);
+    }
+  }
+  return null;
+}
 
 final lockNotificationOpenProvider =
     NotifierProvider<LockNotificationOpen, String?>(LockNotificationOpen.new);

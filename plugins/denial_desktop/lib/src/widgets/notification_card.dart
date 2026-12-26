@@ -68,7 +68,13 @@ class NotificationCard extends StatelessWidget {
     final l10n = context.l10n;
     final appName = notificationAppName(notification, l10n);
     final fullPreview = previewMode == NotificationPreviewMode.full;
-    final summary = fullPreview
+    // A call rings on a locked phone whatever its lock screen shows: it says
+    // that much, but nothing its app wrote.
+    final callPreview =
+        !fullPreview && appCount == null && notification.incomingCall;
+    final summary = callPreview
+        ? l10n.notificationIncomingCall
+        : fullPreview
         ? (notification.summary.isEmpty
               ? l10n.notificationGeneric
               : notification.summary)
@@ -89,6 +95,13 @@ class NotificationCard extends StatelessWidget {
       for (final action in notification.actions) {
         if (action.key != 'default') namedActions.add(action);
       }
+      hasDefaultAction = onDefaultAction != null && notification.opensApp;
+    } else if (callPreview) {
+      namedActions.addAll(
+        notification.actions.where(
+          (action) => action.key != 'default' && saysOnlyCallAction(action),
+        ),
+      );
       hasDefaultAction = onDefaultAction != null && notification.opensApp;
     }
     final semanticLabel = body.isEmpty
@@ -369,6 +382,37 @@ Widget mobileCardGlass(
     ],
   );
 }
+
+/// Whether a call's button bears one of the words every phone has on it.
+/// Any other could name the caller, which not every lock screen may show.
+@visibleForTesting
+bool saysOnlyCallAction(DesktopNotificationAction action) =>
+    _callActionWords.contains(action.label.trim().toLowerCase());
+
+/// In the languages of the shell, as Android and calling apps write them.
+const _callActionWords = {
+  'answer',
+  'accept',
+  'decline',
+  'reject',
+  'dismiss',
+  'ignore',
+  'hang up',
+  'video',
+  'annehmen',
+  'antworten',
+  'ablehnen',
+  'abweisen',
+  'ignorieren',
+  'auflegen',
+  '接听',
+  '接受',
+  '拒绝',
+  '拒接',
+  '忽略',
+  '挂断',
+  '视频',
+};
 
 /// The least opacity from [opacity] up at which [ink] reads on a [backing]
 /// whatever lies behind it: a contrast of 5 to 1 over white and over black,

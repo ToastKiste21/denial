@@ -35,8 +35,8 @@ bool openNotification(WidgetRef ref, int notificationId) {
 }
 
 /// Opens what a lock-screen tap or a corner's shortcut asked for, once the session is unlocked: a
-/// stacked group opens the shade with the group expanded, anything else its
-/// app.
+/// stacked group opens the shade with the group expanded, a call's button
+/// does what it says, anything else opens its app.
 void openLockNotification(WidgetRef ref) {
   final key = ref.read(lockNotificationOpenProvider);
   if (key == null) return;
@@ -51,6 +51,18 @@ void openLockNotification(WidgetRef ref) {
     return;
   }
   final notifications = ref.read(desktopNotificationsProvider);
+  if (isLockCallKey(key)) {
+    final call = lockCallRequest(key, notifications);
+    if (call == null) return;
+    if (call.action case final action?) {
+      ref
+          .read(desktopNotificationsProvider.notifier)
+          .invokeAction(call.id, action);
+    } else {
+      openNotification(ref, call.id);
+    }
+    return;
+  }
   final group = notifications.groupFor(key);
   if (group == null) return;
   if (group.stacked) {

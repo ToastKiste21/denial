@@ -34,6 +34,7 @@ class MobileNotificationBannerView extends StatefulWidget {
     super.key,
     this.previewMode = NotificationPreviewMode.full,
     this.interactive = true,
+    this.movable = true,
     this.onDefaultAction,
     this.onAction,
   });
@@ -41,6 +42,9 @@ class MobileNotificationBannerView extends StatefulWidget {
   final DesktopNotification? notification;
   final NotificationPreviewMode previewMode;
   final bool interactive;
+
+  /// Whether a swipe puts the banner away.
+  final bool movable;
   final ValueChanged<int> onHide;
   final bool Function(int)? onDefaultAction;
   final bool Function(int, String)? onAction;
@@ -165,20 +169,21 @@ class _MobileNotificationBannerViewState
   Widget _card(DesktopNotification notification) {
     // Taps on a toast reach the app below it.
     final interactive = widget.interactive && !notification.toast;
+    final movable = interactive && widget.movable;
     final card = RepaintBoundary(
       child: Semantics(
-        onDismiss: interactive ? () => widget.onHide(notification.id) : null,
+        onDismiss: movable ? () => widget.onHide(notification.id) : null,
         child: GestureDetector(
-          onVerticalDragStart: interactive
+          onVerticalDragStart: movable
               ? (_) {
                   _verticalDrag = 0;
                   _timeout?.cancel();
                 }
               : null,
-          onVerticalDragUpdate: interactive
+          onVerticalDragUpdate: movable
               ? (event) => _verticalDrag += event.primaryDelta ?? 0
               : null,
-          onVerticalDragEnd: interactive
+          onVerticalDragEnd: movable
               ? (event) {
                   if (_verticalDrag < -24 ||
                       (event.primaryVelocity ?? 0) < -300) {
@@ -189,16 +194,16 @@ class _MobileNotificationBannerViewState
                 }
               : null,
           onVerticalDragCancel: _armTimeout,
-          onHorizontalDragStart: interactive
+          onHorizontalDragStart: movable
               ? (_) {
                   _horizontalDrag = 0;
                   _timeout?.cancel();
                 }
               : null,
-          onHorizontalDragUpdate: interactive
+          onHorizontalDragUpdate: movable
               ? (event) => _horizontalDrag += event.primaryDelta ?? 0
               : null,
-          onHorizontalDragEnd: interactive
+          onHorizontalDragEnd: movable
               ? (event) {
                   // Aside, as up, only puts the banner away: a tap that
                   // slipped must not lose what it was about to open.

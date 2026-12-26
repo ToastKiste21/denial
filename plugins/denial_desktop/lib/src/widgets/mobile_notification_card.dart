@@ -51,9 +51,10 @@ class _MobileNotificationCardState extends State<MobileNotificationCard> {
   Widget build(BuildContext context) {
     final group = widget.group;
     if (group != null && group.stacked) return _buildGroup(context, group);
+    final full = widget.previewMode == NotificationPreviewMode.full;
     final canOpen =
         widget.interactive &&
-        widget.previewMode == NotificationPreviewMode.full &&
+        (full || widget.notification.incomingCall) &&
         widget.onDefaultAction != null &&
         widget.notification.opensApp;
     final card = NotificationCard(
@@ -70,7 +71,7 @@ class _MobileNotificationCardState extends State<MobileNotificationCard> {
       onDefaultAction: canOpen ? widget.onDefaultAction : null,
       onAction: widget.interactive ? widget.onAction : null,
       // A tap opens the app, so the details open from the card's corner.
-      cornerControl: canOpen
+      cornerControl: canOpen && full
           ? _MobileNotificationDetailsButton(
               label: context.l10n.quickSettingsOpenDetails(
                 widget.notification.summary,
@@ -84,7 +85,7 @@ class _MobileNotificationCardState extends State<MobileNotificationCard> {
       expanded: _expanded,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: !canOpen && widget.interactive ? _toggleExpanded : null,
+        onTap: !canOpen && full && widget.interactive ? _toggleExpanded : null,
         child: widget.surfaceBuilder?.call(context, card) ?? card,
       ),
     );

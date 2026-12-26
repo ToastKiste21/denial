@@ -1501,6 +1501,10 @@
       }
     }
   },
+  "notificationIncomingCall": "Incoming call",
+  "@notificationIncomingCall": {
+    "description": "On the lock screen, below the app's name, when the settings keep the caller's name off it."
+  },
   "notificationMessage": "{sender}: {text}",
   "@notificationMessage": {
     "description": "One message of a conversation in a notification.",
@@ -6094,6 +6098,10 @@
   "emergencyClose": "Close",
   "@lockShortcutHold": {
     "description": "Lock screen: shown after a tap on the flashlight or app in a lower corner, which only works when held."
+  },
+  "lockCallUnlock": "Unlock to continue",
+  "@lockCallUnlock": {
+    "description": "Lock screen: shown after a button of an incoming call was tapped, while the fingerprint reader waits for a finger. The phone then does what the button says."
   },
   "@lockShortcutUnlock": {
     "description": "Lock screen: shown after holding an app in a lower corner, while the fingerprint reader waits for a finger.",

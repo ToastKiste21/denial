@@ -3,7 +3,6 @@ import 'package:denial_desktop/src/state/reference_shell_metrics.dart';
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/gestures.dart'
     show
         GestureDisposition,
@@ -43,6 +42,8 @@ import 'package:denial_flutter_sdk/rendering.dart'
     show BackdropSample, FadeSnapshot, WindowBackdropCache, WindowBackdropSlice;
 
 import 'shade/shade_backdrop_scene.dart';
+import '../state/notification_groups.dart'
+    show lockCallKey, lockNotificationOpenProvider;
 import '../state/phone_desk.dart';
 
 part 'notification_card.dart';
@@ -52,6 +53,53 @@ part 'notification_transition.dart';
 part 'mobile_notification_banner.dart';
 part 'mobile_notification_card.dart';
 part 'mobile_media_card.dart';
+
+/// The banner of a call that rings on a locked phone. [NotificationBannerLayer]
+/// lies behind the lock screen with the rest of the shell, so the lock screen
+/// has this one of its own.
+///
+/// Nothing happens to a locked phone's notifications. The banner takes a tap
+/// all the same: the lock screen asks for the finger or the PIN, and what was
+/// tapped follows once the phone is unlocked.
+class LockCallBanner extends ConsumerWidget {
+  const LockCallBanner({required this.visible, super.key});
+
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifications = ref.watch(desktopNotificationsProvider);
+    final previewMode = notifications.lockPreview;
+    final first = notifications.lockedBannerNotifications.firstOrNull;
+    final call =
+        visible &&
+            previewMode != NotificationPreviewMode.hidden &&
+            first != null &&
+            first.incomingCall
+        ? first
+        : null;
+
+    bool afterUnlock(int id, [String? key]) {
+      final action = call?.actions
+          .where((action) => action.key == key)
+          .firstOrNull;
+      if (call?.id != id || (key != null && action == null)) return false;
+      ref
+          .read(lockNotificationOpenProvider.notifier)
+          .request(lockCallKey(id, action));
+      return true;
+    }
+
+    return MobileNotificationBannerView(
+      notification: call,
+      previewMode: previewMode,
+      movable: false,
+      onHide: ref.read(desktopNotificationsProvider.notifier).hideBanner,
+      onDefaultAction: afterUnlock,
+      onAction: afterUnlock,
+    );
+  }
+}
 
 class NotificationBannerLayer extends ConsumerWidget {
   const NotificationBannerLayer({super.key, this.mobile = false});

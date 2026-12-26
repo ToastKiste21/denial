@@ -14,6 +14,8 @@ import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:denial_flutter_sdk/src/launcher/controllers/home_grid_controller.dart'
     show weatherProvider;
+import 'package:denial_flutter_sdk/src/settings/shell_settings.dart'
+    show ShellNotificationSettings;
 import 'package:denial_flutter_sdk/src/state/airplane_mode.dart';
 import 'package:denial_flutter_sdk/src/state/authentication.dart';
 import 'package:denial_flutter_sdk/src/state/bluetooth.dart';
@@ -228,7 +230,11 @@ class PinPadPhone {
     bool finger = false,
     this.lockScreen,
     this.more = const [],
-  }) : authentication = PadAuthentication(
+    this.notifications = _Notifications.new,
+    this.lockPreview = NotificationPreviewMode.full,
+    PadBridge? bridge,
+  }) : bridge = bridge ?? PadBridge(),
+       authentication = PadAuthentication(
          promptAtOnce: promptAtOnce,
          finger: finger,
        ) {
@@ -251,10 +257,12 @@ class PinPadPhone {
   /// The lock screen's settings in place of [shuffled] alone.
   final ShellLockScreenSettings? lockScreen;
   final List<Override> more;
+  final DesktopNotificationsController Function() notifications;
+  final NotificationPreviewMode lockPreview;
   final bool locked;
   final ShellTransparencyMode transparency;
   final PadAuthentication authentication;
-  final PadBridge bridge = PadBridge();
+  final PadBridge bridge;
   final PadDraws draws = PadDraws();
   late final SimPinPhone sim;
 
@@ -271,6 +279,9 @@ class PinPadPhone {
           settingsStoreProvider.overrideWithValue(
             _Settings(
               ShellSettings(
+                notifications: ShellNotificationSettings(
+                  lockPreview: lockPreview,
+                ),
                 lockScreen:
                     lockScreen ??
                     ShellLockScreenSettings(shufflePinPad: shuffled),
@@ -289,7 +300,7 @@ class PinPadPhone {
           ),
           weatherProvider.overrideWith((ref) => const Stream.empty()),
           mediaPlaybackProvider.overrideWith((ref) => const Stream.empty()),
-          desktopNotificationsProvider.overrideWith(_Notifications.new),
+          desktopNotificationsProvider.overrideWith(notifications),
           emergencyCallServiceProvider.overrideWithValue(FakeEmergency()),
           emergencyQuietProvider.overrideWithValue(FakeQuiet()),
           ...more,
@@ -311,6 +322,8 @@ class PinPadPhone {
 
   ProviderContainer get container =>
       ProviderScope.containerOf(tester.element(find.byType(_Phone)));
+
+  WidgetRef get ref => tester.element(find.byType(_Phone)) as WidgetRef;
 
   /// The session locks or unlocks behind the sheets.
   void lock({required bool locked}) =>

@@ -275,23 +275,36 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
     }
   }
 
-  /// A corner's app opens once the session unlocks. Where a finger can do
-  /// that right now the face stays, for the reader answers only there;
-  /// otherwise the PIN is next.
+  /// A corner's app opens once the session unlocks.
   void _openShortcut(DesktopApp app) {
     if (widget.unlockProgress.value > 0.0 || _authenticationVisible) return;
     ref
         .read(lockNotificationOpenProvider.notifier)
         .request(lockAppOpenKey(app.id));
+    _askForFinger(context.l10n.lockShortcutUnlock(app.name));
+  }
+
+  /// A button of a ringing call's banner, which lies over the lock screen,
+  /// asked for the phone to be unlocked.
+  void _requestChanged(String? previous, String? next) {
+    if (next == null ||
+        !isLockCallKey(next) ||
+        widget.unlockProgress.value > 0.0 ||
+        _authenticationVisible) {
+      return;
+    }
+    _askForFinger(context.l10n.lockCallUnlock);
+  }
+
+  /// Where a finger can unlock right now the face stays, for the reader
+  /// answers only there, and says [hint]; otherwise the PIN is next.
+  void _askForFinger(String hint) {
     if (!ref.read(authenticationProvider).fingerprintAvailable) {
       _showAuthentication();
       return;
     }
     _shortcutWaits = true;
-    _showShortcutHint(
-      context.l10n.lockShortcutUnlock(app.name),
-      const Duration(seconds: 10),
-    );
+    _showShortcutHint(hint, const Duration(seconds: 10));
   }
 
   void _putOffSim() {
@@ -422,6 +435,7 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
         _showsSimPage(ref.watch(simPinProvider));
     if (widget.authenticationEnabled) {
       ref.listen<SimPinState>(simPinProvider, _simPinChanged);
+      ref.listen<String?>(lockNotificationOpenProvider, _requestChanged);
     }
     final pinMode = widget.authenticationEnabled && _pinMode(authentication);
     // A landscape tablet lock keeps a third for the PIN pad, on the side the
@@ -788,6 +802,18 @@ class _LockScreenPaneState extends ConsumerState<_LockScreenPane>
                         ref.read(authenticationProvider.notifier).begin(),
                     onCancel: _cancelAuthentication,
                     onUsePassword: () => _switchCredential(password: true),
+                  ),
+                ),
+              if (!widget.desktop && widget.authenticationEnabled)
+                // Out of the always-on picture, which a call wakes the phone
+                // from, and off the keypad.
+                AnimatedBuilder(
+                  animation: _ambientHidden,
+                  builder: (context, _) => LockCallBanner(
+                    visible:
+                        _ambientHidden.value >= 1 &&
+                        !_authenticationVisible &&
+                        !simPending,
                   ),
                 ),
               if (widget.authenticationEnabled)

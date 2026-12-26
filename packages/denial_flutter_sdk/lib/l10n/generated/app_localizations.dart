@@ -1927,6 +1927,12 @@ abstract class AppLocalizations {
   /// **'{applicationName} · {count}'**
   String notificationGroupHeader(String applicationName, int count);
 
+  /// On the lock screen, below the app's name, when the settings keep the caller's name off it.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get notificationIncomingCall;
+
   /// One message of a conversation in a notification.
   ///
   /// In en, this message translates to:
@@ -8349,6 +8355,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get emergencyClose;
+
+  /// Lock screen: shown after a button of an incoming call was tapped, while the fingerprint reader waits for a finger. The phone then does what the button says.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to continue'**
+  String get lockCallUnlock;
 
   /// Shortcut action label: grow window width.
   ///

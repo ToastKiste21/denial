@@ -1028,6 +1028,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get notificationIncomingCall => '来电';
+
+  @override
   String notificationMessage(String sender, String text) {
     return '$sender：$text';
   }
@@ -4474,6 +4477,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get emergencyClose => '关闭';
+
+  @override
+  String get lockCallUnlock => '解锁以继续';
 
   @override
   String get settingsShortcutActionResizeGrowWidth => '增加窗口宽度';

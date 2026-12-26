@@ -1,5 +1,6 @@
 import 'package:denial_desktop/src/state/notification_groups.dart';
 import 'package:denial_flutter_sdk/applications.dart';
+import 'package:denial_flutter_sdk/models.dart' show DesktopNotificationAction;
 import 'package:denial_flutter_sdk/settings.dart';
 import 'package:denial_flutter_sdk/state.dart';
 import 'package:flutter/services.dart';
@@ -183,6 +184,42 @@ void main() {
     expect(find.text(words.lockEnterPin), findsOneWidget);
     expect(wanted(it), camera);
     await it.close();
+  });
+
+  testWidgets('a call that rings asks for the finger or the PIN', (
+    tester,
+  ) async {
+    final answer = lockCallKey(
+      5,
+      const DesktopNotificationAction(key: 'action-0', label: 'Answer'),
+    );
+    void tap(PinPadPhone phone) => phone.container
+        .read(lockNotificationOpenProvider.notifier)
+        .request(answer);
+
+    final it = await phone(tester);
+    tap(it);
+    await it.settle();
+    expect(find.text(words.lockEnterPin), findsOneWidget);
+    expect(wanted(it), answer);
+    expect(it.authentication.state.locked, isTrue);
+    // Giving up answers nothing later.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await it.settle();
+    expect(wanted(it), isNull);
+    await it.close();
+
+    final reader = await phone(tester, finger: true);
+    tap(reader);
+    await reader.settle();
+    expect(find.text(words.lockCallUnlock), findsOneWidget);
+    expect(find.text(words.lockEnterPin), findsNothing);
+    expect(wanted(reader), answer);
+    await tester.pump(const Duration(seconds: 10));
+    await reader.settle();
+    expect(find.text(words.lockCallUnlock), findsNothing);
+    expect(wanted(reader), isNull);
+    await reader.close();
   });
 
   testWidgets('a camera made for it opens over the lock screen', (
