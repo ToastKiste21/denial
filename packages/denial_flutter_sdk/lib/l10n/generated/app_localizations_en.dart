@@ -963,6 +963,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaPrevious => 'Previous track';
 
   @override
+  String mediaBackSeconds(int seconds) {
+    return 'Back $seconds seconds';
+  }
+
+  @override
+  String mediaForwardSeconds(int seconds) {
+    return 'Forward $seconds seconds';
+  }
+
+  @override
+  String mediaNextPlayer(int count) {
+    return 'Next of $count players';
+  }
+
+  @override
   String get mediaSilence => 'Silence...';
 
   @override

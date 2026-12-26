@@ -79,6 +79,7 @@ abstract final class MobileMediaMetrics {
   static const double timeFontSize = 14;
   static const double control = 52;
   static const double controlIcon = 30;
+  static const double switchIcon = 24;
   static const double playControl = 64;
   static const double playIcon = 36;
   static const double controlSpacing = 28;

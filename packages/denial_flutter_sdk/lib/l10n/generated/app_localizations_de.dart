@@ -964,6 +964,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mediaPrevious => 'Vorheriger Titel';
 
   @override
+  String mediaBackSeconds(int seconds) {
+    return '$seconds Sekunden zurück';
+  }
+
+  @override
+  String mediaForwardSeconds(int seconds) {
+    return '$seconds Sekunden vor';
+  }
+
+  @override
+  String mediaNextPlayer(int count) {
+    return 'Nächster von $count Playern';
+  }
+
+  @override
   String get mediaSilence => 'Stille …';
 
   @override

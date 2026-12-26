@@ -1358,6 +1358,33 @@
   "@mediaPrevious": {
     "description": "Accessible label for the previous-track action."
   },
+  "mediaBackSeconds": "Back {seconds} seconds",
+  "@mediaBackSeconds": {
+    "description": "Button on the media card that jumps back within a track.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaForwardSeconds": "Forward {seconds} seconds",
+  "@mediaForwardSeconds": {
+    "description": "Button on the media card that jumps ahead within a track.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaNextPlayer": "Next of {count} players",
+  "@mediaNextPlayer": {
+    "description": "Button on the media card that shows the next media player when there are several.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mediaSilence": "Silence...",
   "@mediaSilence": {
     "description": "Media tile text, and its accessible label, while nothing is playing."

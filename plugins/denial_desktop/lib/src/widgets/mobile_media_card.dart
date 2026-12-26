@@ -34,6 +34,9 @@ class MobileMediaCard extends ConsumerStatefulWidget {
 }
 
 class _MobileMediaCardState extends ConsumerState<MobileMediaCard> {
+  static const _jumpBack = Duration(seconds: 10);
+  static const _jumpForward = Duration(seconds: 30);
+
   Timer? _tick;
   bool _visible = true;
 
@@ -52,9 +55,10 @@ class _MobileMediaCardState extends ConsumerState<MobileMediaCard> {
   @override
   void didUpdateWidget(MobileMediaCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_settle != null &&
-        widget.playback.observedAt != oldWidget.playback.observedAt) {
-      _settle!.cancel();
+    if (widget.playback.serviceName != oldWidget.playback.serviceName ||
+        _settle != null &&
+            widget.playback.observedAt != oldWidget.playback.observedAt) {
+      _settle?.cancel();
       _settle = null;
       _held = null;
     }
@@ -111,12 +115,29 @@ class _MobileMediaCardState extends ConsumerState<MobileMediaCard> {
     });
   }
 
+  /// From where the last jump went, while the player has not said so yet.
   void _seekBy(Duration offset) {
     final playback = widget.playback;
+    final length = playback.length;
+    if (!playback.seekable) return;
+    final held = _held;
+    final from = held != null
+        ? length * held
+        : playback.positionAt(DateTime.now());
+    _hold((from + offset).inMicroseconds / length.inMicroseconds);
+    _release();
+  }
+
+  void _nextPlayer() {
+    final service = ref.read(mediaPlayerServiceProvider);
+    final players = service.players;
+    if (players.isEmpty) return;
+    // Past the last one, or with this one gone, comes the first.
+    final shown = players.indexWhere(
+      (player) => player.serviceName == widget.playback.serviceName,
+    );
     unawaited(
-      ref
-          .read(mediaPlayerServiceProvider)
-          .seek(playback.positionAt(DateTime.now()) + offset),
+      service.choose(players[(shown + 1) % players.length].serviceName),
     );
   }
 
@@ -144,6 +165,12 @@ class _MobileMediaCardState extends ConsumerState<MobileMediaCard> {
         ? length * held
         : playback.positionAt(DateTime.now());
     final radius = MobileUiMetrics.notificationCorners(context);
+    final players = ref.watch(
+      mediaPlayersProvider.select((players) => players.value?.length ?? 0),
+    );
+    // A podcast has no track before or after it to go to.
+    final jumps =
+        playback.seekable && !playback.canGoPrevious && !playback.canGoNext;
 
     final heading = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -203,18 +230,30 @@ class _MobileMediaCardState extends ConsumerState<MobileMediaCard> {
             ],
           ),
         ),
+        if (players > 1) ...[
+          SizedBox(width: visual(MobileNotificationMetrics.leadingGap)),
+          _MediaPlayerSwitch(players: players, onPressed: _nextPlayer),
+        ],
       ],
     );
 
     final controls = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _MediaCardButton(
-          label: l10n.mediaPrevious,
-          icon: Icons.skip_previous_rounded,
-          enabled: playback.canGoPrevious,
-          onPressed: () => unawaited(service.previous()),
-        ),
+        if (jumps)
+          _MediaCardButton(
+            label: l10n.mediaBackSeconds(_jumpBack.inSeconds),
+            icon: Icons.replay_10_rounded,
+            enabled: true,
+            onPressed: () => _seekBy(-_jumpBack),
+          )
+        else
+          _MediaCardButton(
+            label: l10n.mediaPrevious,
+            icon: Icons.skip_previous_rounded,
+            enabled: playback.canGoPrevious,
+            onPressed: () => unawaited(service.previous()),
+          ),
         SizedBox(width: visual(MobileMediaMetrics.controlSpacing)),
         _MediaCardButton(
           label: playback.playing ? l10n.mediaPause : l10n.mediaPlay,
@@ -226,12 +265,20 @@ class _MobileMediaCardState extends ConsumerState<MobileMediaCard> {
           onPressed: () => unawaited(service.playPause()),
         ),
         SizedBox(width: visual(MobileMediaMetrics.controlSpacing)),
-        _MediaCardButton(
-          label: l10n.mediaNext,
-          icon: Icons.skip_next_rounded,
-          enabled: playback.canGoNext,
-          onPressed: () => unawaited(service.next()),
-        ),
+        if (jumps)
+          _MediaCardButton(
+            label: l10n.mediaForwardSeconds(_jumpForward.inSeconds),
+            icon: Icons.forward_30_rounded,
+            enabled: true,
+            onPressed: () => _seekBy(_jumpForward),
+          )
+        else
+          _MediaCardButton(
+            label: l10n.mediaNext,
+            icon: Icons.skip_next_rounded,
+            enabled: playback.canGoNext,
+            onPressed: () => unawaited(service.next()),
+          ),
       ],
     );
 
@@ -338,6 +385,15 @@ class _MediaSeekBar extends StatelessWidget {
 
   static const _step = Duration(seconds: 10);
 
+  String _spoken(Duration at) {
+    final within = at < Duration.zero
+        ? Duration.zero
+        : at > length
+        ? length
+        : at;
+    return '${_formatMediaCardTime(within)} / ${_formatMediaCardTime(length)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final visual = MobileUiMetrics.of(context).visual;
@@ -353,9 +409,9 @@ class _MediaSeekBar extends StatelessWidget {
     return Semantics(
       slider: seekable,
       label: context.l10n.mediaNowPlaying,
-      value:
-          '${_formatMediaCardTime(position)} / '
-          '${_formatMediaCardTime(length)}',
+      value: _spoken(position),
+      increasedValue: seekable ? _spoken(position + _step) : null,
+      decreasedValue: seekable ? _spoken(position - _step) : null,
       onIncrease: seekable ? () => onStep(_step) : null,
       onDecrease: seekable ? () => onStep(-_step) : null,
       child: LayoutBuilder(
@@ -529,6 +585,69 @@ class _MediaCardButton extends StatelessWidget {
                     ? MobileMediaMetrics.playIcon
                     : MobileMediaMetrics.controlIcon,
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Turns the card to the next of several players, such as a paused podcast
+/// behind the video that plays, and says how many there are.
+class _MediaPlayerSwitch extends StatelessWidget {
+  const _MediaPlayerSwitch({required this.players, required this.onPressed});
+
+  final int players;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final visual = MobileUiMetrics.of(context).visual;
+    final colors = context.shellColors;
+    final extent = visual(MobileMediaMetrics.control);
+    return Semantics(
+      button: true,
+      label: context.l10n.mediaNextPlayer(players),
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        gestures: {
+          _MediaLiftTapRecognizer:
+              GestureRecognizerFactoryWithHandlers<_MediaLiftTapRecognizer>(
+                _MediaLiftTapRecognizer.new,
+                (recognizer) => recognizer..onTap = onPressed,
+              ),
+        },
+        child: SizedBox.square(
+          dimension: extent,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest,
+              shape: BoxShape.circle,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.swap_horiz_rounded,
+                  color: colors.textPrimary,
+                  size: visual(MobileMediaMetrics.switchIcon),
+                ),
+                Text(
+                  '$players',
+                  maxLines: 1,
+                  textScaler: TextScaler.noScaling,
+                  style: ShellText.base.copyWith(
+                    color: colors.textPrimary,
+                    fontSize: visual(MobileMediaMetrics.timeFontSize),
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -927,6 +927,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mediaPrevious => '上一首';
 
   @override
+  String mediaBackSeconds(int seconds) {
+    return '后退 $seconds 秒';
+  }
+
+  @override
+  String mediaForwardSeconds(int seconds) {
+    return '快进 $seconds 秒';
+  }
+
+  @override
+  String mediaNextPlayer(int count) {
+    return '下一个播放器（共 $count 个）';
+  }
+
+  @override
   String get mediaSilence => '暂无播放…';
 
   @override

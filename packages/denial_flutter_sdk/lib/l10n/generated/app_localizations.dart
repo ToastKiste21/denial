@@ -1729,6 +1729,24 @@ abstract class AppLocalizations {
   /// **'Previous track'**
   String get mediaPrevious;
 
+  /// Button on the media card that jumps back within a track.
+  ///
+  /// In en, this message translates to:
+  /// **'Back {seconds} seconds'**
+  String mediaBackSeconds(int seconds);
+
+  /// Button on the media card that jumps ahead within a track.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward {seconds} seconds'**
+  String mediaForwardSeconds(int seconds);
+
+  /// Button on the media card that shows the next media player when there are several.
+  ///
+  /// In en, this message translates to:
+  /// **'Next of {count} players'**
+  String mediaNextPlayer(int count);
+
   /// Media tile text, and its accessible label, while nothing is playing.
   ///
   /// In en, this message translates to:
