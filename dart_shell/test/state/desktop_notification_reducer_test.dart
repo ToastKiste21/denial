@@ -189,6 +189,31 @@ void main() {
     expect(state.bannerQueue.take(3), [2, 1, 39]);
   });
 
+  test('the warnings that stay wait behind a ringing call', () {
+    for (final category in ['device.battery', 'network.error']) {
+      final reducer = DesktopNotificationReducer();
+      var state = const DesktopNotificationsState();
+      DesktopNotificationEvent critical(int id, String category) =>
+          notificationEvent(
+            id,
+            category: category,
+            urgency: DesktopNotificationUrgency.critical,
+            timeout: -1,
+          );
+      int? front() => state.bannerNotification?.id;
+
+      // The call rings already, or starts to under the warning.
+      state = reducer.apply(state, critical(1, 'call.incoming')).state;
+      state = reducer.apply(state, critical(2, category)).state;
+      expect(front(), 1, reason: category);
+      state = reducer.apply(state, closeNotification(1)).state;
+      expect(front(), 2);
+      expect(state.bannerNotification!.bannerDuration, isNull);
+      state = reducer.apply(state, critical(3, 'call.incoming')).state;
+      expect(front(), 3, reason: category);
+    }
+  });
+
   test('a toast takes no banner and shows whatever is quiet', () {
     final reducer = DesktopNotificationReducer();
     var state = const DesktopNotificationsState(doNotDisturb: true);
