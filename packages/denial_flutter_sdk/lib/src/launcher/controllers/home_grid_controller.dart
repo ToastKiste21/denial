@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/startup_environment.dart';
 import '../../local_apps/local_flutter_application.dart';
 import '../../platform/bridge/weather_client.dart';
 import '../../platform/denial_bridge_provider.dart';
@@ -209,6 +210,16 @@ class HomeGridController extends AsyncNotifier<HomeGridState> {
     try {
       final apps = await _loadApplications(appsRepository, reason: 'initial');
       final saved = await layoutRepository.readSavedLayouts();
+      // A phone never set up starts with the drawer, as phones do. One whose
+      // layout cannot be read keeps to what is shown without it.
+      final drawer =
+          saved.drawer ||
+          saved.loadStatus == HomeLayoutLoadStatus.missing &&
+              denialEnvironmentValue(
+                    ref.read(startupEnvironmentProvider).values,
+                    'DENIAL_SHELL_PROFILE',
+                  ) ==
+                  'mobile';
       // Portrait first, which is where a phone starts.
       final orientation = HomeOrientation.values
           .where(saved.layouts.containsKey)
@@ -240,7 +251,7 @@ class HomeGridController extends AsyncNotifier<HomeGridState> {
       final loaded = HomeGridState(
         slots: slots,
         pages: orientation == null ? 0 : saved.pages[orientation] ?? 0,
-        drawer: saved.drawer,
+        drawer: drawer,
         offHome: offHomeApps,
         newAppsOnHome: saved.newAppsOnHome,
         sharedBottomRow: saved.sharedBottomRow,
