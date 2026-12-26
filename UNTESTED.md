@@ -14,6 +14,12 @@ pass their tests on a PC, but nobody has used them for real yet:
 - **A finger on the reader** leaving the lock screen's camera open.
 - **A Bluetooth headset coming back by itself**, the hotspot's sign, and
   airplane mode with a modem that failed.
+- **A PIN typed during the PIN service's wait**, with the phone's own service:
+  tests stand in for it.
+- **The media keys** of a real headset, with the screen lit, dark and locked.
+- **What follows a realtime overrun**, and the end of a session that hangs.
+- **A lock screen going dark** while an app keeps the screen on.
+- **The notification about an unreadable settings file.**
 - **A ringing call of an Android app**, whose banner should stay.
 
 `UNTESTED.md` in denial-apps, at the commit `settings/SOURCE_LOCK.json` names,

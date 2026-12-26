@@ -8,6 +8,11 @@ boundaries may change before 1.0.
 
 ### Added
 
+- The media keys of a wired headset or a keyboard steer the player, whichever
+  app is in front, and also under the lock screen. Your own shortcuts for
+  these keys come first.
+- When the settings file cannot be read, Denial starts with the settings of
+  the last start that could, says so, and keeps a copy of the file beside it.
 - On the phone the volume keys snooze a ringing alarm, and are the camera's
   shutter while the camera is in front; the power key snoozes an alarm too.
 - The next alarm of the coming day stands on the phone's lock screen, and an
@@ -143,6 +148,9 @@ boundaries may change before 1.0.
 
 ### Changed
 
+- An app that keeps the screen on no longer keeps the phone's lock screen lit:
+  it goes dark as if untouched, while the phone still stays awake. That goes
+  for a navigation app under the lock screen too.
 - An untouched lock screen on the phone goes dark after 15 seconds, or sooner
   if the display timeout is shorter; a timeout of never still means never. A
   call, a ringing alarm and the lock
@@ -182,6 +190,16 @@ boundaries may change before 1.0.
 
 ### Fixed
 
+- A PIN typed while the PIN service makes the phone wait, or does not answer,
+  is no longer called wrong. The lock screen says what is the matter and how
+  long the wait is, also when that is minutes.
+- After one of its threads ran on for too long, Denial kept ordinary priority
+  until the next login and could stutter. It goes on with raised priority
+  and returns to realtime after 30 quiet seconds, three times an hour at most.
+- A session that hangs while it ends says in the log where, and ends after 8
+  seconds.
+- Over the photos of the camera the volume keys change the volume again. This
+  needs a camera that titles its window "Camera photos" there.
 - A touch during the GPU driver's own short boost could leave the GPU's
   minimum frequency raised for good, at about twice its idle clock. Denial
   now clears the minimum after an interaction and when it starts, which
