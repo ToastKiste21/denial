@@ -191,6 +191,8 @@ mod ambient;
 mod input_source;
 #[path = "wayland_frontend/layer_shell.rs"]
 mod layer_shell;
+#[path = "wayland_frontend/front_camera.rs"]
+mod front_camera;
 #[path = "wayland_frontend/minimized.rs"]
 mod minimized;
 #[path = "wayland_frontend/rotation_hold.rs"]

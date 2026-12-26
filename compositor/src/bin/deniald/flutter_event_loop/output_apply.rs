@@ -647,6 +647,7 @@ impl Session<'_, '_> {
         let held = self.pending_sensor_rotation;
         let accepted = self.flutter.take_accepted_rotation_offer();
         let locked_session = self.events.secure_session_locked();
+        let camera_in_front = self.events.frontend().camera_in_front().is_some();
         let settings = &mut self.events.frontend_mut().settings;
         let Some(locked) = settings.locked_sensor_rotation() else {
             self.taken_rotation = None;
@@ -666,7 +667,9 @@ impl Session<'_, '_> {
             return Ok(());
         }
         // A lock that moved is applied before anything else is offered.
-        let turns = orientation_sensor::offered_turns(applied, held, locked == applied);
+        // The camera is used upright however the phone is held.
+        let offers = locked == applied && !camera_in_front;
+        let turns = orientation_sensor::offered_turns(applied, held, offers);
         // The device may have turned on since the shell drew the button.
         if accepted == Some(turns) && turns != 0 && !locked_session {
             self.taken_rotation = Some(held);
@@ -703,6 +706,7 @@ impl Session<'_, '_> {
                 .settings
                 .locked_sensor_rotation()
                 .map(|locked| taken_rotation.unwrap_or(locked)),
+            events.frontend().camera_in_front().is_some(),
         );
         let wake_answered = events.wake_orientation.answered();
         if requested_rotation == output_configuration.sensor_rotation {

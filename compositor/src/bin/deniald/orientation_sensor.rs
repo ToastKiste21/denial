@@ -58,11 +58,17 @@ impl Orientation {
 
 /// Select policy independently of renderer readiness: deferred applications
 /// still retain the latest observation, while a lock retains the applied one.
+/// Without a lock the camera in front keeps the screen upright.
 pub(super) fn select_rotation(
     latest: OutputTransform,
     locked: Option<OutputTransform>,
+    camera_in_front: bool,
 ) -> OutputTransform {
-    locked.unwrap_or(latest)
+    locked.unwrap_or(if camera_in_front {
+        OutputTransform::Normal
+    } else {
+        latest
+    })
 }
 
 /// One byte: the quarter turns a rotation lock keeps back, 0 for none.
@@ -269,13 +275,30 @@ mod tests {
         let frozen = OutputTransform::Rotate90;
         let mut latest = frozen;
         Orientation::BottomUp.update_rotation(&mut latest);
-        assert_eq!(select_rotation(latest, Some(frozen)), frozen);
+        assert_eq!(select_rotation(latest, Some(frozen), false), frozen);
         Orientation::RightUp.update_rotation(&mut latest);
         Orientation::Undefined.update_rotation(&mut latest);
-        assert_eq!(select_rotation(latest, Some(frozen)), frozen);
-        assert_eq!(select_rotation(latest, None), OutputTransform::Rotate270);
+        assert_eq!(select_rotation(latest, Some(frozen), false), frozen);
+        assert_eq!(
+            select_rotation(latest, None, false),
+            OutputTransform::Rotate270
+        );
         Orientation::Normal.update_rotation(&mut latest);
-        assert_eq!(select_rotation(latest, None), OutputTransform::Normal);
+        assert_eq!(
+            select_rotation(latest, None, false),
+            OutputTransform::Normal
+        );
+    }
+
+    #[test]
+    fn the_camera_in_front_keeps_the_screen_upright_unless_rotation_is_locked() {
+        use OutputTransform::{Normal, Rotate90, Rotate270};
+        assert_eq!(select_rotation(Rotate90, None, true), Normal);
+        assert_eq!(select_rotation(Rotate270, None, true), Normal);
+        // The user's own lock stays as it is.
+        assert_eq!(select_rotation(Normal, Some(Rotate90), true), Rotate90);
+        // The camera left: the screen turns the way the phone is held.
+        assert_eq!(select_rotation(Rotate90, None, false), Rotate90);
     }
 
     #[test]
