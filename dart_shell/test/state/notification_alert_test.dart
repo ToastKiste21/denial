@@ -217,6 +217,29 @@ void main() {
     expect(bridge.lit, 0);
   });
 
+  test('do not disturb darkens a call, not an alarm', () async {
+    for (final (category, doNotDisturb, lit) in [
+      ('call.incoming', false, 1),
+      ('call.incoming', true, 0),
+      ('alarm.ringing', false, 1),
+      ('alarm.ringing', true, 1),
+    ]) {
+      await start(
+        ShellNotificationSettings(
+          wakeScreen: false,
+          doNotDisturb: doNotDisturb,
+        ),
+      );
+      post(
+        category: category,
+        urgency: DesktopNotificationUrgency.critical,
+        suppressSound: true,
+      );
+      expect(bridge.lit, lit, reason: '$category, quiet: $doNotDisturb');
+      expect(alerts.given, isEmpty);
+    }
+  });
+
   test('a screenshot is told of without a sound', () async {
     await start();
     // As deniald posts it: the category alone would not keep it silent.
