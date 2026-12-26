@@ -1712,6 +1712,7 @@ class ShellSoundSettings {
     this.swipeVibration = false,
     this.vibration = true,
     this.vibrationStrength = vibrationStrengthDefault,
+    this.pauseOtherMedia = true,
   });
 
   /// The on-screen keyboard's keys pulse the vibration motor.
@@ -1728,17 +1729,23 @@ class ShellSoundSettings {
   /// How strongly, as a share of the phone's calibrated feel.
   final double vibrationStrength;
 
+  /// A media player that starts pauses the one that plays, be it a program's
+  /// or an Android app's.
+  final bool pauseOtherMedia;
+
   ShellSoundSettings copyWith({
     bool? keyboardVibration,
     bool? swipeVibration,
     bool? vibration,
     double? vibrationStrength,
+    bool? pauseOtherMedia,
   }) {
     return ShellSoundSettings(
       keyboardVibration: keyboardVibration ?? this.keyboardVibration,
       swipeVibration: swipeVibration ?? this.swipeVibration,
       vibration: vibration ?? this.vibration,
       vibrationStrength: vibrationStrength ?? this.vibrationStrength,
+      pauseOtherMedia: pauseOtherMedia ?? this.pauseOtherMedia,
     );
   }
 
@@ -1747,6 +1754,7 @@ class ShellSoundSettings {
     'swipeVibration': swipeVibration,
     'vibration': vibration,
     'vibrationStrength': vibrationStrength,
+    'pauseOtherMedia': pauseOtherMedia,
   };
 
   factory ShellSoundSettings.fromJson(Object? value) {
@@ -1768,6 +1776,7 @@ class ShellSoundSettings {
         vibrationStrengthMinimum,
         vibrationStrengthMaximum,
       ),
+      pauseOtherMedia: json['pauseOtherMedia'] != false,
     );
   }
 
@@ -1777,7 +1786,8 @@ class ShellSoundSettings {
         other.keyboardVibration == keyboardVibration &&
         other.swipeVibration == swipeVibration &&
         other.vibration == vibration &&
-        other.vibrationStrength == vibrationStrength;
+        other.vibrationStrength == vibrationStrength &&
+        other.pauseOtherMedia == pauseOtherMedia;
   }
 
   @override
@@ -1786,6 +1796,7 @@ class ShellSoundSettings {
     swipeVibration,
     vibration,
     vibrationStrength,
+    pauseOtherMedia,
   );
 }
 

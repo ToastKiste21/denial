@@ -4,6 +4,7 @@ import 'package:dbus/dbus.dart';
 
 import '../models/mpris_playback.dart';
 import '../platform/denial_bridge_models.dart' show DenialShellAction;
+import 'media_takeover.dart';
 import 'mpris_playback_protocol.dart';
 import 'mpris_read_reconciliation.dart';
 
@@ -12,6 +13,7 @@ class MediaPlayerService {
     DBusClient? client,
     DBusRemoteObject Function(String serviceName)? playerFactory,
     DateTime Function()? now,
+    bool Function()? mayPauseOthers,
   }) {
     final bus = client ?? DBusClient.session();
     return MediaPlayerService._(
@@ -23,10 +25,16 @@ class MediaPlayerService {
             path: DBusObjectPath(_objectPath),
           ),
       now ?? DateTime.now,
+      mayPauseOthers ?? () => true,
     );
   }
 
-  MediaPlayerService._(this._client, this._createPlayer, this._now);
+  MediaPlayerService._(
+    this._client,
+    this._createPlayer,
+    this._now,
+    this._mayPauseOthers,
+  );
 
   static const String _servicePrefix = 'org.mpris.MediaPlayer2.';
   static const String _objectPath = '/org/mpris/MediaPlayer2';
@@ -42,6 +50,14 @@ class MediaPlayerService {
   final DBusClient _client;
   final DBusRemoteObject Function(String serviceName) _createPlayer;
   final DateTime Function() _now;
+
+  /// Whether a player that starts may pause the others now.
+  final bool Function() _mayPauseOthers;
+  late final MediaTakeover _takeover = MediaTakeover(
+    pause: _pauseOther,
+    onStarted: _playerStarted,
+    allowed: _mayPauseOthers,
+  );
   final StreamController<MprisPlaybackState> _snapshots =
       StreamController<MprisPlaybackState>.broadcast(sync: true);
 
@@ -76,8 +92,8 @@ class MediaPlayerService {
 
   Stream<List<MprisPlaybackState>> get playerLists => _playerLists.stream;
 
-  /// Makes [serviceName] the [current] player for as long as it runs. With
-  /// null, the one that plays is.
+  /// Makes [serviceName] the [current] player for as long as it runs, or until
+  /// another one starts. With null, the one that plays is.
   Future<void> choose(String? serviceName) {
     _chosen = serviceName;
     return refresh();
@@ -132,9 +148,15 @@ class MediaPlayerService {
           final shown = _activeObject?.name;
           _MprisCandidate? candidate;
           final players = <MprisPlaybackState>[];
+          final activity = <MediaPlayerActivity>[];
           for (final read in reads) {
             if (read == null) continue;
             final state = read.resolve();
+            activity.add((
+              name: read.object.name,
+              playing: state?.playing ?? false,
+              muted: read.muted,
+            ));
             if (state == null) continue;
             if (state.available) players.add(state);
             final next = _MprisCandidate(object: read.object, state: state);
@@ -143,6 +165,7 @@ class MediaPlayerService {
               candidate = next;
             }
           }
+          _takeover.scanned(names, activity);
           _players = List.unmodifiable(players);
           _playerLists.add(_players);
           if (candidate == null || !candidate.state.available) {
@@ -168,6 +191,29 @@ class MediaPlayerService {
     } finally {
       _refreshCompletion = null;
     }
+  }
+
+  /// Another player started. Best effort: one that cannot pause plays on.
+  void _pauseOther(String name) {
+    if (_disposed) return;
+    unawaited(
+      _createPlayer(name)
+          .callMethod(
+            _playerInterface,
+            'Pause',
+            const [],
+            replySignature: DBusSignature(''),
+          )
+          .timeout(_methodTimeout)
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
+  }
+
+  /// What the user picked to look at gives way to what they started since.
+  void _playerStarted(String name) {
+    if (_disposed || _chosen == null || _chosen == name) return;
+    _chosen = null;
+    _scheduleRefresh(immediate: true);
   }
 
   Future<void> previous() => _invoke('Previous', _current.canGoPrevious);
@@ -411,6 +457,7 @@ class MediaPlayerService {
     _refreshTimer?.cancel();
     _signalTimer?.cancel();
     _unavailableTimer?.cancel();
+    _takeover.dispose();
     await _ownerSubscription?.cancel();
     await _statusSubscription?.cancel();
     await _propertiesSubscription?.cancel();
@@ -433,6 +480,12 @@ class const _MprisRead({
   required final DateTime observedAt,
   required final MprisReadReconciliation? changes,
 }) {
+  /// The player plays, but nothing is heard of it, such as a preview.
+  bool get muted => switch (player['Volume']) {
+    final DBusDouble volume => volume.value <= 0,
+    _ => false,
+  };
+
   MprisPlaybackState? resolve() {
     try {
       final reconciliation = changes;
