@@ -51,6 +51,7 @@ class NetworkManagerService implements NetworkBackend {
 
   /// `NM_DEVICE_STATE_DISCONNECTED`.
   static const int _disconnected = 30;
+  static const int _activated = 100;
 
   static const Duration _readTimeout = Duration(seconds: 4);
   static const Duration _methodTimeout = Duration(seconds: 25);
@@ -574,6 +575,7 @@ class NetworkManagerService implements NetworkBackend {
       controlPermission: permissions.control,
       modifyPermission: permissions.modify,
       signInUri: signInUri,
+      hotspot: wifiDevices.any((device) => device.serving),
     );
   }
 
@@ -1044,6 +1046,7 @@ class _WifiDeviceSnapshot {
     required this.accessPoints,
     required this.lastScan,
     this.hotspot = false,
+    this.serving = false,
   });
 
   final String path;
@@ -1056,6 +1059,9 @@ class _WifiDeviceSnapshot {
   /// Others join this device; it is connected to nothing itself.
   final bool hotspot;
 
+  /// The hotspot is up, not only starting.
+  final bool serving;
+
   _WifiDeviceSnapshot get asHotspot => _WifiDeviceSnapshot(
     path: path,
     state: math.min(state, NetworkManagerService._disconnected),
@@ -1064,6 +1070,7 @@ class _WifiDeviceSnapshot {
     accessPoints: accessPoints,
     lastScan: lastScan,
     hotspot: true,
+    serving: state == NetworkManagerService._activated,
   );
 }
 

@@ -224,6 +224,7 @@ class NetworkSnapshot {
     required this.controlPermission,
     required this.modifyPermission,
     this.signInUri,
+    this.hotspot = false,
   }) : networks = List<WifiNetwork>.unmodifiable(networks);
 
   const NetworkSnapshot.unavailable()
@@ -239,7 +240,8 @@ class NetworkSnapshot {
       radioPermission = NetworkPermission.unknown,
       controlPermission = NetworkPermission.unknown,
       modifyPermission = NetworkPermission.unknown,
-      signInUri = null;
+      signInUri = null,
+      hotspot = false;
 
   final bool serviceAvailable;
   final bool wifiDeviceAvailable;
@@ -257,6 +259,9 @@ class NetworkSnapshot {
   /// A plain HTTP address that a captive portal answers with its sign-in
   /// page. Set only while [status] is [NetworkConnectivityStatus.captivePortal].
   final String? signInUri;
+
+  /// Others can join this device: a Wi-Fi adapter here is an access point.
+  final bool hotspot;
 
   WifiNetwork? get connectedNetwork {
     for (final network in networks) {
@@ -283,7 +288,8 @@ class NetworkSnapshot {
           other.radioPermission == radioPermission &&
           other.controlPermission == controlPermission &&
           other.modifyPermission == modifyPermission &&
-          other.signInUri == signInUri;
+          other.signInUri == signInUri &&
+          other.hotspot == hotspot;
 
   @override
   int get hashCode => Object.hash(
@@ -300,6 +306,7 @@ class NetworkSnapshot {
     controlPermission,
     modifyPermission,
     signInUri,
+    hotspot,
   );
 }
 

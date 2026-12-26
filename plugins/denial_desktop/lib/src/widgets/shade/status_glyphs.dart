@@ -1004,15 +1004,34 @@ class MobileConnectivityMarks extends LiveGatedConsumerWidget {
     final airplaneMode =
         ref.watch(airplaneModeProvider.select((state) => state.enabled)) ||
         cellular.radioOffline;
+    // Easily forgotten, and it empties the battery.
+    final hotspot = ref.watch(
+      networkConnectivityProvider.select((state) => state.snapshot.hotspot),
+    );
     final foreground = color ?? context.shellColors.textPrimary;
     final metrics = StatusRowMetrics(scale);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (hotspot) ...[
+          Semantics(
+            label: context.l10n.quickSettingsHotspot,
+            child: _IconGlyph(
+              icon: Icons.wifi_tethering_rounded,
+              metrics: metrics,
+              color: foreground,
+            ),
+          ),
+          SizedBox(width: metrics.groupGap),
+        ],
         if (airplaneMode) ...[
           Semantics(
             label: context.l10n.quickSettingsAirplaneMode,
-            child: _AirplaneGlyph(metrics: metrics, color: foreground),
+            child: _IconGlyph(
+              icon: Icons.airplanemode_active_rounded,
+              metrics: metrics,
+              color: foreground,
+            ),
           ),
           SizedBox(width: metrics.groupGap),
         ] else if (cellular.showCellular) ...[
@@ -1061,14 +1080,19 @@ class MobileConnectivityMarks extends LiveGatedConsumerWidget {
   }
 }
 
-/// The airplane, its ink as tall as the other marks.
-class _AirplaneGlyph extends StatelessWidget {
-  const _AirplaneGlyph({required this.metrics, required this.color});
+/// The airplane or the hotspot, its ink as tall as the other marks.
+class _IconGlyph extends StatelessWidget {
+  const _IconGlyph({
+    required this.icon,
+    required this.metrics,
+    required this.color,
+  });
 
+  final IconData icon;
   final StatusRowMetrics metrics;
   final Color color;
 
-  /// The rounded airplane's ink spans this much of its icon box.
+  /// The rounded icons' ink spans this much of their box.
   static const double _ink = 20 / 24;
 
   @override
@@ -1079,11 +1103,7 @@ class _AirplaneGlyph extends StatelessWidget {
       child: OverflowBox(
         maxWidth: height / _ink,
         maxHeight: height / _ink,
-        child: Icon(
-          Icons.airplanemode_active_rounded,
-          size: height / _ink,
-          color: color,
-        ),
+        child: Icon(icon, size: height / _ink, color: color),
       ),
     );
   }

@@ -11,6 +11,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // No real network services, SIM reads, or device/UI events are used.
+class _Hotspot extends NetworkConnectivityController {
+  @override
+  NetworkConnectivityState build() =>
+      NetworkConnectivityState.initial().copyWith(snapshot: _snapshot(true));
+
+  void set({required bool on}) =>
+      state = state.copyWith(snapshot: _snapshot(on));
+
+  static NetworkSnapshot _snapshot(bool on) => NetworkSnapshot(
+    serviceAvailable: true,
+    wifiDeviceAvailable: true,
+    wirelessHardwareEnabled: true,
+    wirelessEnabled: true,
+    status: NetworkConnectivityStatus.disconnected,
+    networks: const [],
+    activeNetworkPath: null,
+    devicePath: '/wifi/0',
+    lastScan: 0,
+    radioPermission: NetworkPermission.allowed,
+    controlPermission: NetworkPermission.allowed,
+    modifyPermission: NetworkPermission.allowed,
+    hotspot: on,
+  );
+}
+
 class _ConnectedWifi extends NetworkConnectivityController {
   @override
   NetworkConnectivityState build() =>
@@ -46,6 +71,42 @@ class _ConnectedWifi extends NetworkConnectivityController {
 }
 
 void main() {
+  testWidgets('the hotspot shows for as long as it is on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          networkConnectivityProvider.overrideWith(_Hotspot.new),
+          mobileNetworkProvider.overrideWith((ref) => const Stream.empty()),
+        ],
+        child: const DenialLocalizationScope(
+          locale: Locale('en'),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: MobileConnectivityMarks()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final marks = find.byType(MobileConnectivityMarks);
+    final label = AppLocalizationsEn().quickSettingsHotspot;
+    const metrics = StatusRowMetrics();
+    expect(find.bySemanticsLabel(label), findsOneWidget);
+    expect(
+      tester.getSize(marks).width,
+      closeTo(metrics.iconHeight + metrics.groupGap + metrics.wifiWidth, 0.001),
+    );
+    final container = ProviderScope.containerOf(tester.element(marks));
+    (container.read(networkConnectivityProvider.notifier) as _Hotspot).set(
+      on: false,
+    );
+    await tester.pump();
+    expect(find.bySemanticsLabel(label), findsNothing);
+    expect(tester.getSize(marks).width, closeTo(metrics.wifiWidth, 0.001));
+    semantics.dispose();
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('SIM controls icon, gap and semantics at scale $scale', (
       tester,
