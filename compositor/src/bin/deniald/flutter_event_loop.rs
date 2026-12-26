@@ -1307,6 +1307,15 @@ pub(super) fn run_flutter_event_loop(
             None
         }
     };
+    let settings = &mut events.frontend_mut().settings;
+    if let Some(recovery) = settings.take_recovery() {
+        let notice = recovery.notification(settings.language().as_deref());
+        if let Some(server) = events.notification_server.as_ref()
+            && !server.poster().post(notice)
+        {
+            warn!("could not tell the user about the unreadable settings");
+        }
+    }
     let pending_sensor_rotation = output_configuration.sensor_rotation;
     let background = BackgroundCadences::new();
     let heap_trim = HeapTrimPolicy::new(started, any_output_powered);

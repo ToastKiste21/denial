@@ -31,6 +31,7 @@ use super::atomic_file::{self, AtomicFileError};
 use super::window_layout::{
     DEFAULT_SCROLLING_COLUMN_FRACTION, MIN_SCROLLING_COLUMN_FRACTION, WindowLayoutKind,
 };
+use recovery::SettingsRecovery;
 use system_defaults::{DefaultLayers, SuggestionLanguages, SystemDefaults};
 
 pub(super) const SETTINGS_SCHEMA_VERSION: u64 = 30;
@@ -1186,6 +1187,8 @@ pub(super) struct SettingsManager {
     /// where the shell's declared defaults are kept for the next session.
     runtime_path: Option<PathBuf>,
     shell_defaults_path: Option<PathBuf>,
+    /// The file could not be read at the start; the user is told once.
+    recovery: Option<SettingsRecovery>,
 }
 
 /// The files a settings manager reads and writes.
@@ -1273,7 +1276,9 @@ impl SettingsManager {
             layers: layers.clone(),
             runtime_path: paths.runtime.clone(),
             shell_defaults_path: paths.shell_defaults.clone(),
+            recovery: None,
         };
+        let mut recovered = None;
         if let Some(bytes) = existing.as_deref() {
             match user_layer(bytes).and_then(|user| parse_document_map(layers.under(&user))) {
                 Ok(parsed) => {
@@ -1288,13 +1293,48 @@ impl SettingsManager {
                     {
                         warn!(%error, path = %manager.path.display(), "could not persist migrated Denial settings");
                     }
+                    if let Some(bytes) = manager.persisted_bytes.as_deref() {
+                        recovery::keep_good(&manager.path, bytes);
+                    }
                     manager.publish_now();
                     return Ok(manager);
                 }
                 Err(error) => {
-                    warn!(%error, path = %path.display(), "using safe settings defaults without overwriting the invalid file");
+                    let kept = recovery::keep_broken(&path, bytes);
+                    let last_good = recovery::last_good(&path)
+                        .and_then(|user| parse_document_map(layers.under(&user)).ok());
+                    warn!(
+                        %error,
+                        path = %path.display(),
+                        kept,
+                        last_good = last_good.is_some(),
+                        "the settings file is invalid; going on without it"
+                    );
+                    recovered = Some((last_good, kept));
                 }
             }
+        }
+
+        if let Some((last_good, kept)) = recovered {
+            let (parsed, recovery) = match last_good {
+                Some(parsed) => (parsed, SettingsRecovery::LastGood),
+                None => (
+                    parse_document_map(layers.under(&Map::new()))?,
+                    SettingsRecovery::Defaults,
+                ),
+            };
+            let manager = Self {
+                document: parsed.document,
+                revision: parsed.revision,
+                typed: parsed.typed,
+                recovery: Some(recovery),
+                // The next change replaces the file only once its copy lies
+                // beside it; until then every write conflicts.
+                persisted_bytes: existing.clone().filter(|_| kept),
+                ..empty()
+            };
+            manager.publish_now();
+            return Ok(manager);
         }
 
         let parsed = parse_document_map(layers.under(&Map::new()))?;
@@ -1311,6 +1351,11 @@ impl SettingsManager {
         }
         manager.publish_now();
         Ok(manager)
+    }
+
+    /// What replaced an unreadable file at the start, once.
+    pub(super) fn take_recovery(&mut self) -> Option<SettingsRecovery> {
+        self.recovery.take()
     }
 
     /// Publishes the effective document from this thread, for when no
@@ -3306,6 +3351,9 @@ fn render_document(document: &Map<String, Value>) -> Result<Vec<u8>, SettingsErr
     }
     Ok(bytes)
 }
+
+#[path = "settings/recovery.rs"]
+mod recovery;
 
 #[path = "settings/system_defaults.rs"]
 mod system_defaults;

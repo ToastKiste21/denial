@@ -1062,7 +1062,8 @@ fn keyboard_resize_step_defaults_and_validates_on_load_and_update() {
         SettingsManager::load_path(path.clone())
             .unwrap()
             .keyboard_resize_step(),
-        ResizeStep::default()
+        // What the last start could read.
+        ResizeStep::Percent(5.0)
     );
     assert_eq!(fs::read(&path).unwrap(), bytes);
 }
@@ -2140,4 +2141,118 @@ fn an_old_spelling_in_the_user_file_wins_over_a_default() {
     let document = effective(&manager);
     assert_eq!(document["power"]["idleLockTimeoutSeconds"], 300);
     assert!(document["power"].get("idleLockTimeoutMinutes").is_none());
+}
+
+fn file_mode(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).unwrap().permissions().mode() & 0o777
+}
+
+/// The copies of unreadable files, oldest first.
+fn broken_copies(path: &Path) -> Vec<PathBuf> {
+    let mut copies = fs::read_dir(path.parent().unwrap())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.to_string_lossy().contains("settings.json.broken-"))
+        .collect::<Vec<_>>();
+    copies.sort();
+    copies
+}
+
+fn change_appearance(manager: &mut SettingsManager, preference: &str) {
+    let document = shell_document(serde_json::json!({
+        "appearance": {"colorSchemePreference": preference}
+    }));
+    let prepared = manager
+        .prepare_shell_update(manager.revision(), &document)
+        .unwrap();
+    manager.commit(prepared).unwrap();
+}
+
+#[test]
+fn an_unreadable_file_survives_the_next_change_as_a_copy() {
+    let temporary = TemporaryDirectory::new("settings-broken-copy");
+    let path = temporary.settings_path();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let broken = br#"{"version":29,"keyboard":"perhaps"}"#;
+    fs::write(&path, broken).unwrap();
+
+    // Two starts with the same file make one copy.
+    drop(SettingsManager::load_path(path.clone()).unwrap());
+    let mut manager = SettingsManager::load_path(path.clone()).unwrap();
+    assert_eq!(manager.take_recovery(), Some(SettingsRecovery::Defaults));
+    assert_eq!(manager.take_recovery(), None);
+    assert_eq!(fs::read(&path).unwrap(), broken);
+
+    change_appearance(&mut manager, "preferLight");
+    assert_ne!(fs::read(&path).unwrap(), broken);
+    let copies = broken_copies(&path);
+    assert_eq!(copies.len(), 1);
+    assert_eq!(fs::read(&copies[0]).unwrap(), broken);
+    assert_eq!(file_mode(&copies[0]), 0o600);
+
+    // The file is good again, and nothing more is said.
+    let mut manager = SettingsManager::load_path(path).unwrap();
+    assert_eq!(manager.take_recovery(), None);
+}
+
+#[test]
+fn an_unreadable_file_brings_the_last_good_settings_back() {
+    let temporary = TemporaryDirectory::new("settings-last-good");
+    let path = temporary.settings_path();
+    let mut manager = SettingsManager::load_path(path.clone()).unwrap();
+    change_appearance(&mut manager, "preferLight");
+    let wanted = manager.theme_snapshot();
+    drop(manager);
+    let good = path.with_file_name("settings.json.good");
+    drop(SettingsManager::load_path(path.clone()).unwrap());
+    assert_eq!(fs::read(&good).unwrap(), fs::read(&path).unwrap());
+    assert_eq!(file_mode(&good), 0o600);
+
+    let before = fs::read(&good).unwrap();
+    fs::write(&path, b"{ cut off").unwrap();
+    let mut manager = SettingsManager::load_path(path.clone()).unwrap();
+    assert_eq!(manager.take_recovery(), Some(SettingsRecovery::LastGood));
+    assert_eq!(manager.theme_snapshot(), wanted);
+    // The unreadable file never becomes the good one.
+    assert_eq!(fs::read(&good).unwrap(), before);
+}
+
+#[test]
+fn only_the_newest_unreadable_files_are_kept() {
+    let temporary = TemporaryDirectory::new("settings-broken-limit");
+    let path = temporary.settings_path();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    for number in 0..5 {
+        fs::write(&path, format!("{{ broken {number}")).unwrap();
+        drop(SettingsManager::load_path(path.clone()).unwrap());
+    }
+    let kept = broken_copies(&path)
+        .iter()
+        .map(|copy| fs::read_to_string(copy).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(kept, ["{ broken 2", "{ broken 3", "{ broken 4"]);
+}
+
+#[test]
+fn a_file_without_a_copy_is_not_replaced() {
+    let temporary = TemporaryDirectory::new("settings-no-copy");
+    let path = temporary.settings_path();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, b"{ broken").unwrap();
+    // Numbers only go up, and a directory holds the last one there is.
+    let taken = format!("settings.json.broken-{}", u64::MAX);
+    fs::create_dir(path.with_file_name(taken)).unwrap();
+    let mut manager = SettingsManager::load_path(path.clone()).unwrap();
+    assert_eq!(manager.take_recovery(), Some(SettingsRecovery::Defaults));
+
+    let document = shell_document(serde_json::json!({
+        "appearance": {"colorSchemePreference": "preferLight"}
+    }));
+    let update = manager.prepare_shell_update(manager.revision(), &document);
+    assert!(matches!(
+        update.and_then(|prepared| manager.commit(prepared)),
+        Err(SettingsError::Conflict)
+    ));
+    assert_eq!(fs::read(&path).unwrap(), b"{ broken");
 }
