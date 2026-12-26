@@ -250,6 +250,116 @@ void main() {
     });
   });
 
+  test('a call taken back stays so, whatever its ask still comes to', () {
+    for (final (Object? refusal, followed) in [
+      (TimeoutException('no answer'), true),
+      (const EmergencyCallsUnsupported(), true),
+      (null, true),
+      (null, false),
+    ]) {
+      // The first ask is on its way, or one of those that follow.
+      for (final again in [false, true]) {
+        onPhone(_Phone.new, (time, phone) {
+          phone.act.open();
+          phone.type('112');
+          if (again) {
+            phone.service.refusal = StateError('no');
+            phone.act.call();
+            time.flushMicrotasks();
+          }
+          phone.service
+            ..delay = const Duration(seconds: 5)
+            ..refusal = refusal
+            ..followed = followed;
+          if (!again) phone.act.call();
+          time.elapse(const Duration(milliseconds: 1500));
+          phone.act.end();
+          time.flushMicrotasks();
+          final asked = ['dial 112', if (again) 'dial 112', 'end'];
+          expect(phone.service.asked, asked);
+          phone.seen.clear();
+          time.elapse(const Duration(seconds: 50));
+          expect(phone.service.asked, asked);
+          expect(phone.seen.where((page) => page.underWay), isEmpty);
+          expect(phone.page.trouble, EmergencyTrouble.none);
+          expect(phone.page.dialler, isTrue);
+          expect(phone.page.shown, isTrue);
+        });
+      }
+    }
+  });
+
+  test('a new press dials at once, although the old ask still hangs', () {
+    onPhone(_Phone.new, (time, phone) {
+      phone.service
+        ..delay = const Duration(seconds: 5)
+        ..refusal = TimeoutException('no answer');
+      phone.act.open();
+      phone.type('112');
+      phone.act.call();
+      time.elapse(const Duration(seconds: 1));
+      phone.act.end();
+      phone.service.refusal = null;
+      phone.act.call();
+      time.flushMicrotasks();
+      expect(phone.service.asked, ['dial 112', 'end', 'dial 112']);
+      // The end of the old ask is not that of the new one.
+      time.elapse(const Duration(milliseconds: 4500));
+      expect(phone.page.asking, isTrue);
+      expect(phone.page.trouble, EmergencyTrouble.none);
+      time.elapse(const Duration(seconds: 1));
+      phone.service.say(EmergencyCallPhase.connected, connected: 5);
+      time.elapse(const Duration(seconds: 50));
+      expect(phone.service.asked, ['dial 112', 'end', 'dial 112']);
+      expect(phone.page.underWay, isTrue);
+    });
+  });
+
+  test('the end of an old ask does not double a new one', () {
+    onPhone(_Phone.new, (time, phone) {
+      final hangs = TimeoutException('no answer');
+      phone.service
+        ..delay = const Duration(seconds: 5)
+        ..refusal = hangs;
+      phone.act.open();
+      phone.type('112');
+      phone.act.call();
+      time.elapse(const Duration(seconds: 1));
+      phone.act.end();
+      phone.service
+        ..delay = Duration.zero
+        ..refusal = StateError('no');
+      phone.act.call();
+      time.flushMicrotasks();
+      phone.service
+        ..delay = const Duration(seconds: 5)
+        ..refusal = hangs;
+      // Asked again at 2 s and until 7 s; the very first ask ends at 5 s.
+      time.elapse(const Duration(milliseconds: 5500));
+      expect(phone.service.asked, ['dial 112', 'end', 'dial 112', 'dial 112']);
+    });
+  });
+
+  test('a call given up for lack of an answer takes a new press', () {
+    onPhone(_Phone.new, (time, phone) {
+      phone.service
+        ..delay = const Duration(seconds: 5)
+        ..refusal = TimeoutException('no answer');
+      phone.act.open();
+      phone.type('112');
+      phone.act.call();
+      time.elapse(const Duration(seconds: 36));
+      expect(phone.page.trouble, EmergencyTrouble.failed);
+      final asked = phone.service.asked.length;
+      time.elapse(const Duration(seconds: 50));
+      expect(phone.page.trouble, EmergencyTrouble.failed);
+      expect(phone.service.asked, hasLength(asked));
+      phone.act.redial();
+      time.flushMicrotasks();
+      expect(phone.service.asked, hasLength(asked + 1));
+    });
+  });
+
   test('a refusal or a hanging service is asked again, not taken', () {
     onPhone(_Phone.new, (time, phone) {
       phone.service.refusal = StateError('no');

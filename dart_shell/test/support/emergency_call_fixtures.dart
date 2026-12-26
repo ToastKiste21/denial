@@ -22,6 +22,9 @@ class FakeEmergency extends EmergencyCallService {
   bool _there;
   int _since = 100;
   Object? refusal;
+
+  /// How long dmail takes to answer a dial.
+  Duration delay = Duration.zero;
   bool followed = true;
   bool awake = false;
   bool speakerWorks = true;
@@ -75,6 +78,8 @@ class FakeEmergency extends EmergencyCallService {
     if (!_there) throw const EmergencyServiceMissing();
     asked.add('dial $number');
     _since++;
+    final (refusal, followed) = (this.refusal, this.followed);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (refusal case final refusal?) throw refusal;
     return followed;
   }

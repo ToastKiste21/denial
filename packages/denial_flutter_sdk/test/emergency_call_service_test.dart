@@ -274,6 +274,21 @@ void main() {
     );
   });
 
+  test('a call taken back tries no ordinary one with an older dmail', () async {
+    final dmail = await appear(FakeDmail(emergency: false));
+    final dialled = expectLater(
+      service.dial('112'),
+      throwsA(isA<EmergencyCallsUnsupported>()),
+    );
+    final ended = expectLater(
+      service.end(),
+      throwsA(isA<EmergencyCallsUnsupported>()),
+    );
+    await dialled;
+    await ended;
+    expect(dmail.calls, isEmpty);
+  });
+
   test('keeps the screen on, once, and lets it go', () async {
     final asked = <String>[];
     final screen = _Screen(asked);
