@@ -174,7 +174,11 @@ pub(super) struct RuntimeState {
     pub(super) call_notifications: HashMap<u32, CallNotification>,
     /// Active ringing alarm notifications (`category == "alarm.ringing"`): the
     /// clock app's window shows over the lock screen while one stands.
-    pub(super) alarm_notifications: HashMap<u32, String>,
+    pub(super) alarm_notifications: HashMap<u32, RingingAlarm>,
+    /// Volume keys held down that went past the volume.
+    pub(super) held_volume_keys: HashMap<u32, wayland_frontend::HeldVolumeKey>,
+    /// The shell shows the emergency page or the SIM PIN's over everything.
+    pub(super) phone_page_open: bool,
     pub(super) control: ControlRequests,
     pub(super) pending_orientation: Option<orientation_sensor::Orientation>,
     pub(super) wake_orientation: orientation_sensor::WakeOrientation,
@@ -328,7 +332,7 @@ impl RuntimeState {
                 Some(notification) if notification.category == "alarm.ringing" => {
                     self.call_notifications.remove(&event.notification_id);
                     self.alarm_notifications
-                        .insert(event.notification_id, notification.desktop_entry.clone());
+                        .insert(event.notification_id, RingingAlarm::of(notification));
                 }
                 _ => {
                     self.call_notifications.remove(&event.notification_id);
@@ -358,12 +362,39 @@ impl RuntimeState {
         if self
             .alarm_notifications
             .values()
-            .any(|app| app == clock_app)
+            .any(|alarm| alarm.app == clock_app)
         {
             return Some(clock_app.to_owned());
         }
         (self.locked_camera == LockedCamera::Open)
             .then(|| flutter_runtime::system_command::LOCKED_CAMERA_APP.to_owned())
+    }
+
+    /// The first press of a volume or the power key while the clock app rings
+    /// on a phone snoozes the alarm, or ends the timer, which has no snooze.
+    /// False when nothing rings, so the key does what it always does; a call
+    /// comes first.
+    pub(super) fn quieten_alarm(&mut self) -> bool {
+        if self.alarm_notifications.is_empty() || !self.call_notifications.is_empty() {
+            return false;
+        }
+        let Some(frontend) = self
+            .wayland
+            .as_ref()
+            .filter(|frontend| frontend.mobile_shell())
+        else {
+            return false;
+        };
+        let Some(server) = self.notification_server.as_ref() else {
+            return false;
+        };
+        let answers =
+            take_alarm_answers(&mut self.alarm_notifications, frontend.settings.clock_app());
+        let mut answered = false;
+        for (notification_id, action) in answers {
+            answered |= server.invoke_action(notification_id, action.to_owned(), None);
+        }
+        answered
     }
 
     /// Whether a call of the calls app goes on, past its ringing, on a phone.
@@ -693,6 +724,37 @@ pub(super) struct CallNotification {
     pub(super) ringing: bool,
 }
 
+/// A ringing alarm's or timer's notification.
+pub(super) struct RingingAlarm {
+    /// The desktop entry it names.
+    app: String,
+    /// The action a key takes, until one did.
+    answer: Option<&'static str>,
+}
+
+impl RingingAlarm {
+    fn of(notification: &notification_server::Notification) -> Self {
+        let offers = |key: &str| notification.actions.iter().any(|action| action.key == key);
+        Self {
+            app: notification.desktop_entry.clone(),
+            answer: ["snooze", "dismiss"].into_iter().find(|key| offers(key)),
+        }
+    }
+}
+
+/// What a key press answers `clock_app`'s ringing notifications with, each
+/// only once.
+fn take_alarm_answers(
+    alarms: &mut HashMap<u32, RingingAlarm>,
+    clock_app: &str,
+) -> Vec<(u32, &'static str)> {
+    alarms
+        .iter_mut()
+        .filter(|(_, alarm)| alarm.app == clock_app)
+        .filter_map(|(id, alarm)| Some((*id, alarm.answer.take()?)))
+        .collect()
+}
+
 pub(super) struct PendingShellAction {
     pub(super) action: wire::ShellAction,
     pub(super) monitor_id: Option<i64>,
@@ -730,6 +792,55 @@ mod tests {
         // It stays closing until its window has come and gone.
         assert_eq!(Closing.follow(true, false), Closing);
         assert_eq!(None.follow(false, true), None);
+    }
+
+    fn ringing(id: u32, app: &str, actions: &[&str]) -> notification_server::NotificationEvent {
+        let mut notification =
+            notification_server::Notification::own("alarm.ringing", "Alarm", String::new());
+        notification.id = id;
+        notification.desktop_entry = app.to_owned();
+        notification.actions = actions
+            .iter()
+            .map(|key| notification_server::NotificationAction {
+                key: (*key).to_owned(),
+                label: String::new(),
+            })
+            .collect();
+        notification_server::NotificationEvent {
+            kind: notification_server::NotificationEventKind::Added,
+            notification: Some(notification),
+            notification_id: id,
+            close_reason: 0,
+        }
+    }
+
+    #[test]
+    fn a_key_snoozes_an_alarm_and_ends_a_timer_once() {
+        const CLOCK: &str = "org.denialwm.Clock";
+        let mut state = RuntimeState::default();
+        state.note_call_notifications(&[
+            ringing(1, CLOCK, &["snooze", "dismiss", "default"]),
+            ringing(2, CLOCK, &["add_minute", "dismiss", "default"]),
+            // Nobody but the clock app is answered, and nothing unasked.
+            ringing(3, "org.other.Clock", &["snooze"]),
+            ringing(4, CLOCK, &["default"]),
+        ]);
+        let mut answers = take_alarm_answers(&mut state.alarm_notifications, CLOCK);
+        answers.sort_unstable();
+        assert_eq!(answers, [(1, "snooze"), (2, "dismiss")]);
+        // The next press is the key's own again.
+        assert!(take_alarm_answers(&mut state.alarm_notifications, CLOCK).is_empty());
+        // It rings again after the snooze.
+        state.note_call_notifications(&[ringing(1, CLOCK, &["snooze", "dismiss"])]);
+        assert_eq!(
+            take_alarm_answers(&mut state.alarm_notifications, CLOCK),
+            [(1, "snooze")]
+        );
+    }
+
+    #[test]
+    fn without_a_ringing_alarm_the_keys_stay_what_they_are() {
+        assert!(!RuntimeState::default().quieten_alarm());
     }
 
     #[test]

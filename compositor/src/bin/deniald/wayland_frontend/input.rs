@@ -2028,7 +2028,7 @@ impl WaylandFrontend {
 }
 
 /// KEY_VOLUMEDOWN and KEY_VOLUMEUP with the XKB offset.
-const VOLUME_KEYS: [u32; 2] = [114 + 8, 115 + 8];
+pub(super) const VOLUME_KEYS: [u32; 2] = [114 + 8, 115 + 8];
 
 /// Whether the mobile shell's phone panel is dark. Only the power button and
 /// KEY_WAKEUP light it then: volume keys and shoulder triggers brushed in a
@@ -2057,6 +2057,9 @@ fn process_keyboard_transition(
     // in a pocket, but it is no activity: it lights nothing.
     if !(VOLUME_KEYS.contains(&keycode.raw()) && phone_panel_dark(state)) {
         state.note_user_activity();
+    }
+    if super::volume_keys::take(state, keycode, key_state, time) {
+        return true;
     }
     if intercept_native_escape(state, keycode.raw(), key_state) {
         return true;
@@ -2838,6 +2841,7 @@ fn reset_input_devices(state: &mut RuntimeState, reset: InputDeviceReset) {
         flutter_route::end_shell_touch_grab(state, InputTime::now());
     }
     if reset.keyboard {
+        super::volume_keys::release_all(state);
         state.native_escape_shortcut.reset();
         cancel_flutter_repeat(state);
     }

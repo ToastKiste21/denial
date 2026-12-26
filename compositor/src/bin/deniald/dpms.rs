@@ -234,6 +234,11 @@ pub(super) fn synchronize_power_button(scanouts: &[Scanout], events: &mut Runtim
     {
         return;
     }
+    // On a dark screen the press also lights it.
+    if events.quieten_alarm() && lit {
+        info!("power button quietened a ringing alarm");
+        return;
+    }
     let action = events.idle_policy.power_button_action();
     if action != idle_policy::PowerButtonAction::Dpms {
         if events
@@ -322,8 +327,9 @@ pub(super) fn synchronize_lock_screen_timeout(
     events: &mut RuntimeState,
     now: Instant,
 ) {
+    events.phone_page_open = runtime.phone_page_open();
     let shown = events.secure_session_locked()
-        && !runtime.phone_page_open()
+        && !events.phone_page_open
         && events.call_notifications.is_empty()
         && events.alarm_notifications.is_empty()
         && events.wayland.as_ref().is_some_and(|frontend| {
