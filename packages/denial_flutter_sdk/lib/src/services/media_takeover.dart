@@ -44,6 +44,10 @@ class MediaTakeover {
 
   Map<String, MediaPlayerActivity>? _known;
   final Set<String> _starting = {};
+
+  /// Players that were there at the first scan and have not answered yet: what
+  /// they say first is how it was, not a start.
+  Set<String> _unheard = const {};
   final List<DateTime> _takeovers = [];
   Timer? _settling;
 
@@ -59,10 +63,17 @@ class MediaTakeover {
           player.name: player,
     };
     _known = now;
-    if (before == null) return;
+    if (before == null) {
+      _unheard = names.toSet()..removeAll(now.keys);
+      return;
+    }
+    final late = _unheard;
+    _unheard = late.intersection(names.toSet())..removeAll(now.keys);
     _starting.removeWhere((name) => !(now[name]?.playing ?? false));
     for (final MapEntry(key: name, value: player) in now.entries) {
-      if (player.playing && !(before[name]?.playing ?? false)) {
+      if (player.playing &&
+          !(before[name]?.playing ?? false) &&
+          !(late.contains(name) && !before.containsKey(name))) {
         _starting.add(name);
       }
     }

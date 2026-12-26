@@ -113,6 +113,26 @@ void main() {
     expect(bus.paused, isEmpty);
   });
 
+  testWidgets('one that answers late played along from the start', (
+    tester,
+  ) async {
+    final bus = _Bus(tester)
+      ..playing.addAll({'mpv': true, 'firefox': true})
+      ..silent.add('firefox')
+      ..scan()
+      ..scan()
+      ..silent.clear()
+      ..scan();
+    await bus.settle();
+    expect(bus.paused, isEmpty);
+    // From its first answer on it is a player like any other.
+    bus
+      ..set('firefox', plays: false)
+      ..set('firefox', plays: true);
+    await bus.settle();
+    expect(bus.paused, ['mpv']);
+  });
+
   testWidgets('a short sound, a muted one and a mirror stop nothing', (
     tester,
   ) async {
