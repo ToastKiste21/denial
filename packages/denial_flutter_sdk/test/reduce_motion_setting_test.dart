@@ -1,7 +1,5 @@
 import 'package:denial_flutter_sdk/motion.dart';
 import 'package:denial_flutter_sdk/settings.dart';
-import 'package:denial_flutter_sdk/src/theme/springs.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -103,10 +103,11 @@ abstract final class MobileNotificationMetrics {
   static const double sectionSpacing = 11;
   static const double progressHeight = 3;
 
-  static const double actionHeight = 48;
-  static const double actionMinimumWidth = 48;
+  /// 6.3 mm on a phone 617 units wide, for a thumb.
+  static const double actionHeight = 56;
+  static const double actionMinimumWidth = 56;
   static const double actionHorizontalInset = 12;
-  static const double actionSpacing = 7;
+  static const double actionSpacing = 12;
   static const double actionRadius = 12;
   static const double actionFontSize = 17;
 

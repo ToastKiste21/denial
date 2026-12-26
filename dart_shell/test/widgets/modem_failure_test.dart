@@ -47,9 +47,9 @@ class _Shell extends ReferenceShellController {
   final bool locked;
 
   @override
-  ReferenceShellState build() => ReferenceShellState.initial(
-    ShellState.initial(locked: false),
-  ).copyWith(lockLayerVisible: locked);
+  ReferenceShellState build() =>
+      ReferenceShellState.initial(ShellState.initial(locked: false))
+          .copyWith(lockLayerVisible: locked);
 
   void unlock() => state = state.copyWith(lockLayerVisible: false);
 
