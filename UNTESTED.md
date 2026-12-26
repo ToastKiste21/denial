@@ -19,7 +19,8 @@ pass their tests on a PC, but nobody has used them for real yet:
   starts a wait with the wait or with a refusal.
 - **The media keys** of a real headset, with the screen lit, dark and locked.
 - **What follows a realtime overrun**, and the end of a session that hangs.
-- **A lock screen going dark** while an app keeps the screen on.
+- **A lock screen going dark** while an app keeps the screen on, and the
+  clock's alarm lighting it after the power key, also with do not disturb.
 - **The notification about an unreadable settings file.**
 - **A ringing call of an Android app**, whose banner should stay.
 

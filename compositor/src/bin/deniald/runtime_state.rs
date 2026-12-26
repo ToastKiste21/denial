@@ -312,11 +312,14 @@ impl RuntimeState {
 
     /// Follows the call and ringing alarm notifications in `events`:
     /// `call.incoming` while a call rings, `call` while one goes on, and
-    /// `alarm.ringing` while an alarm or timer rings.
+    /// `alarm.ringing` while an alarm or timer rings. One the clock app starts
+    /// to ring lights the screen, however it went dark: under the lock screen
+    /// the app's own word of user activity does not.
     pub(super) fn note_call_notifications<'a>(
         &mut self,
         events: impl IntoIterator<Item = &'a notification_server::NotificationEvent>,
     ) {
+        let mut clock_rings = false;
         for event in events {
             match event.notification.as_ref() {
                 Some(notification)
@@ -333,14 +336,28 @@ impl RuntimeState {
                 }
                 Some(notification) if notification.category == "alarm.ringing" => {
                     self.call_notifications.remove(&event.notification_id);
-                    self.alarm_notifications
-                        .insert(event.notification_id, RingingAlarm::of(notification));
+                    let alarm = RingingAlarm::of(notification);
+                    let clock_app = self
+                        .wayland
+                        .as_ref()
+                        .map_or(settings::DEFAULT_CLOCK_APP, |frontend| {
+                            frontend.settings.clock_app()
+                        });
+                    let of_clock = alarm.app == clock_app;
+                    let started = self
+                        .alarm_notifications
+                        .insert(event.notification_id, alarm)
+                        .is_none();
+                    clock_rings |= started && of_clock;
                 }
                 _ => {
                     self.call_notifications.remove(&event.notification_id);
                     self.alarm_notifications.remove(&event.notification_id);
                 }
             }
+        }
+        if clock_rings {
+            self.note_app_activity();
         }
     }
 
@@ -678,11 +695,15 @@ impl RuntimeState {
 
     /// An app said the user is active (`SimulateUserActivity`): the idle
     /// timers start again and idle-dark screens wake, as with input. Nobody
-    /// uses an app through the lock screen, so there it changes nothing.
+    /// uses an app through the lock screen, so there it changes nothing; an
+    /// alarm lights that with its notification.
     pub(super) fn note_portal_user_activity(&mut self) {
-        if self.idle_policy.lock_screen_shown() {
-            return;
+        if !self.idle_policy.lock_screen_shown() {
+            self.note_app_activity();
         }
+    }
+
+    fn note_app_activity(&mut self) {
         let requests = self.idle_policy.note_activity(Instant::now());
         self.queue_idle_power_requests(requests);
         if let Some(frontend) = self.wayland.as_mut() {
@@ -842,6 +863,44 @@ mod tests {
             take_alarm_answers(&mut state.alarm_notifications, CLOCK),
             [(1, "snooze")]
         );
+    }
+
+    #[test]
+    fn an_alarm_lights_the_lock_screen_that_the_power_key_darkened() {
+        const CLOCK: &str = settings::DEFAULT_CLOCK_APP;
+        let panel = OutputId(1);
+        let darkened = || {
+            let mut state = RuntimeState::default();
+            let now = Instant::now();
+            state.idle_policy.set_lock_screen(true, now);
+            let actions = state.idle_policy.toggle_now([(panel, true)], now);
+            assert_eq!(actions.power_requests.len(), 1);
+            state
+        };
+
+        // The clock says that the user is active first, then posts its alarm.
+        let mut state = darkened();
+        state.note_portal_user_activity();
+        assert!(state.output_power_requests.is_empty());
+        state.note_call_notifications(&[ringing(1, CLOCK, &["snooze"])]);
+        assert_eq!(state.output_power_requests.get(&panel), Some(&true));
+
+        // Darkened again while it rings, an update of it leaves it dark.
+        state.output_power_requests.clear();
+        let now = Instant::now();
+        state.idle_policy.toggle_now([(panel, true)], now);
+        state.note_call_notifications(&[ringing(1, CLOCK, &["snooze"])]);
+        assert!(state.output_power_requests.is_empty());
+        // Ringing anew after a snooze lights it.
+        let mut snoozed = ringing(1, CLOCK, &[]);
+        snoozed.notification = None;
+        state.note_call_notifications(&[snoozed, ringing(2, CLOCK, &["snooze"])]);
+        assert_eq!(state.output_power_requests.get(&panel), Some(&true));
+
+        // Only the clock app's does.
+        let mut state = darkened();
+        state.note_call_notifications(&[ringing(1, "org.other.Clock", &["snooze"])]);
+        assert!(state.output_power_requests.is_empty());
     }
 
     #[test]
