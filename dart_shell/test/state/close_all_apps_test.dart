@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:denial_desktop/src/state/reference_shell_controller.dart';
 import 'package:denial_desktop/src/features/mobile/mobile_window_layers.dart';
 import 'package:denial_desktop/src/widgets/overview/overview_chrome.dart';
 import 'package:denial_desktop/src/state/reference_shell_profile.dart';
+import 'package:denial_flutter_sdk/applications.dart'
+    show RuntimePaths, runtimePathsProvider;
 import 'package:denial_flutter_sdk/environment.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/models.dart';
@@ -102,7 +106,15 @@ class _Calls extends DesktopNotificationsController {
   );
 }
 
-List<Override> _phone(_Windows windows, [String? call]) => [
+List<Override> _phone(_Windows windows, [String? call, String? data]) => [
+  runtimePathsProvider.overrideWithValue(
+    RuntimePaths(
+      environment: {
+        'XDG_DATA_HOME': data ?? '/nonexistent',
+        'XDG_DATA_DIRS': '/nonexistent',
+      },
+    ),
+  ),
   referenceShellProfileProvider.overrideWithValue(ReferenceShellProfile.mobile),
   startupEnvironmentProvider.overrideWithValue(
     const StartupEnvironment.empty(),
@@ -114,28 +126,40 @@ List<Override> _phone(_Windows windows, [String? call]) => [
 ];
 
 void main() {
-  List<int> closeAll(
+  /// The windows closed. [data] holds the desktop entries; [meanwhile] runs
+  /// while they are read.
+  Future<List<int>> closeAll(
+    WidgetTester tester,
     List<DenialWindow> open, {
     String? call,
+    String? data,
     bool recents = true,
-  }) {
+    void Function(ReferenceShellController shell)? meanwhile,
+  }) async {
     final windows = _Windows(open);
-    final container = ProviderContainer(overrides: _phone(windows, call));
+    final container = ProviderContainer(overrides: _phone(windows, call, data));
     container.listen(referenceShellProvider, (_, _) {});
     final shell = container.read(referenceShellProvider.notifier);
     windows.show();
     if (recents) shell.openOverview();
-    shell.closeAllFromRecents();
+    await tester.runAsync(() {
+      final done = shell.closeAllFromRecents();
+      meanwhile?.call(shell);
+      return done;
+    });
     container.dispose();
     return windows.closed..sort();
   }
 
   testWidgets('every app closes, split ones too', (tester) async {
-    expect(closeAll([_window(1), _window(2, group: 7), _window(3, group: 7)]), [
-      1,
-      2,
-      3,
-    ]);
+    expect(
+      await closeAll(tester, [
+        _window(1),
+        _window(2, group: 7),
+        _window(3, group: 7),
+      ]),
+      [1, 2, 3],
+    );
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -147,19 +171,81 @@ void main() {
       _window(3, group: 7),
       _window(4, app: 'org.example.Messenger'),
     ];
-    expect(closeAll(open), [1, 2, 3, 4]);
-    expect(closeAll(open, call: calls), [1, 4]);
-    expect(closeAll(open, call: 'org.example.Messenger'), [1]);
+    expect(await closeAll(tester, open), [1, 2, 3, 4]);
+    expect(await closeAll(tester, open, call: calls), [1, 4]);
+    expect(await closeAll(tester, open, call: 'org.example.Messenger'), [1]);
     await tester.pump(const Duration(seconds: 3));
   });
 
+  group('an Android app on a call', () {
+    const entry = 'droidloom-9051d914308e4ce692296d67fbb969a2';
+    const package = 'org.example.messenger';
+    final open = [_window(1), _window(4, app: package)];
+    late Directory data;
+
+    setUp(() {
+      data = Directory.systemTemp.createTempSync('close-all');
+      // As Droidloom writes it, but for a TryExec that is here too.
+      File('${data.path}/applications/$entry.desktop')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          '[Desktop Entry]\nType=Application\nVersion=1.0\nName=Messenger\n'
+          'Comment=Android application via Droidloom\nTryExec=/bin/sh\n'
+          'Exec=/usr/bin/droidloomctl launch $package '
+          '--component $package/.Main --user 0 --notify\n'
+          'Icon=$entry\nTerminal=false\nStartupNotify=true\n'
+          'Categories=X-Droidloom;\nStartupWMClass=$package\n'
+          'X-Droidloom-Managed=true\nX-Droidloom-Package=$package\n',
+        );
+    });
+    tearDown(() => data.deleteSync(recursive: true));
+
+    testWidgets('stays: its window carries the package', (tester) async {
+      for (final call in [entry, '$entry.desktop']) {
+        expect(await closeAll(tester, open, call: call, data: data.path), [1]);
+      }
+      expect(await closeAll(tester, open, data: data.path), [1, 4]);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('keeps all open while nothing tells its window', (
+      tester,
+    ) async {
+      expect(await closeAll(tester, open, call: entry), isEmpty);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('closes nothing once recents is left', (tester) async {
+      expect(
+        await closeAll(
+          tester,
+          open,
+          call: entry,
+          data: data.path,
+          meanwhile: (shell) => shell.closeOverview(),
+        ),
+        isEmpty,
+      );
+      await tester.pump(const Duration(seconds: 3));
+    });
+  });
+
   testWidgets('the camera stays: it may be recording', (tester) async {
-    expect(closeAll([_window(1), _window(2, app: 'org.denialwm.Camera')]), [1]);
+    expect(
+      await closeAll(tester, [
+        _window(1),
+        _window(2, app: 'org.denialwm.Camera'),
+      ]),
+      [1],
+    );
     await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('nothing closes outside recents', (tester) async {
-    expect(closeAll([_window(1), _window(2)], recents: false), isEmpty);
+    expect(
+      await closeAll(tester, [_window(1), _window(2)], recents: false),
+      isEmpty,
+    );
     await tester.pump(const Duration(seconds: 3));
   });
 

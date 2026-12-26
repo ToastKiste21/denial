@@ -5,7 +5,11 @@ import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:denial_flutter_sdk/applications.dart'
-    show homeWidgetRegionsProvider;
+    show
+        DesktopApp,
+        appLauncherProvider,
+        desktopAppsRepositoryProvider,
+        homeWidgetRegionsProvider;
 import 'package:denial_flutter_sdk/input.dart';
 import 'package:denial_flutter_sdk/lifecycle.dart';
 import 'package:denial_flutter_sdk/models.dart';
@@ -1228,11 +1232,35 @@ class ReferenceShellController extends Notifier<ReferenceShellState>
     }
   }
 
-  /// Closes every card in recents but those of [_appsInUse], which only a
-  /// throw of their own closes.
-  void closeAllFromRecents() {
-    if (!state.overviewVisible || state.lockLayerVisible) return;
-    final kept = _appsInUse();
+  /// Closes every card in recents but the camera's, which may be recording
+  /// without the shell being told, and those of apps on a call. Only a throw
+  /// of their own closes these. While an app on a call cannot be told from
+  /// the others, none closes.
+  Future<void> closeAllFromRecents() async {
+    if (!_closesFromRecents) return;
+    final calls = _callEntries();
+    final apps = <DesktopApp>[];
+    if (calls.isNotEmpty) {
+      // A window need not carry its desktop entry's name: an Android app's
+      // carries the package, which only the entry tells.
+      final repository = ref.read(desktopAppsRepositoryProvider);
+      for (final entry in calls) {
+        final app = await repository.loadUnlistedApplication(entry);
+        if (!ref.mounted || !_closesFromRecents) return;
+        if (app != null) {
+          apps.add(app);
+        } else if (!state.allOpenAppWindows.any((w) => w.appId == entry)) {
+          return;
+        }
+      }
+    }
+    final kept = {
+      cameraApp,
+      lockedCameraApp,
+      ...calls,
+      if (_onCall) ref.read(shellSettingsProvider).lockScreen.callsApp,
+    };
+    final launcher = ref.read(appLauncherProvider);
     for (final card in List.of(state.deckCards)) {
       final windows = [
         for (final window in card.windows) ...[
@@ -1241,31 +1269,35 @@ class ReferenceShellController extends Notifier<ReferenceShellState>
         ],
       ];
       if (_dismissedIds.contains(card.id) ||
-          windows.any((window) => kept.contains(window.appId))) {
+          windows.any((window) => kept.contains(window.appId)) ||
+          apps.any((app) => launcher.findOpenWindow(app, windows) != null)) {
         continue;
       }
       dismissCardFromRecents(card);
     }
   }
 
-  /// The apps on a call, and the camera: it may be recording, which nothing
-  /// tells the shell.
-  Set<String> _appsInUse() {
-    final calls = [
-      for (final notification
-          in ref.read(desktopNotificationsProvider).active.values)
-        if (notification.call) notification.desktopEntry,
-    ];
-    return {
-      cameraApp,
-      lockedCameraApp,
-      for (final app in calls)
-        app.endsWith('.desktop')
-            ? app.substring(0, app.length - '.desktop'.length)
-            : app,
-      if (calls.isNotEmpty) ref.read(shellSettingsProvider).lockScreen.callsApp,
-    };
-  }
+  bool get _closesFromRecents =>
+      state.overviewVisible && !state.lockLayerVisible;
+
+  bool get _onCall => ref
+      .read(desktopNotificationsProvider)
+      .active
+      .values
+      .any((notification) => notification.call);
+
+  /// The desktop entries of the apps on a call, without their suffix.
+  Set<String> _callEntries() => {
+    for (final notification
+        in ref.read(desktopNotificationsProvider).active.values)
+      if (notification.call && notification.desktopEntry.isNotEmpty)
+        notification.desktopEntry.endsWith('.desktop')
+            ? notification.desktopEntry.substring(
+                0,
+                notification.desktopEntry.length - '.desktop'.length,
+              )
+            : notification.desktopEntry,
+  };
 
   /// A card tapped in recents: recents closes around it as the row brings it
   /// to the centre, each continuing whatever motion it has.
