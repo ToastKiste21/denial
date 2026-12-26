@@ -278,9 +278,10 @@ shell, `xdg-foreign-v2` cross-client parent relationships, SHM,
 solid-color buffers, `linux-dmabuf` v4 feedback
 for the EGL render node, and `zwlr-output-power-management-v1`. It advertises
 `wlr-gamma-control-unstable-v1` for wl-gammarelay-rs, gammastep, wlsunset, and
-other gamma-ramp clients. Denial's per-output software dimmer is composed with
-that client ramp at the CRTC, leaving captured buffers at their original
-brightness. It also advertises
+other gamma-ramp clients. A client's ramp shows only while Denial's night light
+is on, which it is not by default; until then the ramp is kept but not shown.
+Denial's per-output software dimmer is composed with that client ramp at the
+CRTC, leaving captured buffers at their original brightness. It also advertises
 `ext-output-image-capture-source-v1`,
 `ext-foreign-toplevel-image-capture-source-v1`, and
 `ext-foreign-toplevel-list-v1` with `ext-image-copy-capture-v1` for modern
