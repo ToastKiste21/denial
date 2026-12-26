@@ -33,6 +33,7 @@ class OskPhone {
   int _serial = 0;
 
   static const _spellcheck = 0x2;
+  static const autoCapitalization = 0x4;
   static const hidden = 0x40;
   static const sensitive = 0x80;
 

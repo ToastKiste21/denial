@@ -50,6 +50,78 @@ void main() {
     expect(phone.text, r'€£–„“7$');
   });
 
+  group('quotation marks and brackets', () {
+    // More symbols has „ and “, the first page the brackets.
+    Future<void> symbol(OskPhone phone, String symbol) async {
+      await phone.tap('Numbers and symbols');
+      if ('„“'.contains(symbol)) await phone.tap('More symbols');
+      await phone.tap(symbol);
+      await phone.tap('Letters');
+    }
+
+    testWidgets('a sentence in quotation marks starts with a capital', (
+      tester,
+    ) async {
+      final phone = OskPhone(tester);
+      await phone.start();
+      await phone.openEditor(hint: OskPhone.autoCapitalization);
+      await symbol(phone, '„');
+      await phone.tap('H');
+      await phone.type('allo');
+      await symbol(phone, '“');
+      // Straight after a word nothing starts.
+      await phone.type(' ja');
+      await symbol(phone, '.');
+      await phone.type(' ');
+      await symbol(phone, '(');
+      await phone.tap('S');
+      await phone.type('o ');
+      await symbol(phone, '„');
+      await phone.type('ab');
+      expect(phone.text, '„Hallo“ ja. (So „ab');
+    });
+
+    testWidgets('a closing mark takes the space a suggestion left', (
+      tester,
+    ) async {
+      final phone = OskPhone(tester);
+      await phone.start();
+      for (final (opening, closing) in [('„', '“'), ('(', ')')]) {
+        phone.text = '';
+        await phone.openEditor();
+        await symbol(phone, opening);
+        await phone.type('gut');
+        await tester.tap(find.text('gut'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(phone.text, '${opening}gut ');
+        await symbol(phone, closing);
+        expect(phone.text, '${opening}gut$closing');
+      }
+
+      // An opening one leaves it.
+      await phone.openEditor();
+      await phone.type('gut');
+      await tester.tap(find.text('gut'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await symbol(phone, '„');
+      expect(phone.text, 'gut „');
+    });
+
+    testWidgets('a slip before a closing mark is corrected', (tester) async {
+      final phone = OskPhone(tester, corrections: {'ahllo': 'hallo'});
+      await phone.start();
+      for (final (opening, closing) in [('„', '“'), ('(', ')')]) {
+        await phone.openEditor();
+        await symbol(phone, opening);
+        await phone.type('ahllo');
+        await symbol(phone, closing);
+        expect(phone.text, '${opening}hallo$closing');
+        await phone.tap('Backspace');
+        expect(phone.text, '${opening}ahllo$closing');
+      }
+    });
+  });
+
   group('learned words', () {
     const corrections = {'moin': 'moon', 'Moin': 'Moon'};
 

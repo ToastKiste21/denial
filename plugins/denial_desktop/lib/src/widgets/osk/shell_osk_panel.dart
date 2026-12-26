@@ -419,6 +419,11 @@ const _deckTopRow = 0.84;
 const _separators = ' \n.,!?;:';
 const _punctuation = '.,!?;:';
 
+/// What stands before the first letter of a sentence, after its space. “ and ‘
+/// open in English and close in German, « and » in either order: only what
+/// comes before them tells.
+const _openers = '„‚“‘»«"([¿¡';
+
 class _ShellOskPanelState extends State<ShellOskPanel> {
   static const _shiftDoubleTap = Duration(milliseconds: 350);
   static const _longPress = Duration(milliseconds: 450);
@@ -787,14 +792,40 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     if (mode == _AutoCapitals.none || _layer != _OskLayer.letters) {
       return false;
     }
-    if (_typed.isEmpty) return _typedFromStart;
-    final last = _typed[_typed.length - 1];
+    var end = _typed.length;
+    while (end > 0 && _openers.contains(_typed[end - 1])) {
+      end--;
+    }
+    final typed = _typed.substring(0, end);
+    if (typed.isEmpty) return _typedFromStart;
+    final last = typed[typed.length - 1];
     if (last == '\n') return true;
     if (last != ' ') return false;
     if (mode == _AutoCapitals.words) return true;
-    final sentence = _typed.trimRight();
+    final sentence = typed.trimRight();
     if (sentence.isEmpty) return _typedFromStart;
     return '.!?'.contains(sentence[sentence.length - 1]);
+  }
+
+  /// [text] ends a quotation or a bracket here, and so the word before it. A
+  /// quotation mark does after its opening one, or where the language of the
+  /// layout has no other use for it.
+  bool _closes(String text) {
+    bool opened(String opener) {
+      final at = _typed.lastIndexOf(opener);
+      return at >= 0 && at > _typed.lastIndexOf(text);
+    }
+
+    final language = _layout.language;
+    return switch (text) {
+      ')' || ']' => true,
+      '“' => language == 'de' || opened('„'),
+      '‘' => language == 'de' || opened('‚'),
+      '”' => language == 'en' || opened('“') || opened('„'),
+      '«' => opened('»'),
+      '»' => opened('«'),
+      _ => false,
+    };
   }
 
   /// Turns automatic Shift on where a capital is due and off where it is
@@ -1454,8 +1485,9 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
         : capital
         ? accent.toUpperCase()
         : accent;
+    final closes = _closes(text);
     if (text.isNotEmpty &&
-        _punctuation.contains(text) &&
+        (closes || _punctuation.contains(text)) &&
         _autoSpace &&
         _typed.endsWith(' ')) {
       _noteOskEdit();
@@ -1466,7 +1498,8 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
       });
       return;
     }
-    if (text.isNotEmpty && _separators.contains(text)) {
+    if (text.isNotEmpty &&
+        (_separators.contains(text) || closes && _word.isNotEmpty)) {
       _sendSeparator(ShellOskKeyIntent.text(text), text, key: spec);
       return;
     }
@@ -1493,8 +1526,8 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     _shiftAutomatic = false;
   }
 
-  /// A space, newline or punctuation mark, after correcting the word
-  /// before it.
+  /// A space, newline, punctuation or closing mark, after correcting the
+  /// word before it.
   void _sendSeparator(
     ShellOskKeyIntent intent,
     String text, {
@@ -1708,11 +1741,15 @@ class _ShellOskPanelState extends State<ShellOskPanel> {
     held();
   }
 
+  /// Other keys, the same text: what the next key does to the word before it,
+  /// such as a closing quotation mark from the symbols, stays as it was.
   void _setLayer(_OskLayer layer) {
-    _update(() {
+    setState(() {
       _layer = layer;
       _shift = _Shift.off;
       _shiftAutomatic = false;
+      _pendingSwipeSerial = null;
+      _updateAutoShift();
     });
   }
 
