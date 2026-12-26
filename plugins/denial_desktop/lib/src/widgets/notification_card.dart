@@ -200,10 +200,7 @@ class NotificationCard extends StatelessWidget {
         gradient: !panelSurface
             ? null
             : mobile
-            ? theme.cardGradient(
-                context.shellColors.panelBackground,
-                context.shellColors.panelBackgroundBottom,
-              )
+            ? _mobileCardGradient(context, legible: announce)
             : theme.panelGradient(
                 context.shellColors.panelBackground,
                 context.shellColors.panelBackgroundBottom,
@@ -369,6 +366,62 @@ Widget mobileCardGlass(
         revealed
       else
         FadeTransition(opacity: fade, child: revealed),
+    ],
+  );
+}
+
+/// The least opacity from [opacity] up at which [ink] reads on a [backing]
+/// whatever lies behind it: a contrast of 5 to 1 over white and over black,
+/// which leaves the glass's own light some room above the 4.5 text needs.
+@visibleForTesting
+double legibleCardOpacity({
+  required Color ink,
+  required Color backing,
+  required double opacity,
+}) {
+  final inkLuminance = ink.computeLuminance();
+  bool reads(double alpha) =>
+      const [Color(0xFFFFFFFF), Color(0xFF000000)].every(
+        (scene) =>
+            BackdropSample.contrastRatio(
+              inkLuminance,
+              Color.alphaBlend(
+                backing.withValues(alpha: alpha),
+                scene,
+              ).computeLuminance(),
+            ) >=
+            5,
+      );
+  // An ink that does not even read on the backing alone is the theme's.
+  if (reads(opacity) || !reads(1)) return opacity;
+  for (var step = (opacity * 50).ceil(); step < 50; step++) {
+    if (reads(step / 50)) return step / 50;
+  }
+  return 1;
+}
+
+/// A phone card's fill. A [legible] one, the banner's, is dense enough for
+/// its text: unlike the shade and the lock screen, it lies over any app.
+LinearGradient _mobileCardGradient(
+  BuildContext context, {
+  required bool legible,
+}) {
+  final colors = context.shellColors;
+  final gradient = ShellTheme.of(context)
+      .cardGradient(colors.panelBackground, colors.panelBackgroundBottom);
+  if (!legible) return gradient;
+  return LinearGradient(
+    begin: gradient.begin,
+    end: gradient.end,
+    colors: [
+      for (final color in gradient.colors)
+        color.withValues(
+          alpha: legibleCardOpacity(
+            ink: colors.textPrimary,
+            backing: color,
+            opacity: color.a,
+          ),
+        ),
     ],
   );
 }

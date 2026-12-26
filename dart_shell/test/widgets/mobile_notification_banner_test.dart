@@ -1,7 +1,10 @@
 import 'package:denial_desktop/src/widgets/notification_banner.dart';
+import 'package:denial_flutter_sdk/glass_configuration.dart';
 import 'package:denial_flutter_sdk/input.dart';
 import 'package:denial_flutter_sdk/localization.dart';
 import 'package:denial_flutter_sdk/models.dart';
+import 'package:denial_flutter_sdk/rendering.dart' show BackdropSample;
+import 'package:denial_flutter_sdk/shell_color_scheme.dart';
 import 'package:denial_flutter_sdk/shell_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +20,7 @@ void main() {
     WidgetTester tester,
     DesktopNotificationEvent? event, {
     VoidCallback? onTapBelow,
+    ShellThemeData theme = const ShellThemeData(),
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -24,7 +28,7 @@ void main() {
           locale: const Locale('en'),
           delegates: AppLocalizations.localizationsDelegates,
           child: ShellTheme(
-            data: const ShellThemeData(),
+            data: theme,
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: Stack(
@@ -119,6 +123,57 @@ void main() {
     expect(hidden, isEmpty);
     await drag(300);
     expect(hidden, [1]);
+    await show(tester, null);
+  });
+
+  testWidgets('a banner reads over any app, however clear the glass', (
+    tester,
+  ) async {
+    for (final (appearance, colors) in [
+      (ShellGlassAppearance.dark, ShellColorScheme.dark),
+      (ShellGlassAppearance.light, ShellColorScheme.light),
+    ]) {
+      for (final opacity in [0.0, 0.2, 0.4, 0.9]) {
+        await show(
+          tester,
+          notificationEvent(1),
+          theme: ShellThemeData(
+            colors: colors,
+            transparencyMode: ShellTransparencyMode.glass,
+            glass: ShellGlassConfiguration(
+              opacity: opacity,
+              appearance: appearance,
+            ),
+          ),
+        );
+        final fill = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byType(NotificationCard),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => (box.decoration as BoxDecoration).gradient)
+            .nonNulls
+            .single
+            .colors;
+        final ink = colors.textPrimary.computeLuminance();
+        for (final color in fill) {
+          for (final behind in [0xFFFFFFFF, 0xFF808080, 0xFF000000]) {
+            expect(
+              BackdropSample.contrastRatio(
+                ink,
+                Color.alphaBlend(color, Color(behind)).computeLuminance(),
+              ),
+              greaterThanOrEqualTo(4.5),
+              reason: '$appearance $opacity over ${behind.toRadixString(16)}',
+            );
+          }
+          // Glass that is dense enough stays as the user set it.
+          if (opacity == 0.9) expect(color.a, moreOrLessEquals(0.9));
+        }
+      }
+    }
     await show(tester, null);
   });
 
